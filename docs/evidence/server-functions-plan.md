@@ -2,8 +2,10 @@
 
 25 November 2026; read-only design against `/private/tmp/jx-server-import-map`
 and installed React/React DOM/react-server-dom-webpack **19.3.1**. No runtime
-evidence is claimed by this plan. ViewTransition's final timing witness has priority
-when the next coordinated Maven slot is available.
+evidence is claimed by this original plan. Subsequent execution evidence is in
+[04a client submission](server-functions.md) and
+[04b native postback/hydration](server-form-postback.md). Statements of missing
+implementation below describe the audited baseline, not those later local slices.
 
 ## Observed prerequisites
 

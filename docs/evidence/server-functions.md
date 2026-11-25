@@ -24,7 +24,9 @@ retries, second action queues or ambient authority in the function ID.
 React's native Flight decoder. `Hooks.useActionState(ServerFormAction<S>, initial)`
 passes that exact native reference to React, encoding/decoding only state. It does
 not copy private reference metadata or wrap away progressive-form information.
-Permalink and SSR postback are deliberately unoffered until R-30-04b proves them.
+R-30-04a itself does not offer permalink or SSR postback. The subsequent
+[R-30-04b slice](server-form-postback.md) now has local native-POST, HTML and
+hydration evidence through additive APIs; integration qualification is pending.
 
 Server `export`/`exportForm` require a host-supplied verified-context reader. It is
 called for every invocation, before the codec and handler, and must fail closed.
@@ -92,9 +94,10 @@ agent setup and gate-list consistency are checked separately. `Verify` and the
 local push gate now include `npm run test:server-functions`; neither complete gate
 has been run for this branch. No full conformance or mutation result is claimed.
 
-The [next slices and trust-boundary plan](server-functions-plan.md) describe the
-separate normal-React SSR host, `decodeAction`/`decodeFormState`, exact form-state
-handoff to hydration, permalink and JavaScript-disabled submissions. Broader wire
+The [trust-boundary plan](server-functions-plan.md) and
+[postback evidence](server-form-postback.md) describe the separate normal-React SSR
+host, `decodeAction`/`decodeFormState`, exact form-state handoff to hydration,
+permalink and JavaScript-disabled submissions. Broader wire
 types, multipart files, generated declarations/manifests, build skew recovery,
 streaming composition, application-server deployment and Spring authentication
 remain open. This slice grants no new pair-coverage or G0-completion credit.

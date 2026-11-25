@@ -175,7 +175,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-29-04 | M7 | Preserve useful development owner chains through deep Java/TeaVM element conversion without React-private stack mutation or global Error hooks; accepted limit or implementation required by R-31 | diagnostic depth | ⬜ planned: first R-29 run exposed truncated pure-Java owner chains |
 | R-30 | M8–M10 | React Server Components: `cache`, `cacheSignal`, the client and server directives and the server-component protocol, behind a decision record after a feasibility proof | 4 | 🟡 partial — Flight PR49 and typed cache/signal/Java continuation context PR51 are merged with green local gates and both Verify checks; combined proof 28 Node + 4 Chrome. [ADR 0007](decisions/0007-react-server-components.md) tracks open directives, general references, server functions and production qualification |
 | R-30-04a | M8–M10 | Typed Server Functions and native client form actions through actual Flight, explicit codecs, verified request context and a bounded POST adapter | runnable protocol slice | 🟡 local: 60 core/2 React/53 compiler/15 plugin tests; 12 production React/JX browser/HTTP checks and 28 Node+4 Chrome RSC regressions pass; full integration/mutation/gate/Verify pending; [evidence](evidence/server-functions.md); not the final G0 ABI |
-| R-30-04b | M8–M10 | Native form POST/permalink, decodeFormState, separate normal-React HTML SSR and hydration adopting the exact submission without a duplicate call | closes formState/permalink gap | ⬜ planned; follows 04a, no no-JavaScript or hydration credit from client-only submissions |
+| R-30-04b | M8–M10 | Native form POST/permalink, decodeFormState, separate normal-React HTML SSR and hydration adopting the exact submission without a duplicate call | closes formState/permalink gap | 🟡 local source35dc66a: 12 new +12 prior production React/JX checks pass, including native no-JS POST and exact-DOM hydration through Node/Web Streams, no replay, action/permalink/signature mismatch, two users and denied metadata/authority/limits; 28 Node+4 Chrome RSC regressions pass; buffered fixed-tree proof, integration/mutation/gate/Verify pending; [evidence](evidence/server-form-postback.md) |
 | R-30-04c | M8–M10 | Generated declarations/manifests and broader typed Flight values, file policy, production streaming and rolling protocol compatibility | broader authoring/protocol | ⬜ planned; Spring authentication and packaged deployment remain G0 work |
 | R-31 | M10 | Parity gate: zero `unsupported`, zero `untested`, only approved exclusions, mutation survivors zero, every case green in every applicable mode; all option-level limits implemented or explicitly accepted | closes the track | ⬜ planned |
 | R-31-01 | M10 | Responsive image preload options with actual candidate requests, resource identity and referrer-policy evidence | closes an option-level gap | ✅ done: PR #59 merged as a805810; two JVM option tests and eight React/JX projects pass; integrated bench 903 checks/169 skipped/134 cases; both scoped mutants killed after a passing baseline; 15-step local gate passed in 436 seconds and both Verify checks passed on 4af20f2 |
@@ -327,6 +327,11 @@ Other rows marked supported have recorded limits: `useActionState` lacks permali
 ViewTransition lacks callbacks, resource preloads lack
 image source-set/sizes, and external stores lack server snapshots (R-21). Include
 these in R-31 acceptance; export-name coverage alone is insufficient.
+
+R-30-04b locally exercises explicit Server Function permalinks and the native
+formState handoff in initial pipeable/readable SSR and hydration. Automatic
+path-based keys, StrictMode postback, broader wire values and integration
+qualification remain open; see the [bounded proof](evidence/server-form-postback.md).
 
 R-31-FORM-STATUS, 25 November 2026: ✅ merged PR #56. `FormStatus.action()`
 preserves the submitted Java function, a button override or the action-state

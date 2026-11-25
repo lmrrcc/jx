@@ -5,8 +5,10 @@ adds typed client-submitted actions. Build it with the Maven reactor for
 `tests/rsc-proof/server,tests/rsc-proof/client`, then run
 `npm run test:server-functions`. Its production webpack host uses the explicit
 fixture-only authentication key in its dedicated Playwright configuration and
-defaults to loopback port 59185. It does not implement permalink or HTML postback
-hydration; the original read-only Flight proof below remains separate.
+defaults to loopback port 59185. The [postback extension](../../docs/evidence/server-form-postback.md)
+adds native no-JavaScript POST, permalink, Node/Web Stream HTML and hydration of
+the exact submission through a separate normal-React SSR worker. It is a bounded,
+buffered fixed-tree proof. The original read-only Flight proof below remains separate.
 
 This fixture compiles `ServerPage.jx` and `Counter.jx` into **separate TeaVM
 programs**. The server runs under Node's `react-server` condition. The official
