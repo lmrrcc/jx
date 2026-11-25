@@ -123,8 +123,8 @@ public final class React {
      * animates between the old and the new picture. Browsers without view transitions apply the
      * update without animation. */
     public static View viewTransition(Object... children) { return viewTransition(new ViewTransitionOptions(null, null, null, null, null, null), children); }
-    /** As {@link #viewTransition(Object...)}, with a name and animation classes. The event
-     * callbacks of React's component are not offered. */
+    /** As {@link #viewTransition(Object...)}, with a name and literal animation classes.
+     * This source-compatible convenience predates the full typed options overload. */
     public static View viewTransition(ViewTransitionOptions options, Object... children) {
         Objects.requireNonNull(options);
         View child = Views.fragment(children);
@@ -138,6 +138,14 @@ public final class React {
             if (options.share() != null) set(props, "share", Interop.text(options.share()));
             return viewTransitionNative(props, element(child, path + "/transition", path + "/transition"));
         });
+    }
+    /** React's complete public ViewTransition options/callback surface. The separately
+     * documented animation handles expose a time-based subset of Web Animations. */
+    public static View viewTransition(ViewTransitions.Options options, Object... children) {
+        Objects.requireNonNull(options);
+        View child = Views.fragment(children);
+        return new NativeDescription(path -> viewTransitionNative(ViewTransitionBridge.props(options),
+                element(child, path + "/transition", path + "/transition")));
     }
     /** React's {@code addTransitionType}: labels the running transition, so that CSS and view
      * transition classes can tell for example forward from backward navigation. Call it inside a

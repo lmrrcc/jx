@@ -25,7 +25,7 @@ react:StrictMode	component	supported	effect-cleanup,state-lazy-init,memo-recompu
 react:Suspense	component	supported	use-promise,lazy-component,server-stream-suspense	React.suspense		
 react:Activity	component	supported	activity,combined-activity-store	React.activity		A view factory with a visible flag
 react:Profiler	component	supported	profiler	React.profiler		A view factory, not a markup tag
-react:ViewTransition	component	supported	view-transition	React.viewTransition		Name and classes only; the event callbacks are not offered
+react:ViewTransition	component	supported	view-transition,view-transition-lifecycle,view-transition-shared,view-transition-errors	React.viewTransition		Typed callback/options extension under qualification; WAAPI bindings expose the documented time-based subset
 react:addTransitionType	api	supported	view-transition	React.addTransitionType		
 react:lazy	api	equivalent	lazy-component,lazy-route-loading,lazy-route-retry	ComponentType.lazy, LazyModules.load		The bench loads a separately compiled route; ordinary application splitting still needs Maven plugin wiring
 react:memo	api	supported	memo-skip,memo-scalars,combined-keyed-context,combined-activity-store	@Memo, ComponentType.memo		Declared on the component with @Memo; a custom comparison is a static arePropsEqual method; native primitive values compare across boxed Java types; inexact native longs retain Java Long equality

@@ -78,6 +78,9 @@ import { LazyComponent } from './cases/lazy-component.jsx';
 import { ActivityCase } from './cases/activity.jsx';
 import { ProfilerCase } from './cases/profiler.jsx';
 import { ViewTransitionCase } from './cases/view-transition.jsx';
+import { ViewTransitionLifecycle } from './cases/view-transition-lifecycle.jsx';
+import { ViewTransitionShared } from './cases/view-transition-shared.jsx';
+import { ViewTransitionErrors } from './cases/view-transition-errors.jsx';
 import { CloneElement } from './cases/clone-element.jsx';
 import { ComponentClones } from './cases/component-clones.jsx';
 import { ChildrenUtilities } from './cases/children-utilities.jsx';
@@ -223,6 +226,9 @@ export const cases = {
   'activity': ActivityCase,
   'profiler': ProfilerCase,
   'view-transition': ViewTransitionCase,
+  'view-transition-lifecycle': ViewTransitionLifecycle,
+  'view-transition-shared': ViewTransitionShared,
+  'view-transition-errors': ViewTransitionErrors,
   'clone-element': CloneElement,
   'component-clones': ComponentClones,
   'children-utilities': ChildrenUtilities,
