@@ -430,9 +430,19 @@ Resolved the same day: `Hooks.useFormState` and `Hooks.useFormStateAsync` are
 deprecated aliases of the action-state hooks, with the differential case
 `form-state`; the feature row is `equivalent`.
 Other rows marked supported have recorded limits: `useActionState` lacks permalink,
-ViewTransition lacks callbacks, resource preloads lack
+ViewTransition's callback gap is addressed by the local slice below, resource preloads lack
 image source-set/sizes, and external stores lack server snapshots (R-21). Include
 these in R-31 acceptance; export-name coverage alone is insufficient.
+
+R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation and focused
+qualification in progress; integration, mutation campaign and Verify remain open.
+The old options constructor is preserved. The new options expose all five class
+props as strings/type maps, name tokens, refs and all four callbacks with native
+cleanup. Actual Java consumers exercise shared identity, classes, callback and
+animation lifetimes, and original Java errors at the browser reporting boundary.
+The time-based animation binding is an explicit WAAPI subset. React 19.3.1's
+object-name pseudo-selector mismatch is retained and documented rather than
+advertised as fixed. See [scope and evidence](evidence/view-transition-options.md).
 
 R-31-FORM-STATUS, 25 November 2026: ✅ merged PR #56. `FormStatus.action()`
 preserves the submitted Java function, a button override or the action-state
