@@ -272,12 +272,14 @@ All eight new witnesses and the 54 prior ones pass, bringing recorded evidence t
 62/6328 pairs (6266 open). Mutation, gate and Verify remain pending; production
 HTTP/103 integration is not qualified. See the [header contract](evidence/server-resource-headers.md).
 
-R-31-SERVER-IMPORT-MAP, 25 November 2026: 🟡 implementation and differential
-consumer prepared. A copied, bounded schema supplies imports, nested scopes and
+R-31-SERVER-IMPORT-MAP, 25 November 2026: 🟡 implementation and focused differential
+consumer pass. A copied, bounded schema supplies imports, nested scopes and
 integrity metadata; native dictionaries preserve special keys and blocked
 targets. Four initial renderers accept it, resume rejects it. The browser case
-targets real module resolution, SRI denial, script escaping and nonce propagation.
-Compilation/runtime/full-bench/mutation/publication checks remain pending; no
+verifies real module resolution, SRI denial, script escaping and nonce propagation.
+Source `876c189` passes 47 core/10 React/52 compiler/15 Maven package tests and
+2 focused checks (6 inapplicable cells). Full bench, mutation and publication
+checks remain pending; no
 pair credit is claimed. See the [import-map contract](evidence/server-import-map.md).
 
 Final integration over PR53 (`198c0b8`) preserves the tested functional source
