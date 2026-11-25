@@ -166,7 +166,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: 54 / 6,328 active pairs have local evidence after R-29 utility activation; 6,274 remain open, plus 575 deferred-feature pairs; utility cases add no pair credit |
+| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: 64 / 6,328 active pairs have local full-bench evidence after resource headers and typed component copies; 6,264 remain open, plus 575 deferred-feature pairs; publication and remaining combinations stay open |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -285,12 +285,16 @@ static 110, lazy 115 per side. All 62/6328 existing interaction pairs pass.
 Mutation and publication checks remain pending; no new
 pair credit is claimed. See the [import-map contract](evidence/server-import-map.md).
 
-R-31-COMPONENT-CLONES, 25 November 2026: 🟡 source prepared, verification pending.
+R-31-COMPONENT-CLONES, 25 November 2026: 🟡 package and full bench pass;
+mutation and publication checks remain pending.
 Typed component factories and props-updater copies preserve descriptor/key/ref
 ownership without reflection or a return-descriptor break in the old factories.
 The new Java/React consumer exercises functional state, native class peers,
-children, refs and key resets; two named interaction assertions are declared but
-earn no evidence until verified. Markup lowering/editor projection is unchanged;
+children, refs and key resets. Source `32f0349` passes 59 core/10 React/54 compiler/
+15 Maven package tests, eight focused checks and the complete bench: 951 passed,
+217 skipped, 146 cases; client 144/143, hydrate 105, static 111 and lazy 116.
+Both named witnesses pass in their three interactive modes, giving 64/6328 pairs
+(6264 still open). Only the new case and witness rows change. Markup lowering/editor projection is unchanged;
 cloning widened/opaque/fragment/provider values and inferred markup types is not
 declared complete. See the [typed copy contract](evidence/component-clones.md).
 
