@@ -12,13 +12,15 @@ Flags apply to the stated acceptance scope, not merely to the existence of code.
 Every task in the [implementation sequence](ga-tasks.md) and every work package
 in the [execution register](ga-execution.md) has an explicit status.
 
-Latest local combined qualification (`8c5c337`): **937 checks pass, 199 skipped,
-142 cases**, with 56 core/10 React/54 compiler/15 Maven package tests passing.
-This integrates the class-policy, sink, act, bootstrap, resume, resource-header
-and import-map slices. All **62/6328** registered interaction pairs pass; **6266**
+Local native-defaults qualification (`7195939`): **969 checks pass, 199 skipped,
+146 cases**, with 164 JVM package tests and all 32 runtime checks passing.
+This adds native default props and `.jx` authoring to the class-policy, sink, act,
+bootstrap, resume, resource-header, import-map and nullable/checkpoint stack.
+All **62/6328** registered interaction pairs pass; **6266**
 remain without complete evidence. The integrated candidate is local: pending
 mutation and per-slice publication gates keep the broader work **🟡 partial**.
-The measurements below describe earlier slices, not additional passing tests.
+The separate native-Writable/component-copy candidate is not included in this
+branch's totals. The measurements below describe earlier slices, not additional passing tests.
 
 Responsive image preload options (R-31-01) pass the integrated bench over
 merged lifecycle authoring `338872c`: **903 checks, 169 skipped, 134 cases**,
