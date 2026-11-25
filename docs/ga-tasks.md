@@ -353,9 +353,9 @@ lifecycle parity or preserved class state across hot replacement.
 | R-28-02b | Qualify class-aware Java completion, navigation, rename and inspections in both native IDE adapters, including incomplete editor source | ⬜ planned |
 | R-28-03 | Context, derived state/error lifecycle, error information, SSR/hydration/lazy qualification and remaining class API options; split below | 🟡 in progress: R-28-03a runtime context focused evidence below; derived/error lifecycle and compiler context sugar remain planned |
 | R-28-03a | Native contextType through additive typed factories; constructor/current context, Pure/SCU bypass, defaults/null, retained state and Activity lifecycle | 🟡 review: package 37 core/48 compiler/15 Maven tests; integrated bench over PR52 passes 855 checks/169 skipped/128 cases, context and three prior class cases pass eight projects each; unchanged 54/6328 pairs; captured-context mutant killed after a passing baseline, zero survived/unusable; final gate/Verify pending; native class instance retention preserved, no disposal guarantee |
-| R-28-03b | Pure derived-state-from-props with typed partial patches, null updates and native render timing | ⬜ planned |
+| R-28-03b | Pure derived-state-from-props with typed partial patches, null updates and native render timing | 🟡 review: prior package 38 core/48 compiler/15 Maven tests, eight new focused projects and 32 existing class checks pass; constructor/setState/SCU/Pure/partial/null/empty behavior tested; integrated bench/mutant/gate/Verify pending |
 | R-28-03c | Derived error state plus committed didCatch, checked Java error/component-stack information and recovery | ⬜ planned |
-| R-28-03d | Compiler context declaration sugar, typed third nextContext argument for should-update, and remaining class option qualification | ⬜ planned |
+| R-28-03d | Compiler context/derived-state declaration sugar, typed third nextContext argument for should-update, and remaining class option qualification | ⬜ planned |
 | R-28-04 | Committed class checkpoints, concurrent/discard behavior, option matrix and mutation qualification | ⬜ planned |
 
 Class hot replacement explicitly resets state in the first slice. Preservation
