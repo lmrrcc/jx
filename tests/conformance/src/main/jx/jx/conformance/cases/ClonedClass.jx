@@ -1,0 +1,17 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class ClonedClass extends ClassComponent<ClonedClass.Props, ClonedClass.Model, Void> {
+    public record Props(String label, View children) {}
+    public record Model(int count) {}
+    public ClonedClass(Props props) { super(props, new Model(0)); }
+    @Override public View render() {
+        return <section data-testid="cloned-class">
+            <output>{props().label() + ":" + state().count()}</output>
+            {props().children()}
+            <button onClick={event -> setState((pending, next) -> statePatch().withCount(pending.count() + 1).build())}>Increment class clone</button>
+        </section>;
+    }
+}

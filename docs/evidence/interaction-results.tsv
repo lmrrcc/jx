@@ -17,6 +17,8 @@ children-list	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-prop	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-values	pass	pass	pass	pass	n/a	n/a	pass	pass
+clone-class-ref	pass	pass	pass	pass	n/a	n/a	pass	pass
+clone-component-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-callback-fresh	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-effect	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-state	pass	pass	pass	pass	n/a	n/a	pass	pass

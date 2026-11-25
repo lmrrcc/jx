@@ -349,6 +349,15 @@ the same 937/199/142 result and 62/6328 pair witnesses; the 15-step gate passed 
 No new pair credit or cross-browser qualification is claimed. See the
 [import-map contract](evidence/server-import-map.md).
 
+R-31-COMPONENT-CLONES, 25 November 2026: 🟡 source prepared, verification pending.
+Typed component factories and props-updater copies preserve descriptor/key/ref
+ownership without reflection or a return-descriptor break in the old factories.
+The new Java/React consumer exercises functional state, native class peers,
+children, refs and key resets; two named interaction assertions are declared but
+earn no evidence until verified. Markup lowering/editor projection is unchanged;
+cloning widened/opaque/fragment/provider values and inferred markup types is not
+declared complete. See the [typed copy contract](evidence/component-clones.md).
+
 R-31-NATIVE-WRITABLE, 26 November 2026: ✅ bounded slice merged in PR70 as
 `8da61ba`; production HTTP qualification and broader R-31 remain partial.
 Package passes 56 core/10 React/54 compiler/15

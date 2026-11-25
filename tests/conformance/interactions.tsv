@@ -65,3 +65,5 @@ stream-use-gate	react-dom/server:renderToPipeableStream	react:use	combined-serve
 stream-context-isolation	react-dom/server:renderToPipeableStream	react:useContext	combined-server-stream	client	Aborting one request closes its Writable while a concurrent suspended request resumes under its own provider without leaked data
 ssr-preload-dedupe	react-dom/server:renderToString	react-dom:preload	combined-resource-hydration	client	Repeated preload calls emit exactly one resource link into the server-delivered initial document
 hydrate-preload-reuse	react-dom/client:hydrateRoot	react-dom:preload	combined-resource-hydration	client	Hydration and repeated state updates retain the actual server resource link and button without duplicate hints
+clone-component-state	react:cloneElement	react:useState	component-clones	client,hydrate,lazy	Typed component copies retain functional hook state and the actual DOM node across prop changes
+clone-class-ref	react:cloneElement	react:createRef	component-clones	client,hydrate,lazy	Cloning native class descriptions transfers or removes the actual createRef holder without remounting the peer

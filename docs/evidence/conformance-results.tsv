@@ -49,6 +49,7 @@ combined-portal-lifecycle	pass	pass	pass	pass	pass	pass	pass	pass
 combined-resource-hydration	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-server-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-transition-cancel	pass	pass	pass	pass	pass	pass	pass	pass
+component-clones	pass	pass	pass	pass	pass	pass	pass	pass
 conditional	pass	pass	pass	pass	pass	pass	pass	pass
 context-nested	pass	pass	pass	pass	pass	pass	pass	pass
 controlled-input	pass	pass	pass	pass	pass	pass	pass	pass
