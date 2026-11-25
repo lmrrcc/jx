@@ -9,6 +9,18 @@ import java.util.function.Supplier;
 /** Stable identity and checked schemas of a Java-authored React class. Declare once. This
  * explicit descriptor API also underlies compiler-generated native class markup. */
 public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
+    /** Opt-in portable state for development replacement. The signature identifies compatible
+     * class state semantics; the codec validates and reconstructs fresh-generation values. */
+    public record Checkpoint<S>(String signature, StateCodec<S> codec) {
+        public Checkpoint {
+            Objects.requireNonNull(signature); Objects.requireNonNull(codec);
+            if (signature.isBlank() || signature.length() > 256)
+                throw new IllegalArgumentException("Class checkpoint signature must contain 1 to 256 characters");
+            String schema = Objects.requireNonNull(codec.schema());
+            if (schema.isBlank() || schema.length() > 256)
+                throw new IllegalArgumentException("Class checkpoint schema must contain 1 to 256 characters");
+        }
+    }
     public enum Lifecycle { MOUNT, UPDATE, UNMOUNT, SNAPSHOT, SHOULD_UPDATE, CATCH }
     /** Renderer-owned access to the one native context declared by a descriptor. Applications
      * receive the resulting typed reader through the context-aware factory, not this adapter. */
@@ -25,6 +37,7 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     private final Set<Lifecycle> lifecycles;
     private final BiFunction<P,S,StatePatch<S>> derivedState;
     private final Function<Throwable,StatePatch<S>> derivedError;
+    private final Checkpoint<S> checkpoint;
     private ClassComponentType(String name, ClassSchema<P> props, ClassSchema<S> state,
             BiFunction<P,ContextAccess,C> factory, Context<?> context, boolean pure, Set<Lifecycle> lifecycles) {
         this(name, props, state, factory, context, pure, lifecycles, null, null);
@@ -32,12 +45,19 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     private ClassComponentType(String name, ClassSchema<P> props, ClassSchema<S> state,
             BiFunction<P,ContextAccess,C> factory, Context<?> context, boolean pure, Set<Lifecycle> lifecycles,
             BiFunction<P,S,StatePatch<S>> derivedState, Function<Throwable,StatePatch<S>> derivedError) {
+        this(name, props, state, factory, context, pure, lifecycles, derivedState, derivedError, null);
+    }
+    private ClassComponentType(String name, ClassSchema<P> props, ClassSchema<S> state,
+            BiFunction<P,ContextAccess,C> factory, Context<?> context, boolean pure, Set<Lifecycle> lifecycles,
+            BiFunction<P,S,StatePatch<S>> derivedState, Function<Throwable,StatePatch<S>> derivedError,
+            Checkpoint<S> checkpoint) {
         if (Objects.requireNonNull(name).isBlank()) throw new IllegalArgumentException("Empty class component name");
         this.name = name; this.props = Objects.requireNonNull(props); this.state = Objects.requireNonNull(state);
         this.factory = Objects.requireNonNull(factory); this.context = context;
         this.pure = pure; this.lifecycles = Set.copyOf(lifecycles);
         this.derivedState = derivedState;
         this.derivedError = derivedError;
+        this.checkpoint = checkpoint;
         if (pure && this.lifecycles.contains(Lifecycle.SHOULD_UPDATE)) throw new IllegalArgumentException("PureComponent uses native shallow comparison");
         if (this.lifecycles.contains(Lifecycle.SNAPSHOT) && !this.lifecycles.contains(Lifecycle.UPDATE))
             throw new IllegalArgumentException("Snapshot lifecycle requires update lifecycle");
@@ -81,6 +101,29 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
                 context, true, lifecycles);
     }
     public String name() { return name; }
+    /** Returns an immutable descriptor opting into conservative development state checkpoints.
+     * Declare the result once. Production rendering is unchanged. Only an actual native class
+     * commit callback can publish state; pending updates or render candidates without a matching
+     * callback make capture fail before replacement rather than restore possibly stale state.
+     * This first slice requires one owned root and connected class owners. Hidden Activity,
+     * props-only skipped commits and abandoned renders may therefore
+     * prevent replacement until this owner is removed. Restored owners must commit in the initial
+     * tree; missing or delayed owners fail readiness and cannot restore into a later insertion.
+     * This is not complete class hot reload.
+     * Pure classes are not qualified by this first slice and are rejected explicitly.
+     *
+     * <p>Only the codec's string payload crosses generations. Constructors, ordinary instance
+     * fields, refs, effects and pending callbacks restart; resources must not be encoded. A
+     * schema/signature change resets this class deliberately. Use the browser rendering thread.
+     * @throws IllegalArgumentException if this descriptor is Pure, or metadata is invalid
+     */
+    public ClassComponentType<P,S,C> withStateCheckpoint(String signature, StateCodec<S> codec) {
+        if (pure) throw new IllegalArgumentException("Pure class checkpoints are not qualified");
+        return new ClassComponentType<>(name, props, state, factory, context, false, lifecycles,
+                derivedState, derivedError, new Checkpoint<>(signature, codec));
+    }
+    /** Renderer metadata, or null when this descriptor has not opted in. */
+    public Checkpoint<S> checkpoint() { return checkpoint; }
     /** Returns a new descriptor with React's static {@code getDerivedStateFromProps}.
      * Declare the result once: descriptors identify native component types, so creating one
      * during render changes component identity. The original descriptor is unchanged.
@@ -101,7 +144,7 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      */
     public ClassComponentType<P,S,C> withDerivedStateFromProps(BiFunction<P,S,StatePatch<S>> callback) {
         return new ClassComponentType<>(name, props, state, factory, context, pure, lifecycles,
-                Objects.requireNonNull(callback, "callback"), derivedError);
+                Objects.requireNonNull(callback, "callback"), derivedError, checkpoint);
     }
     /** Renderer capability check; no callback is executed. */
     public boolean hasDerivedStateFromProps() { return derivedState != null; }
@@ -131,7 +174,7 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      */
     public ClassComponentType<P,S,C> withDerivedStateFromError(Function<Throwable,StatePatch<S>> callback) {
         return new ClassComponentType<>(name, props, state, factory, context, pure, lifecycles,
-                derivedState, Objects.requireNonNull(callback, "callback"));
+                derivedState, Objects.requireNonNull(callback, "callback"), checkpoint);
     }
     /** Renderer capability check; no callback is executed. */
     public boolean hasDerivedStateFromError() { return derivedError != null; }
