@@ -22,7 +22,7 @@ export function NotesForm({preview: previewAction, save, note}) {
     h('p', {'data-testid': 'state-identity'}, sameSnapshot ? 'same' : 'changed'), h('p', {'data-testid': 'pulse'}, pulse));
 }
 function PostbackForm({action: server, name, permalink, note, csrf, operation, disabled}) {
-  const [state, action, pending] = useActionState(server, '0\nREADY\nFirst note', permalink);
+  const [state, action, pending] = useActionState(server, '0\nREADY\nFirst note', permalink === null ? undefined : permalink);
   const split = state.indexOf('\n'), second = state.indexOf('\n', split + 1);
   return h('section', {'data-testid': name}, h('h2', null, name), h('form', {action},
     h('input', {type: 'hidden', name: 'note', value: note}),
@@ -37,7 +37,7 @@ function PostbackForm({action: server, name, permalink, note, csrf, operation, d
 }
 export function PostbackApp(props) {
   return h('main', null, h('h1', null, 'Progressive Java forms'),
-    h(PostbackForm, {...props, action: props.save, name: 'primary', disabled: false}),
+    h(PostbackForm, {...props, key: props.primaryKey, action: props.save, name: 'primary', disabled: false}),
     h(PostbackForm, {...props, action: props.save, name: 'different-permalink', permalink: props.otherPermalink, disabled: false}),
     h(PostbackForm, {...props, action: props.other, name: 'different-action', disabled: true}),
     h(PostbackForm, {...props, action: props.bound, name: 'different-signature', disabled: true}));

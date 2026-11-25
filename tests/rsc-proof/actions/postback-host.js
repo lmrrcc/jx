@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 import {randomBytes} from 'node:crypto';
 
 export function createSsrHost(directory) {
-  const worker = new Worker(resolve(directory, '../target/actions-ssr/worker.cjs'), {execArgv: ['--enable-source-maps'], env: {...process.env, NODE_ENV: 'production'}});
+  const worker = new Worker(resolve(directory, '../target/actions-ssr/worker.cjs'), {execArgv: ['--enable-source-maps'], env: {...process.env}});
   const jobs = new Map(); let failure;
   const failed = error => { failure = error; for (const job of jobs.values()) job.reject(error); jobs.clear(); };
   worker.on('error', failed); worker.on('exit', () => failed(new Error('SSR worker exited')));
@@ -15,11 +15,11 @@ export function createSsrHost(directory) {
     else job.resolve(message.html);
   });
   return {
-    render(flight, side, mode) {
+    render(flight, side, mode, strict) {
       if (failure || jobs.size >= 8) throw failure || new Error('SSR host busy');
       const id = randomBytes(12).toString('hex'); let reject;
       const promise = new Promise((resolve, fail) => { reject = fail; jobs.set(id, {resolve, reject: fail}); });
-      worker.postMessage({type: 'render', id, flight, side, mode});
+      worker.postMessage({type: 'render', id, flight, side, mode, strict});
       return {promise, cancel() { if (jobs.delete(id)) { worker.postMessage({type: 'cancel', id}); reject(new Error('SSR request ended')); } }};
     },
     close() { failed(new Error('SSR host closed')); return worker.terminate(); }

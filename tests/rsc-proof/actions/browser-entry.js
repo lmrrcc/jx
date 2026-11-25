@@ -1,6 +1,6 @@
 import {createFromFetch, createFromReadableStream, encodeReply} from 'react-server-dom-webpack/client.browser';
 import {createRoot, hydrateRoot} from 'react-dom/client';
-import {createElement, useEffect} from 'react';
+import {createElement, useEffect, StrictMode} from 'react';
 const side = new URL(location.href).searchParams.get('side');
 const csrf = document.querySelector('meta[name="csrf"]').content;
 async function callServer(id, args) {
@@ -17,11 +17,20 @@ if (flight) {
   const bytes = Uint8Array.from(atob(flight.textContent), value => value.charCodeAt(0));
   const envelope = await createFromReadableStream(new Response(bytes).body, {callServer});
   globalThis.__postbackErrors = [];
-  function Committed({children}) { useEffect(() => { document.documentElement.dataset.hydrated = 'true'; }, []); return children; }
+  globalThis.__postbackHydrationEffects = [];
+  const strict = new URL(location.href).searchParams.get('strict') === '1';
+  function Committed({children}) {
+    useEffect(() => {
+      globalThis.__postbackHydrationEffects.push('setup');
+      document.documentElement.dataset.hydrated = 'true';
+      return () => globalThis.__postbackHydrationEffects.push('cleanup');
+    }, []);
+    return children;
+  }
   const tree = createElement(Committed, null, envelope.tree);
   if (side === 'jx') {
     const java = await import('./jx-client.js');
-    java.hydratePostback(tree, envelope.formState, message => globalThis.__postbackErrors.push(message));
-  } else hydrateRoot(document.getElementById('app'), tree, {formState: envelope.formState,
+    java.hydratePostback(tree, envelope.formState, message => globalThis.__postbackErrors.push(message), strict);
+  } else hydrateRoot(document.getElementById('app'), strict ? createElement(StrictMode, null, tree) : tree, {formState: envelope.formState,
     onRecoverableError: error => globalThis.__postbackErrors.push(error.message), onUncaughtError: error => globalThis.__postbackErrors.push(error.message)});
 } else createRoot(document.getElementById('app')).render(await createFromFetch(fetch('/flight?side=' + encodeURIComponent(side)), {callServer}));

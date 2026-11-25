@@ -1,7 +1,9 @@
 const path = require('node:path');
 const ReactFlightWebpackPlugin = require('react-server-dom-webpack/plugin');
+const mode = process.env.ACTIONS_MODE || 'production';
+if (!['development', 'production'].includes(mode)) throw new Error('Invalid actions runtime mode');
 const client = {
-  name: 'client', mode: 'production', context: __dirname, entry: './browser-entry.js',
+  name: 'client', mode, context: __dirname, entry: './browser-entry.js',
   output: {path: path.join(__dirname, '../target/actions-site'), filename: 'application.js', publicPath: '/assets/', clean: true},
   devtool: 'source-map', optimization: {moduleIds: 'named', chunkIds: 'named'},
   plugins: [new ReactFlightWebpackPlugin({isServer: false,
@@ -9,7 +11,7 @@ const client = {
   performance: {hints: false}
 };
 const server = {
-  name: 'server', mode: 'production', target: 'node', context: __dirname, entry: './serve.js',
+  name: 'server', mode, target: 'node', context: __dirname, entry: './serve.js',
   // Node owns the one server-conditioned React dispatcher. Flight itself stays
   // bundled so its public reference loader uses the real webpack module runtime.
   externals: {react: 'commonjs react', 'react-dom': 'commonjs react-dom'},
@@ -19,7 +21,7 @@ const server = {
   devtool: 'source-map', optimization: {concatenateModules: false, usedExports: false}, performance: {hints: false}
 };
 const ssr = {
-  name: 'ssr', mode: 'production', target: 'node', context: __dirname, entry: './ssr-worker.js',
+  name: 'ssr', mode, target: 'node', context: __dirname, entry: './ssr-worker.js',
   resolve: {conditionNames: ['node', 'require', 'default']},
   output: {path: path.join(__dirname, '../target/actions-ssr'), filename: 'worker.cjs', clean: true},
   // Flight loads named exports through its manifest; retain that dynamic surface.

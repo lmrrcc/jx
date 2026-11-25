@@ -1,5 +1,6 @@
 import {parentPort} from 'node:worker_threads';
 import {Readable, Writable} from 'node:stream';
+import {createElement, StrictMode} from 'react';
 import {createFromNodeStream} from 'react-server-dom-webpack/client.node';
 import {renderToPipeableStream, renderToReadableStream} from 'react-dom/server';
 import * as java from './jx-ssr-client.js';
@@ -15,7 +16,7 @@ const owners = new Map();
 parentPort.on('message', async message => {
   if (message.type === 'cancel') { owners.get(message.id)?.abort(); return; }
   if (message.type !== 'render' || typeof message.id !== 'string' || owners.size >= 8 ||
-      !['jx', 'reference'].includes(message.side) || !['pipe', 'web'].includes(message.mode) ||
+      !['jx', 'reference'].includes(message.side) || !['pipe', 'web'].includes(message.mode) || typeof message.strict !== 'boolean' ||
       !(message.flight instanceof Uint8Array) || message.flight.byteLength > 1024 * 1024) {
     parentPort.postMessage({id: message.id, error: 'SSR_INPUT_REJECTED'}); return;
   }
@@ -24,6 +25,7 @@ parentPort.on('message', async message => {
   owners.set(message.id, owner);
   try {
     const envelope = await createFromNodeStream(Readable.from([Buffer.from(message.flight)]), manifest);
+    const tree = message.strict ? createElement(StrictMode, null, envelope.tree) : envelope.tree;
     if (cancelled) throw new Error('SSR cancelled');
     let html;
     if (message.mode === 'pipe') {
@@ -36,8 +38,8 @@ parentPort.on('message', async message => {
         }});
         sink.once('finish', () => resolve(Buffer.concat(chunks).toString('utf8')));
         sink.once('error', reject);
-        const rendered = message.side === 'jx' ? java.pipe(envelope.tree, envelope.formState, sink)
-          : renderToPipeableStream(envelope.tree, {formState: envelope.formState,
+        const rendered = message.side === 'jx' ? java.pipe(envelope.tree, envelope.formState, sink, message.strict)
+          : renderToPipeableStream(tree, {formState: envelope.formState,
               onShellReady() { rendered.pipe(sink); }, onShellError: reject, onError() { return 'SSR_FAILED'; }});
         cancel = () => { rendered.abort(); sink.destroy(new Error('SSR cancelled')); };
         if (message.side === 'jx') Promise.resolve(rendered.ready).catch(reject);
@@ -46,8 +48,8 @@ parentPort.on('message', async message => {
     } else {
       const controller = new AbortController();
       cancel = () => controller.abort();
-      const rendered = message.side === 'jx' ? await java.web(envelope.tree, envelope.formState, null)
-        : {stream: await renderToReadableStream(envelope.tree, {formState: envelope.formState, signal: controller.signal, onError() { return 'SSR_FAILED'; }}), abort: () => controller.abort()};
+      const rendered = message.side === 'jx' ? await java.web(envelope.tree, envelope.formState, null, message.strict)
+        : {stream: await renderToReadableStream(tree, {formState: envelope.formState, signal: controller.signal, onError() { return 'SSR_FAILED'; }}), abort: () => controller.abort()};
       cancel = rendered.abort;
       if (cancelled) { cancel(); throw new Error('SSR cancelled'); }
       const reader = rendered.stream.getReader(), chunks = []; let size = 0;

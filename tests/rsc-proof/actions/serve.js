@@ -190,6 +190,8 @@ async function start() {
       if (postback) {
         const mode = url.searchParams.get('renderer') || 'pipe';
         if (!['pipe', 'web'].includes(mode)) throw new Rejection(400);
+        const strict = url.searchParams.get('strict') === '1';
+        const automatic = url.searchParams.get('identity') === 'path';
         let formState = null;
         if (request.method === 'POST') {
           if (request.headers.origin !== origin) throw new Rejection(403);
@@ -212,9 +214,10 @@ async function start() {
           if (typeof actionResult !== 'string' || actionResult.length > 65536) throw new Error('Invalid action result');
           formState = await Promise.race([decodeFormState(actionResult, submitted, actionManifests.get(side)), ended]);
         }
-        const suffix = '?side=' + side + '&renderer=' + mode;
+        const suffix = '?side=' + side + '&renderer=' + mode + (strict ? '&strict=1' : '');
         const props = {save: api.save, other: otherAction, bound: api.save.bind(null, 'signature-probe'), note: value.subject + '-note',
-          csrf: value.csrf, operation: token(), permalink: '/notes' + suffix, otherPermalink: '/other' + suffix};
+          csrf: value.csrf, operation: token(), permalink: automatic ? null : '/notes' + suffix, otherPermalink: automatic ? null : '/other' + suffix,
+          primaryKey: automatic && url.searchParams.get('shift') === '1' && request.method === 'POST' ? 'moved' : 'original'};
         const envelope = {tree: createElement(postbackClients.get(side), props), formState};
         const collected = collectFlight(renderToPipeableStream, envelope, manifest, error => {
           const correlation = token(); if (recentErrors.size === 8) recentErrors.delete(recentErrors.keys().next().value);
@@ -222,7 +225,7 @@ async function start() {
         });
         stream = collected;
         const flight = await Promise.race([collected.promise, ended]);
-        const rendering = ssr.render(flight, side, mode); cancelSsr = rendering.cancel;
+        const rendering = ssr.render(flight, side, mode, strict); cancelSsr = rendering.cancel;
         const html = await Promise.race([rendering.promise, ended]);
         if (closed) throw new Rejection(408);
         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
