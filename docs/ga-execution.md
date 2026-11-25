@@ -114,6 +114,18 @@ followed by the JX/Spring starter and faster hot reload. Preserve the automated
 gates and record human qualification or applicability decisions explicitly.
 The current browser evidence is Chrome automation, not cross-browser qualification.
 
+The separate R-28 branch now contains the native class runtime (R-28-01) and the
+direct `.jx` authoring slice (R-28-02a). The latter generates typed schemas,
+immutable partial patches and native descriptors, with checked class refs in
+tags. Its package checks pass 34 core, 48 compiler and 15 Maven-plugin tests;
+the language-server reactor passes 10 tests and the new consumer passes all eight
+focused React/JX browser projects. Its complete branch bench passes 819 checks
+with 133 skipped across 119 cases; the recorded TSVs await an integrated rerun.
+These are branch results awaiting integration, mutation qualification, gate and
+Verify; native IDE qualification remains R-28-02b. Advanced lifecycle/context
+options and class state preservation remain R-28-03/04. The scope and acceptance
+are recorded in [the R-28 slice table](ga-tasks.md#r-28-implementation-slices).
+
 ## Work package register
 
 The order of implementation is the [implementation sequence](ga-tasks.md): tasks
