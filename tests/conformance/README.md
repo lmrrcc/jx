@@ -179,6 +179,14 @@ not a disposal guarantee or full class lifecycle parity. Static mode compares
 initial HTML only. The `class-context-captured` mutant is registered but unrun;
 no pair/result table has been updated for this slice.
 
+`class-derived-props` adds a real native static getDerivedStateFromProps consumer.
+Its eight focused projects prove constructor-to-derived initialization, queued
+updates followed by derivation, partial/null/empty patches, SCU-skipped state and
+forceUpdate, Pure bailouts, previous-DOM snapshots and retained real DOM nodes.
+Static mode checks initial HTML only. A dropped-derivation mutant is registered
+but unrun; compiler-derived lifecycle syntax and browser error-boundary options
+remain separate. No aggregate results or interaction witnesses are changed.
+
 Three class mutants are prepared but have not been executed. Run them exclusively,
 without concurrent Maven, browser or mutation work:
 
