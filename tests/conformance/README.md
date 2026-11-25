@@ -117,15 +117,17 @@ only after that assertion step succeeds; a later case failure cancels its credit
 The reporter rejects missing or misplaced markers. Features merely appearing in
 the same case earn no pair evidence.
 
-The complete R-27-03b local run passes 795 checks, with 133 skipped
-cells across 116 case IDs: client 114 reference / 113 JX, hydrate 89 per side,
-static 95 per side and lazy 100 per side. Forty-five pairs have complete local evidence
-in their declared modes; 5,311 of the
-5,356 current candidates remain open. The eventual universe includes 118 features
+The complete R-28-01 local run passes 811 checks, with 133 skipped
+cells across 118 case IDs: client 116 reference / 115 JX, hydrate 91 per side,
+static 97 per side and lazy 102 per side. Forty-seven pairs have complete local evidence
+in their declared modes; 5,413 of the
+5,460 current candidates remain open. Activating native PureComponent support
+expands the active universe from 104 to 105 features. The eventual universe includes 118 features
 and 6,903 candidate pairs. **R-27 remains partial.** See the
 [interaction evidence record](../../docs/ga-react-interactions.md) for the two
 initial combined scenarios, children-composition regressions, seven ref pairs,
-six portal pairs, four action pairs, three optimistic/store pairs and acceptance status. R-27-02a merged in [PR #39](https://github.com/lmrrcc/jx/pull/39)
+six portal pairs, four action pairs, three optimistic/store pairs, two class pairs
+and acceptance status. R-27-02a merged in [PR #39](https://github.com/lmrrcc/jx/pull/39)
 at `413558b636679dd5926f4d7bf1c987ea707ed95c`, after its 755-check bench and green
 Verify. R-27-02b merged in [PR #40](https://github.com/lmrrcc/jx/pull/40) at
 `15c0c6eee36f506910e854c568547ebc6d3758ea`, with green
@@ -152,9 +154,29 @@ combine action state with form actions, form status, Java async functions and th
 existing error-boundary equivalent. It checks captured submission payloads,
 sequential previous-state composition, pending status and reset, rejection that
 cancels successors, retry while pending and unmount/remount with a fresh owner.
-The cancellation behavior is fixture-local, not the G0 API; class components
-remain R-28. R-27-03a is merged; R-27-03b optimistic/store is in review and
+The cancellation behavior is fixture-local, not the G0 API; the class runtime
+slice is R-28-01 and broader class options remain open. R-27-03a is merged; R-27-03b optimistic/store is in review and
 R-27-03c transition remains planned in this baseline.
+
+The class cases use actual native React classes on both sides. `class-runtime`
+tests queued partial updates, omitted versus null fields, snapshots and commit
+callbacks, skipped-render state, forceUpdate, refs, null output and native Pure
+comparison. `class-keyed` retains real Playwright ElementHandles and original
+class refs while reordering two independently updated Pure peers; it checks that
+unchanged fields cause no render, mount or unmount. Both cases pass all eight
+projects. Runtime support with explicit Java schemas does not qualify `.jx`
+class authoring, advanced lifecycles/context or class hot checkpoints.
+
+Three class mutants are prepared but have not been executed. Run them exclusively,
+without concurrent Maven, browser or mutation work:
+
+```sh
+java tools/MutateBench.java --only class-pure-renders,class-snapshot-lost,class-ref-detach-lost
+```
+
+They target the native Pure base, lost pre-mutation snapshots and omitted instance
+ref detachment. The catalog has 112 entries in this branch; the historical full
+campaign remains 100, and this change claims no fresh complete mutation run.
 
 The optimistic/store scenario passes all eight focused checks. Its three witnesses
 combine optimistic state with external-store snapshots, transitions and Java async

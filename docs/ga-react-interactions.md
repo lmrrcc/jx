@@ -33,27 +33,39 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
-The passing counts below include the complete R-27-03b local run. Its three
-optimistic/store pairs increase the merged R-27-03a baseline of 42 to
-**45 / 5,356**, with **5,311** remaining. The optimistic/store slice remains under review.
+The passing counts below include the complete R-28-01 local run over the
+R-27-03b baseline. Its two class witnesses increase the prior 45 witnessed pairs
+to **47 / 5,460**, with **5,413** remaining. Native PureComponent support activates
+one previously deferred feature, so the candidate universe expands. R-28-01
+remains under review; its three prepared mutants, push gate and Verify are pending.
 This is assertion evidence, not credit earned by registration alone.
 
 | Measure | Result |
 | --- | --- |
-| Currently supported/equivalent feature IDs | 104 |
-| Candidate unordered pairs among those IDs | 5,356 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 45 |
-| Current candidate pairs without complete evidence | 5,311 |
+| Currently supported/equivalent feature IDs | 105 |
+| Candidate unordered pairs among those IDs | 5,460 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 47 |
+| Current candidate pairs without complete evidence | 5,413 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
-| Additional pairs involving the 14 deferred feature IDs | 1,547 |
+| Additional pairs involving the 13 deferred feature IDs | 1,443 |
 
 The candidate universe comes from the [feature ledger](evidence/conformance.tsv).
 Only `react-dom:browser` and `framework:react-compiler`, whose task is `none`, are
 outside the eventual application-feature universe. Alias rows remain distinct.
-R-28 adds `PureComponent`; R-29 adds nine deferred rows and R-30 adds four.
-`Component` already counts as an active feature, although its current error-boundary
-equivalent does not implement Java-authored class components.
+R-28-01 activates `PureComponent`; R-29 and R-30 still contain 13 deferred rows.
+`Component` already counted as an active feature through its error-boundary
+equivalent. Both class rows now describe actual native runtime support with
+explicit R-28 option limits, not complete class authoring/lifecycle parity.
+
+The R-28-01 run passes 811 checks and skips 133 inapplicable cells across 118
+cases: client 116 reference / 115 JX, hydration 91 per side, static 97 per side
+and lazy 102 per side. `class-runtime` checks native queues, shallow state patches,
+commit snapshots, update policy, instance refs and Pure comparisons. `class-keyed`
+proves the two new pairs, PureComponent with keys and createRef: both peers keep
+their original instance refs, DOM nodes and independent state through reordering,
+without additional renders when fields are unchanged. The markers run only in
+client, hydration and lazy modes; initial static HTML earns no interaction credit.
 
 Unlisted pairs are uncovered, not implicitly inapplicable. A pair may lack a
 meaningful interaction, but closing it that way requires a recorded, reviewed

@@ -15,7 +15,8 @@ in the [execution register](ga-execution.md) has an explicit status.
 | Work | Flag | Remaining acceptance |
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
-| React parity track / GA-18 | 🟡 Partial | 27 tasks done through R-26 and R-32; R-27-01, R-27-02a–02c, the Promise prerequisite and R-27-03a merged with green Verify. R-27-03b locally evidences 45 / 5,356 active pairs, with 5,311 open; its scoped mutant was killed and Verify is pending. Complete remaining APIs, options and combined scenarios. |
+| React parity track / GA-18 | 🟡 Partial | 27 tasks done through R-26 and R-32; R-27-01, R-27-02a–02c, the Promise prerequisite and R-27-03a merged with green Verify. The R-28-01 runtime slice adds two class witnesses over R-27-03b: 47 / 5,460 active pairs, with 5,413 open. Complete remaining APIs, options and combined scenarios; class mutation/gate/Verify are pending. |
+| R-28 Java class runtime | 🟡 Partial | Actual React Component/PureComponent, typed patches/lifecycle/refs and keyed class identity pass the full local bench. `.jx` class authoring, advanced lifecycle/context options and class hot checkpoints remain open. |
 | R-16 actions | ✅ Done | The `useFormState` alias and its bench case were added on 23 November 2026. |
 | R-19 root options | ✅ Done | Error callbacks and identifier prefix, added on 23 November 2026. |
 | R-20 server rendering to a string | ✅ Done | `ReactServer.renderToString` and `renderToStaticMarkup` in a Node host (M1-24), added on 24 November 2026. |
@@ -64,16 +65,21 @@ it does not deliver the G0 cancellation API. Its unmutated baseline passed, then
 `combined-optimistic-store` killed `optimistic-duplicate-overlay` (1 killed,
 0 survived, 0 unusable). Verify is pending. The catalog has 109 entries;
 the historical full campaign remains 100.
-The [interaction evidence record](ga-react-interactions.md)
-keeps the 45 locally witnessed pairs separate from the 5,311 remaining active
-pairs. R-27-03b is in review; the transition slice remains planned in this
+R-28-01 adds actual native Java class peers and a keyed PureComponent scenario.
+The complete local run passes 811 checks with 133 inapplicable cells across 118
+case IDs. Its two new witnesses bring this branch to 47 pairs; activating
+PureComponent expands the universe to 105 features / 5,460 pairs. The
+[interaction evidence record](ga-react-interactions.md) keeps those witnesses
+separate from the 5,413 remaining active pairs. Three class mutants are prepared
+but unexecuted; class push-gate and Verify acceptance are pending.
+R-27-03b is in review; the transition slice remains planned in this
 baseline. The Promise prerequisite merged as `f2b64cb` in
 [PR #42](https://github.com/lmrrcc/jx/pull/42), with
 [green CI](https://github.com/lmrrcc/jx/actions/runs/45467245368) and
 [green CI](https://github.com/lmrrcc/jx/actions/runs/45466911060):
 nine Promise tests, 36 runtime-package JVM tests and 13 runtime browser checks
 pass, together with its full local gate and CI. The eventual
-118-feature / 6,903-pair universe includes 1,547 additional deferred-feature pairs;
+118-feature / 6,903-pair universe now includes 1,443 additional deferred-feature pairs;
 the scope is not reduced to the initial scenarios. Cross-browser and human
 qualification, and explicit applicability decisions, remain recorded requirements
 that the Chrome automated results do not satisfy.
