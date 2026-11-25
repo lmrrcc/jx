@@ -34,8 +34,10 @@ R-27-03c merged as `812a27a4af3c684c1ca94400b958c909f806fe1f` in
 [PR #45](https://github.com/lmrrcc/jx/pull/45), with
 [green CI](https://github.com/lmrrcc/jx/actions/runs/45551387801) and
 [green CI](https://github.com/lmrrcc/jx/actions/runs/45551292980).
-R-27-04 has complete local bench evidence for four server/resource pairs and a
-fatal-shell readiness correction. Its three scoped mutants were killed; Verify is pending.
+R-27-04 merged as `775993375a4bfc987dd9bfc3fd2e92a60d891c26` in
+[PR #47](https://github.com/lmrrcc/jx/pull/47), with
+[green PR CI](https://github.com/lmrrcc/jx/actions/runs/45556004135) and
+[green push CI](https://github.com/lmrrcc/jx/actions/runs/45555926188).
 No additional human or cross-browser
 qualification is implied by these automated results.
 
@@ -43,8 +45,8 @@ qualification is implied by these automated results.
 
 The passing counts below include the complete R-27-04 local run. Its four
 server/resource pairs extend the transition slice's 48 to **52 / 5,356**, with
-**5,304** remaining. This server slice remains under review; the merged R-27-03c
-baseline has 48 complete pair witnesses.
+**5,304** remaining. The server slice is merged; the current baseline has
+52 complete pair witnesses.
 This is assertion evidence, not credit earned by registration alone.
 
 | Measure | Result |
@@ -308,7 +310,8 @@ The combined local bench passes **809 checks, 151 skipped, across 120 case IDs**
 Client/API results are **118/118 reference and 117/117 JX**; hydrate **90/90 each**,
 static **96/96 each** and lazy **101/101 each**. Four new executed witnesses bring
 the combined interaction evidence to **52 / 5,356**, with **5,304** pairs open.
-Its three scoped mutation checks passed; Verify is pending.
+Its three scoped mutation checks passed. The full 14-step local gate and both
+Verify workflows passed before PR #47 merged.
 
 `combined-server-stream` uses actual Node `Writable` instances. Two request-owned
 data promises remain gated while the spec observes the first shell and fallback
@@ -600,7 +603,8 @@ mutant and both Verify checks green.
 Staged fixtures are preparation, not completed evidence.
 R-27-04 has local evidence for early streaming, request-context isolation,
 resource deduplication and retained hydration nodes; fatal shell errors reject both
-readiness consumers. Its three scoped mutants were killed; Verify remains pending. Each slice selects explicit
+readiness consumers. Its three scoped mutants were killed and PR #47 merged with
+both Verify checks green. Each slice selects explicit
 remaining pair IDs. R-27-05 follows R-28–R-30, exercises the deferred features and
 reviews the remaining applicability decisions. The parent R-27 stays open until
 every eventual application-feature pair has evidence or an explicitly accepted

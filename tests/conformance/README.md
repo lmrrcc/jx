@@ -122,7 +122,9 @@ cells across 120 case IDs: client 118 reference / 117 JX, hydrate 90 per side,
 static 96 per side and lazy 101 per side. Fifty-two pairs have complete local evidence
 in their declared modes; 5,304 of the
 5,356 current candidates remain open. The eventual universe includes 118 features
-and 6,903 candidate pairs. **R-27 remains partial.** See the
+and 6,903 candidate pairs. [PR #47](https://github.com/lmrrcc/jx/pull/47) merged as
+`7759933` after all 14 local gate steps and both Verify workflows passed.
+**R-27 remains partial.** See the
 [interaction evidence record](../../docs/ga-react-interactions.md) for the two
 initial combined scenarios, children-composition regressions, seven ref pairs,
 six portal pairs, four action pairs, three optimistic/store pairs, three transition

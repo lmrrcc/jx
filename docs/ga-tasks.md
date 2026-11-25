@@ -34,7 +34,8 @@ evidence. The optimistic/store, transition and SSR scoped mutants were killed
 after their unmutated baselines passed. R-27-03b merged as `3e24edb` in
 [PR #44](https://github.com/lmrrcc/jx/pull/44), and R-27-03c as `812a27a` in
 [PR #45](https://github.com/lmrrcc/jx/pull/45), with both Verify checks green.
-R-27-04's Verify is pending. R-27 remains
+R-27-04 merged as `7759933` in [PR #47](https://github.com/lmrrcc/jx/pull/47),
+with both Verify checks green. R-27 remains
 partial; its slice status and the
 [interaction evidence record](ga-react-interactions.md) distinguish local results
 from outstanding acceptance.
@@ -256,7 +257,7 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-03a | Combined form actions with submission state, reset and controlled failure/recovery | ✅ merged PR #43 at 1ba8c1d: 787 full bench and 8 focused checks; four new pairs; scoped mutant killed; local gate and Verify passed |
 | R-27-03b | Optimistic state over immutable external snapshots: remote rebase, rejected-request rollback and retry without duplicate commits | ✅ merged PR #44 at 3e24edb: 795 full bench and 8 focused checks; three new pairs; explicit close during both awaits releases requests and subscriptions; scoped mutant killed; local gate and Verify passed |
 | R-27-03c | Transition interactions with independent updates and controlled asynchronous completion | ✅ merged PR #45 at 812a27a: 803 full bench and 8 focused checks; three new pairs; completed-result owner race and unmount isolation proved; scoped mutant killed after baseline passed; local gate and Verify passed |
-| R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | 🟡 review: 809 full bench checks pass; four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; Verify pending |
+| R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | ✅ merged PR #47 at 7759933: 809 full bench checks; four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; local gate and Verify passed |
 | R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | ⬜ planned |
 
 These are delivery slices, not a disjoint assignment of every pair. Each follow-up
