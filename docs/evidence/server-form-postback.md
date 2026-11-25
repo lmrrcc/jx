@@ -1,6 +1,7 @@
 # Native Server Function postback and hydration
 
-Source `35dc66a`, 25 November 2026. R-30-04b extends the
+Runtime source `35dc66a`, identity/StrictMode consumer source `73745ad`,
+25 November 2026. R-30-04b extends the
 [typed client submission slice](server-functions.md). Local qualification is green;
 integration, mutation qualification, the complete push gate and Verify are pending.
 This remains a proposed explicit codec protocol, not the final G0 ABI or Spring
@@ -27,6 +28,18 @@ input, result and main DOM nodes retain identity; the server write count stays o
 A subsequent hydrated submission commits once without navigation. A different
 form retains its own stale version and receives the domain's explicit conflict
 result, without overwriting either the other form's state or the stored note.
+
+Without an explicit permalink, a native submission returns to the same URL and
+React's automatic component-path key adopts only the matching form. Changing the
+component key in the POST-rendered tree prevents adoption even though the server
+mutation has committed; the new instance retains initial state and its stale
+submission produces an explicit conflict. No custom key/marker algorithm is used.
+
+`hydrateStrict` and `strictMode` are exercised through the actual Java APIs for
+both renderer paths, using automatic identity and explicit permalinks. The actual
+development React build produces setup/cleanup/setup of a child effect; state and
+DOM remain stable and the server write count remains one. Production retains the
+single-effect behavior. No development checks are simulated or disabled.
 
 ## Public boundary and host ownership
 
@@ -73,13 +86,21 @@ not production identity-provider authentication.
 
 - Maven package: **60 core, 2 React, 53 compiler and 15 plugin tests**, with the
   separate browser, action-server and normal-React SSR TeaVM consumers compiled.
-- Production browser/HTTP suite: **24/24 checks**, 12 per React/JX side. Twelve
-  checks belong to 04a; twelve newly cover native POST and delayed hydration for
+- Production browser/HTTP suite: **42/42 checks**, 21 per React/JX side. Twelve
+  checks belong to 04a; twelve initially covered native POST and delayed hydration for
   Node and Web Streams, three signature/permalink mismatch forms, concurrent
   users, and denied native requests. Denials include missing session, cross-tenant
   resource, Origin/CSRF/build/schema, duplicate fields, oversized field/body,
-  altered previous state and an action export suffix, with zero writes.
-- Existing RSC/cache/request-context regression: **28 Node + 4 Chrome checks**.
+  altered previous state and an action export suffix, with zero writes. Eighteen
+  subsequent checks add automatic-path native/rehydrated forms, StrictMode with
+  automatic/explicit identity, and the changed-key negative case.
+- Actual development React: **8/8 StrictMode checks**, four per side, with
+  setup/cleanup/setup and no extra writes. `npm run test:server-functions` runs
+  the production suite followed by this development target; neither is a fake
+  runtime replacement. It leaves the proof artifacts built in development mode.
+- Existing RSC/cache/request-context regression on the preceding 04b source:
+  **28 Node + 4 Chrome checks**. Those separate tests were not rerun for the
+  identity-only consumer follow-up.
   Production error-redaction and server-only artifact positive controls in 04a
   remain green. Structural agent/baseline/gate-list checks are separate.
 
@@ -88,6 +109,10 @@ Logs: `/private/tmp/jx-server-function-postback-build.log`,
 `/private/tmp/jx-server-function-postback-rsc.log`. Earlier native export-resolution
 and retained-metadata RED probes reproduced on native React as well as JX before
 the host corrections.
+
+The identity follow-up logs are `/private/tmp/jx-server-form-identity-build.log`,
+`/private/tmp/jx-server-form-identity-production.log` and
+`/private/tmp/jx-server-form-identity-development.log`.
 
 ## Limits and next evidence
 
@@ -101,9 +126,8 @@ budget. Isolation for hostile decode workloads remains host work.
 
 File submissions, broader wire values, generated directives/manifests, rolling
 build recovery, production persistence/authentication, Spring integration and
-arbitrary bound-argument authoring remain open. Explicit permalinks are exercised;
-automatic path-based keys and StrictMode postback hydration need their own
-witnesses. No new conformance-pair or G0-completion credit is assigned. Suggested
+arbitrary bound-argument authoring remain open. No new conformance-pair or
+G0-completion credit is assigned. Suggested
 future mutations are dropping the permalink, dropping formState from SSR and
 dropping it from hydration; none has been executed for this slice.
 

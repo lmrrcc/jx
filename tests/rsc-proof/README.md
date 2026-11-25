@@ -10,6 +10,13 @@ adds native no-JavaScript POST, permalink, Node/Web Stream HTML and hydration of
 the exact submission through a separate normal-React SSR worker. It is a bounded,
 buffered fixed-tree proof. The original read-only Flight proof below remains separate.
 
+`test:server-functions` now runs 42 production checks, then eight checks against
+actual development React via `test:server-functions:strict`. The second target
+verifies StrictMode effect reconnects without replaying native submissions; the
+compiled proof assets are left in development mode. The mode applies consistently
+to the client, Flight process, SSR worker and test decoder. Automatic path identity
+and explicit permalinks both have observable hydration witnesses.
+
 This fixture compiles `ServerPage.jx` and `Counter.jx` into **separate TeaVM
 programs**. The server runs under Node's `react-server` condition. The official
 `react-server-dom-webpack` renderer emits Flight; its browser decoder loads a
