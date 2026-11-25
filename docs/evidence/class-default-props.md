@@ -7,7 +7,9 @@ core contracts and five compiler tests. All **16 focused mode checks** and
 **32 runtime browser checks** pass. The full bench passes **969 checks, 199
 inapplicable cells, 146 cases**: client 144 reference /143 JX, hydration 108,
 static HTML 114 and lazy mode 119 per side. Existing **62/6328** pair witnesses
-remain unchanged. Three scoped mutants and publication gates remain open.
+remain unchanged. The three scoped mutants are killed after a passing baseline
+at `e296d4a`; publication gates remain open. The [combined qualification](react-options-integration.md)
+passes 180 JVM, 1,041 full bench and 32 runtime checks on source `cc929bb`.
 This does not close all class-component or hot-reload qualifications.
 
 ## Authoring

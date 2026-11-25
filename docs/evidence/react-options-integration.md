@@ -56,12 +56,35 @@ incoming owners. These are not the separate real Maven rebuild hot-workflow suit
 `CheckAgentSetup`, `CheckBaseline` and `git diff --check` pass. Baseline checks
 validate evidence structure, not runtime behavior.
 
+## Scoped mutations
+
+The first isolated campaign at evidence commit `e296d4a` (production source
+`cc929bb`) passed its unmodified JX baseline, then finished with **8 killed,
+0 survived, 0 unusable**, exit 0:
+
+| Mutant | Detecting cases |
+| --- | --- |
+| `class-null-state-emptified` | class-nullable-derived, class-nullable-state |
+| `class-own-undefined-deleted` | class-defaults, class-nullable-derived, class-nullable-state |
+| `class-defaults-dropped` | class-defaults, class-defaults-authoring |
+| `class-default-null-omitted` | class-defaults, class-defaults-authoring |
+| `class-clone-default-eager` | class-defaults |
+| `component-clone-props-ignored` | component-clones |
+| `component-clone-ref-lost` | component-clones |
+| `class-legacy-unsafe-mount-aliased` | class-legacy, class-legacy-interrupted, class-legacy-server, class-legacy-suppression |
+
+Command: `java tools/MutateBench.java --only
+class-null-state-emptified,class-own-undefined-deleted,class-defaults-dropped,class-default-null-omitted,class-clone-default-eager,component-clone-props-ignored,component-clone-ref-lost,class-legacy-unsafe-mount-aliased
+--keep`. Log: `/private/tmp/jx-react-options-mutations-first.log`; retained scratch
+suffix: `jx-mutation-3306759765052529558`. Each mutant compiled before the browser
+failure was credited. This does not rerun the historical full mutation catalog.
+
 ## Remaining qualification
 
-The planned scoped mutations for nullable state, defaults, typed copies,
-ViewTransition, form files and legacy callbacks have not run on this combined
-source yet. Class journal mutations require the actual hot/runtime harness and
-must not be credited from the conformance-only runner.
+The four ViewTransition, three file and remaining legacy next-context mutants
+have not run on this combined source yet. Class journal mutations require the
+actual hot/runtime harness and must not be credited from the conformance-only
+runner.
 
 This candidate does not include ServerFunctions/postback branches or the follow-up
 legacy `.jx` declarations. Their evidence remains separate. No full historical

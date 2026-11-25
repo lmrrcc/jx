@@ -1,7 +1,10 @@
 # Nullable class state and property presence
 
 R-28-03h1, 25 November 2026. Sources `50fde0a` and `1ff6ac6` on `36aa9dd`; package and focused
-class regressions pass. Integration, full bench, mutations and Verify are pending.
+class regressions pass. Combined source `cc929bb` additionally passes 180 JVM,
+1,041 full bench and 32 runtime checks. Both scoped nullable mutants are killed
+after the passing baseline at `e296d4a`; publication gate and Verify are pending.
+See [combined qualification](react-options-integration.md).
 This extends the manual typed class runtime. Compiler-generated sparse `.jx`
 records, nullable props and committed hot checkpoints remain separate work.
 
@@ -97,8 +100,9 @@ derived consumer requires exactly one child-error report beyond its two expected
 initial warnings, as well as exactly one committed catch callback.
 
 The two new curated mutants, `class-null-state-emptified` and
-`class-own-undefined-deleted`, remain unrun. No full bench, push gate, Verify,
-interaction-pair or aggregate result-table credit has been added. Real React
+`class-own-undefined-deleted`, are killed by the nullable cases in the combined
+campaign; the latter also fails the default-props consumer. No push gate, Verify
+or new interaction-pair credit is implied. Real React
 development mode may repeat pure evaluation; assertions distinguish committed
 callbacks and observable skipped rendering from an exact speculative render count.
 

@@ -1,7 +1,10 @@
 # Typed component description copies
 
-R-31 implementation work, 25 November 2026. Source and differential consumers
-are prepared; no package, browser, full-bench or mutation result is recorded yet.
+R-31 implementation work, 25 November 2026. Source `32f0349` is integrated in
+`cc929bb`, which passes 180 JVM, 1,041 full bench and 32 runtime checks. Both
+copy mutants are killed by `component-clones` after a passing baseline at
+`e296d4a`. [Combined qualification](react-options-integration.md) records the
+exact boundaries; publication gates remain pending.
 
 `Views.componentView` retains the props type of a functional or class component
 description. Existing `Views.component` methods retain their original `View`
@@ -37,13 +40,13 @@ and inferred typed cloning directly from a markup expression remain separate
 work; this slice does not claim an unrestricted dynamic clone API or complete
 IDE support for inferred markup types.
 
-The planned differential case compares ordinary React `cloneElement` against
+The differential case compares ordinary React `cloneElement` against
 Java functional and native class descriptions. It covers retained local state and
 actual DOM nodes across prop/child changes, unmodified original descriptions,
 preserved/replaced keys, refs transferred to another holder or explicitly removed,
 and a retained class peer until a key changes. Named pair assertions cover
-`cloneElement` with `useState` and with actual `createRef`; they earn no evidence
-until the case passes in every declared mode.
+`cloneElement` with `useState` and with actual `createRef`; both pass in every
+declared mode and are included in the combined 64/6,328 interaction witnesses.
 
 The reference follows React's documented [cloneElement contract](https://react.dev/reference/react/cloneElement):
 copies preserve type, retain unchanged props/key/ref and leave the original

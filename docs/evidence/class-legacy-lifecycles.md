@@ -2,8 +2,11 @@
 
 R-28-03h2a, 25 November 2026. This is the explicit typed runtime slice for the
 three deprecated lifecycle methods and their three `UNSAFE_` counterparts.
-Package and focused differential tests pass; full integration, scoped mutations,
+Package and focused differential tests pass. Combined source `cc929bb` passes
+180 JVM, 1,041 full bench and 32 runtime checks. The unsafe-mount alias mutant
+is killed after a passing baseline at `e296d4a`; the next-context mutant,
 push gate and Verify are pending. Compiler declaration sugar is R-28-03h2b.
+See [combined qualification](react-options-integration.md).
 
 ## Public contract
 
@@ -77,10 +80,10 @@ package found a fixture call to a nonexistent React factory; it was corrected
 to the existing `new Context<>(...)` API before qualification. No runtime
 behavior or warning filter was changed to make the reference pass.
 
-Two curated mutations are registered but unrun:
-`class-legacy-unsafe-mount-aliased` and `class-legacy-next-context-stale`.
+Two curated mutations are registered: `class-legacy-unsafe-mount-aliased` is
+killed by all four legacy cases; `class-legacy-next-context-stale` remains unrun.
 They target native callback selection and the pending context passed to user
-code. No new pair witness or aggregate result-table credit is claimed yet.
+code. No new pair witness is claimed; the combined result table records all four cases.
 
 ```sh
 ./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository -pl tests/conformance -am package
