@@ -139,9 +139,9 @@ only after that assertion step succeeds; a later case failure cancels its credit
 The reporter rejects missing or misplaced markers. Features merely appearing in
 the same case earn no pair evidence.
 
-The resource-header run before subsequent class-policy integration passes 911 checks, with 193 skipped cells
-across 138 case IDs: client 136 reference / 135 JX, hydrate 101 per side, static
-107 per side and lazy 112 per side. Sixty-two pairs have complete local
+The combined class-policy and server import-map run passes 937 checks, with
+199 skipped cells across 142 case IDs: client 140 reference / 139 JX, hydrate
+104 per side, static 110 per side and lazy 115 per side. Sixty-two pairs have complete local
 evidence in their declared modes; 6,266 of the 6,328 current candidates remain
 open. The active universe includes 113 features after eight utility rows become
 available. The eventual universe still includes 118 features and 6,903 candidate
