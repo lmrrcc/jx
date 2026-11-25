@@ -1,7 +1,12 @@
 # Typed component description copies
 
-R-31 implementation work, 25 November 2026. Source and differential consumers
-are prepared; no package, browser, full-bench or mutation result is recorded yet.
+R-31 implementation work, 25 November 2026. Source `32f0349` passes package
+checks (59 core, 10 React, 54 compiler and 15 Maven tests, including three new JVM
+contracts), the eight focused React/JX mode checks, and the complete bench:
+**951 passed, 217 skipped, 146 cases**. Client mode passes 144 reference / 143 JX,
+hydration 105, static HTML 111 and lazy mode 116 per side. The two new witnesses
+raise complete interaction evidence to **64/6328 pairs**, with 6264 active pairs
+still open. Two scoped mutants and publication gates remain pending.
 
 `Views.componentView` retains the props type of a functional or class component
 description. Existing `Views.component` methods retain their original `View`
@@ -37,13 +42,19 @@ and inferred typed cloning directly from a markup expression remain separate
 work; this slice does not claim an unrestricted dynamic clone API or complete
 IDE support for inferred markup types.
 
-The planned differential case compares ordinary React `cloneElement` against
+The differential case compares ordinary React `cloneElement` against
 Java functional and native class descriptions. It covers retained local state and
 actual DOM nodes across prop/child changes, unmodified original descriptions,
 preserved/replaced keys, refs transferred to another holder or explicitly removed,
 and a retained class peer until a key changes. Named pair assertions cover
-`cloneElement` with `useState` and with actual `createRef`; they earn no evidence
-until the case passes in every declared mode.
+`cloneElement` with `useState` and with actual `createRef`; both pass in all three
+declared interactive modes. Static HTML compares the initial output separately.
+The full run changes only one case row and these two witness rows; all previous
+results remain green. Logs are `/private/tmp/jx-component-clones-build.log`,
+`/private/tmp/jx-component-clones-focused.log` and
+`/private/tmp/jx-component-clones-bench.log`. Package time was 30.176 seconds,
+focused browser checks 11.2 seconds and the full suite 3.7 minutes; these are
+validation timings, not framework performance claims.
 
 The reference follows React's documented [cloneElement contract](https://react.dev/reference/react/cloneElement):
 copies preserve type, retain unchanged props/key/ref and leave the original

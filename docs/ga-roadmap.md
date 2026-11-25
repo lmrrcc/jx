@@ -72,6 +72,12 @@ and separate nullable-reset mutant remain scoped evidence. **✅ PR73 shared
 cancellation merged as `d9151c0`**; defaults remain accepted in PR72. Resource and
 route loading are prepared next. Earlier measurements below describe their own slices.
 
+Typed component copies have historical source32f0349 qualification: 951 checks
+pass with 217 exclusions across 146 cases and two named witnesses. The
+selected current-main integration and publication remain pending; those
+historical totals do not replace the accepted receipts above. See the
+[typed copy evidence](evidence/component-clones.md).
+
 Responsive image preload options (R-31-01) pass the integrated bench over
 merged lifecycle authoring `338872c`: **903 checks, 169 skipped, 134 cases**,
 plus 15 reporter checks. Package checks pass 47 core / two React option /
