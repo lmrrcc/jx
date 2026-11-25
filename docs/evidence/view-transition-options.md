@@ -88,17 +88,17 @@ ownership and promises follow the [Web Animations API](https://developer.mozilla
 Source revision: `70d5494`. The production boundary passed the package (47 core,
 8 React including 6 new contract tests, 52 compiler, 15 Maven plugin tests) and
 **32/32 focused browser checks** across the four ViewTransition cases and eight
-projects. The final source revision additionally strengthens the lifecycle consumer
-with all offered native timing fields and observed keyframe data; that last fixture
-change has not yet been rerun because the coordinated mutation slot is reserved.
-It must pass before this revision is described as fully focused-qualified.
+projects. This includes the final lifecycle consumer with all offered native timing
+fields and observed keyframe data: delay, end delay, duration, iterations, iteration
+start, direction, fill, easing, composite, ID and numeric CSS conversion are checked
+on the real native animation. The final package and focused rerun both passed.
 
 Local logs: `/private/tmp/jx-view-transition-final-build.log` and
 `/private/tmp/jx-view-transition-final-focused.log`. The first run of the object-name
 case failed identically on React and JX because it expected the public helper to
 resolve the transformed CSS name; the final shared case records the native limitation
 and separately asserts the actual animation's class through the public browser API.
-`CheckBaseline`, `CheckAgentSetup` and `git diff --check` passed before the final
+`CheckBaseline`, `CheckAgentSetup` and `git diff --check` passed after the final
 fixture-only timing extension.
 
 Four curated regressions are registered but **not executed**: lost update callback,
