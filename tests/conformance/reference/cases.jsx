@@ -102,6 +102,7 @@ import { CombinedOptimisticStore } from './cases/combined-optimistic-store.jsx';
 import { CombinedTransitionCancel } from './cases/combined-transition-cancel.jsx';
 import { ClassRuntime } from './cases/class-runtime.jsx';
 import { ClassKeyed } from './cases/class-keyed.jsx';
+import { ClassContextCase } from './cases/class-context.jsx';
 import { ClassAuthoring } from './cases/class-authoring.jsx';
 
 export const cases = {
@@ -118,6 +119,7 @@ export const cases = {
   'combined-transition-cancel': CombinedTransitionCancel,
   'class-runtime': ClassRuntime,
   'class-keyed': ClassKeyed,
+  'class-context': ClassContextCase,
   'class-authoring': ClassAuthoring,
   'state-counter': StateCounter,
   'state-lazy-init': StateLazyInit,
