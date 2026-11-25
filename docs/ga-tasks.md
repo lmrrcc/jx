@@ -28,7 +28,7 @@ That makes 27 complete React tasks. R-27-01 and R-27-02a–02c merged with green
 Verify, establishing 38 executed pair witnesses. The Promise prerequisite also
 merged in [PR #42](https://github.com/lmrrcc/jx/pull/42) with green Verify.
 R-27-03a merged in [PR #43](https://github.com/lmrrcc/jx/pull/43) as `1ba8c1d`,
-with both Verify checks green. The integrated R-28-02a local bench passes 833 checks
+with both Verify checks green. The integrated R-28-03a local bench passes 841 checks
 with 54 witnessed pairs among 5,460 active candidates; 5,406 remain without
 complete evidence. The optimistic/store, transition and SSR scoped mutants were killed
 after their unmutated baselines passed. R-27-03b merged as `3e24edb` in
@@ -39,7 +39,12 @@ with [green push Verify](https://github.com/lmrrcc/jx/actions/runs/45555926188)
 and [green PR Verify](https://github.com/lmrrcc/jx/actions/runs/45556004135).
 R-28-01 merged as `ccfcb2d` in [PR #48](https://github.com/lmrrcc/jx/pull/48), with
 [green push Verify](https://github.com/lmrrcc/jx/actions/runs/45560759038) and
-[green PR Verify](https://github.com/lmrrcc/jx/actions/runs/45560907924). R-27 remains
+[green PR Verify](https://github.com/lmrrcc/jx/actions/runs/45560907924).
+R-28-02a merged as `3e1db97` in [PR #50](https://github.com/lmrrcc/jx/pull/50),
+after the local 15-step gate and
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/45565678948) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/45565741808) passed.
+R-27 remains
 partial; its slice status and the
 [interaction evidence record](ga-react-interactions.md) distinguish local results
 from outstanding acceptance.
@@ -245,10 +250,10 @@ lifecycle parity or preserved class state across hot replacement.
 | --- | --- | --- |
 | R-28-01 | Explicit Java descriptors and schemas; actual React Component/PureComponent; typed partial updates, basic lifecycle/snapshots/refs and compiling consumer with browser comparison | ✅ done: PR [#48](https://github.com/lmrrcc/jx/pull/48), merged `ccfcb2d`; 34 core, 41 compiler, 15 Maven tests and 825 integrated bench checks; three scoped mutants killed; local gate 14/14 and both Verify checks passed. Native IDE and broader class qualification remain separate tasks |
 | R-28-02 | `.jx` class authoring, generated field projections and patches, diagnostics and native editor projections | 🟡 in progress: split into compiler/consumer slice 02a and editor qualification 02b; no completion credit yet |
-| R-28-02a | Direct native class declarations in `.jx`, generated typed schemas and immutable state-patch builder, class tags/refs, mapped diagnostics and compiling/browser consumers | 🟡 review: 34 core, 48 compiler, 15 Maven and 10 LSP tests pass; generated class consumer passes 8/8 React/JX projects; integrated bench over PR48 passes 833 checks/151 skipped/123 cases, with unchanged 54/5460 pairs; compiler snapshot mutant killed after the unmutated baseline passed, zero survived/unusable; gate/Verify pending |
+| R-28-02a | Direct native class declarations in `.jx`, generated typed schemas and immutable state-patch builder, class tags/refs, mapped diagnostics and compiling/browser consumers | ✅ done: PR [#50](https://github.com/lmrrcc/jx/pull/50), merged `3e1db97`; 34 core, 48 compiler, 15 Maven and 10 LSP tests pass; authored consumer 8/8; integrated bench 833 checks/151 skipped/123 cases, unchanged 54/5460 pairs; compiler snapshot mutant killed after a passing baseline, zero survived/unusable; local gate 15/15 and both Verify checks passed. Native IDE qualification remains separate |
 | R-28-02b | Qualify class-aware Java completion, navigation, rename and inspections in both native IDE adapters, including incomplete editor source | ⬜ planned |
 | R-28-03 | Context, derived state/error lifecycle, error information, SSR/hydration/lazy qualification and remaining class API options; split below | 🟡 in progress: R-28-03a runtime context focused evidence below; derived/error lifecycle and compiler context sugar remain planned |
-| R-28-03a | Native contextType through additive typed factories; constructor/current context, Pure/SCU bypass, defaults/null, retained state and Activity lifecycle | 🟡 review: package 36 core/48 compiler/15 Maven tests and eight new focused React/JX projects plus 24 existing class checks pass; no new pair credit, full integrated bench/mutant/gate/Verify pending; native class instance retention preserved, no disposal guarantee |
+| R-28-03a | Native contextType through additive typed factories; constructor/current context, Pure/SCU bypass, defaults/null, retained state and Activity lifecycle | 🟡 review: package 36 core/48 compiler/15 Maven tests pass; integrated bench 841 checks/151 skipped/124 cases, including all eight context and 24 existing class cells; unchanged 54/5460 pairs; captured-context mutant/gate/Verify pending; native class instance retention preserved, no disposal guarantee |
 | R-28-03b | Pure derived-state-from-props with typed partial patches, null updates and native render timing | ⬜ planned |
 | R-28-03c | Derived error state plus committed didCatch, checked Java error/component-stack information and recovery | ⬜ planned |
 | R-28-03d | Compiler context declaration sugar, typed third nextContext argument for should-update, and remaining class option qualification | ⬜ planned |

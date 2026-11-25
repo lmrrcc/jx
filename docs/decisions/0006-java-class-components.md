@@ -1,8 +1,9 @@
 # Java class components on the React runtime
 
 Date: 24 November 2026. Status: R-28-01 merged in PR #48 on 25 November after
-local verification, scoped mutation, push gate and Verify passed. R-28-02a is in
-review; the broader R-28 task remains incomplete.
+local verification, scoped mutation, push gate and Verify passed. R-28-02a merged
+in PR #50 after the same checks passed. R-28-03a is in review; the broader R-28
+task remains incomplete.
 
 Java classes may own React component identity through a descriptor separate from
 the existing functional `ComponentType`. The browser creates an actual subclass
@@ -161,8 +162,10 @@ class consumer passes all eight React/JX projects. The complete bench passes
 adds only `class-authoring`; interaction evidence stays 54 / 5,460. The generated
 `class-authoring-snapshot-lost` mutant was killed by `class-authoring` after the
 unmutated scratch baseline passed: 1 killed, 0 survived, 0 unusable. The catalog
-has 116 entries; the historical full campaign still covers 100. Native IDE
-qualification, gate and Verify remain pending.
+has 116 entries; the historical full campaign still covers 100.
+[PR #50](https://github.com/lmrrcc/jx/pull/50) merged as `3e1db97` after the local
+15-step gate and both Verify checks passed. Native IDE and human qualification
+remain separate.
 
 ## R-28-03a native context — 25 November 2026
 
@@ -203,9 +206,12 @@ Local package verification passed 36 core, 48 compiler and 15 Maven-plugin tests
 execute the interactions; static compares initial HTML only. This is Chrome-only
 focused evidence. The existing `class-runtime`, `class-keyed` and `class-authoring`
 cases also pass all 24 checks after the shared host change. `CheckBaseline` and
-`git diff --check` pass. No aggregate result table or pair witness is changed. A captured
-initial-context mutant is registered but unrun; integrated bench, mutation, gate
-and Verify remain pending.
+`git diff --check` pass. After rebase onto authoring merge `3e1db97`, the complete
+bench passes 841 checks with 151 skipped across 124 cases: client 122 reference /
+121 JX, hydrate 94, static 100 and lazy 105 per side. Only the eight passing cells
+for `class-context` are added to the recorded case table; interaction evidence
+stays 54 / 5,460. A captured initial-context mutant is registered but unrun;
+mutation, gate and Verify remain pending.
 
 Derived state from props, derived error state and committed error information are
 separate R-28-03b/03c slices. Compiler-generated context declarations and a typed

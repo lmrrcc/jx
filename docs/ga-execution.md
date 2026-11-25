@@ -136,13 +136,28 @@ hydrate **93**, static **99** and lazy **104** per side. Recorded tables match
 this integrated run. It adds no pair witness: evidence remains **54 / 5,460**, with
 **5,406** active pairs open and **1,443** deferred-feature pairs. The generated
 snapshot mutant was killed by `class-authoring` after the unmutated baseline
-passed: 1 killed, 0 survived, 0 unusable. The full push gate and Verify remain
-pending. The catalog now has 116 entries; the historical full campaign remains
+passed: 1 killed, 0 survived, 0 unusable. The local 15-step push gate and both
+Verify checks passed; [PR #50](https://github.com/lmrrcc/jx/pull/50) merged as
+`3e1db97`. That slice's catalog has 116 entries; the historical full campaign remains
 100. The authored subset uses direct, non-generic classes with nested record
 props/state; remaining syntax limits are documented in ADR 0006. Native IDE
 qualification remains R-28-02b. Advanced lifecycle/context
 options and class state preservation remain R-28-03/04. The scope and acceptance
 are recorded in [the R-28 slice table](ga-tasks.md#r-28-implementation-slices).
+
+R-28-03a adds native class `contextType` through explicit typed factories. Its
+integrated run over authoring merge `3e1db97` passes **841 checks, 151 skipped,
+across 124 case IDs**: client **122 reference / 121 JX**, hydrate **94**, static
+**100** and lazy **105** per side. Package checks pass 36 core, 48 compiler and
+15 Maven-plugin tests. Context updates bypass Pure/false should-update bailouts;
+the consumer checks constructor/default/null/provider identity and Activity
+hide/show with hidden state updates and retained DOM. Intentional peer retention
+keeps native instance ownership, including last context after unmount; no disposal
+guarantee is added. This consumer adds no pair witness: **54 / 5,460** remain
+complete. The captured-context mutant is registered but unrun; the catalog has
+117 entries, separate from the historical full 100. Mutation, gate and Verify
+remain pending; compiler context syntax, derived/error lifecycle and hot-state
+preservation remain separate slices.
 
 ## Work package register
 

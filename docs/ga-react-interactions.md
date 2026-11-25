@@ -44,8 +44,8 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
-The passing counts below include R-28-02a's complete authoring run integrated
-over PR #48's merge `ccfcb2d`. Two native class runtime witnesses extend the merged server/resource
+The passing counts below include R-28-03a's complete context run integrated
+over PR #50's merge `3e1db97`. Two native class runtime witnesses extend the merged server/resource
 baseline's 52 to **54 / 5,460**, with **5,406** remaining. Native PureComponent
 activates one previously deferred feature, expanding the candidate universe.
 All three R-28-01 scoped mutants were killed after the scratch baseline passed.
@@ -73,9 +73,9 @@ R-28-01 activates `PureComponent`; R-29 and R-30 retain 13 deferred rows.
 equivalent. Both class rows now describe actual native runtime support, with
 explicit remaining authoring, lifecycle, context and hot-checkpoint limits.
 
-The integrated run passes 833 checks with 151 inapplicable cells across 123
-cases: client 121 React / 120 JX, hydration 93 per side, static HTML 99 per side
-and lazy 104 per side. `class-runtime` checks native queued partial state,
+The integrated run passes 841 checks with 151 inapplicable cells across 124
+cases: client 122 React / 121 JX, hydration 94 per side, static HTML 100 per side
+and lazy 105 per side. `class-runtime` checks native queued partial state,
 omission versus null, commit snapshots/callbacks, skipped-render current state,
 forceUpdate, null output, instance refs and Pure comparisons. `class-keyed`
 proves two peers keep their actual DOM nodes, Java instance refs and independent
@@ -84,9 +84,17 @@ markers execute in client, hydration and lazy modes; static HTML earns no
 interaction credit. Those two consumers use explicit typed descriptors.
 `class-authoring` separately compiles the same native class contract from `.jx`;
 its eight passing cells add no feature-pair witnesses. The authoring snapshot
-mutant was killed after the unmutated baseline passed. Authoring push gate and
-Verify acceptance remain pending; native IDE qualification is
+mutant was killed after the unmutated baseline passed. The local 15-step gate and
+both Verify checks passed before [PR #50](https://github.com/lmrrcc/jx/pull/50)
+merged as `3e1db97`; native IDE qualification is
 outside this compiler slice.
+
+`class-context` adds native contextType behavior through typed explicit factories:
+constructor/default/null values, provider reference identity, context updates
+through class bailouts, and Activity hide/show with retained state and DOM.
+Its eight passing cells add no pair witness. The captured-context mutant is
+registered but unrun; gate and Verify are pending. Retaining a Java peer retains
+its native instance and last context after unmount, without a new disposal claim.
 
 Unlisted pairs are uncovered, not implicitly inapplicable. A pair may lack a
 meaningful interaction, but closing it that way requires a recorded, reviewed

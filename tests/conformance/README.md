@@ -117,9 +117,9 @@ only after that assertion step succeeds; a later case failure cancels its credit
 The reporter rejects missing or misplaced markers. Features merely appearing in
 the same case earn no pair evidence.
 
-The integrated R-28-02a local run passes 833 checks, with 151 skipped
-cells across 123 case IDs: client 121 reference / 120 JX, hydrate 93 per side,
-static 99 per side and lazy 104 per side. Fifty-four pairs have complete local
+The integrated R-28-03a local run passes 841 checks, with 151 skipped
+cells across 124 case IDs: client 122 reference / 121 JX, hydrate 94 per side,
+static 100 per side and lazy 105 per side. Fifty-four pairs have complete local
 evidence in their declared modes; 5,406 of the 5,460 current candidates remain
 open. The active universe now includes 105 features after `PureComponent` becomes
 available. The eventual universe still includes 118 features and 6,903 candidate
@@ -222,8 +222,9 @@ completion. All eight focused projects pass, and the complete integrated run
 passes 833 checks with 151 skipped across 123 cases. The authored subset accepts
 direct, non-generic classes and nested record props/state; supported field types
 and remaining syntax limits are in ADR 0006. The generated-snapshot mutant was
-killed after the unmutated baseline passed; the full push gate and Verify remain pending. Native
-editor qualification remains a separate acceptance task.
+killed after the unmutated baseline passed. The local 15-step gate and both Verify
+checks passed before [PR #50](https://github.com/lmrrcc/jx/pull/50) merged as
+`3e1db97`. Native editor qualification remains a separate acceptance task.
 
 The separate `class-context` consumer exercises explicit typed native
 `contextType` factories. Its eight focused projects pass: constructor/default/
@@ -234,8 +235,11 @@ hydration mode; it does not assume a parent mount effect sees a deferred hydrate
 child ref. Cleanup reads current context, and an intentionally retained instance
 keeps native React's last context after unmount. This is focused Chrome evidence,
 not a disposal guarantee or full class lifecycle parity. Static mode compares
-initial HTML only. The `class-context-captured` mutant is registered but unrun;
-no pair/result table has been updated for this slice.
+initial HTML only. The complete integrated run over authoring merge `3e1db97`
+passes 841 checks, with 151 skipped across 124 cases; the recorded table adds only
+the eight passing context cells, without changing the 54 / 5,460 pair evidence.
+The `class-context-captured` mutant is registered but unrun; mutation, gate and
+Verify are pending.
 
 Static HTML equality does not execute interactive assertion blocks, so it does
 not credit those witnesses. Hydration-owned and Node-only scenarios can carry
@@ -356,7 +360,8 @@ Repeat in isolation:
 java tools/MutateBench.java --only class-authoring-snapshot-lost
 ```
 
-The current catalog has **116 entries**; the historical full result
+The current catalog has **117 entries**, including the unrun context mutant;
+the historical full result
 still covers 100. Scoped campaigns do not establish a fresh full-catalog result.
 
 ## Feature list
