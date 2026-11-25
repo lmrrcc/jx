@@ -16,7 +16,7 @@ in the [execution register](ga-execution.md) has an explicit status.
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
 | React parity track / GA-18 | 🟡 Partial | 27 tasks done through R-26 and R-32; R-27-01, R-27-02a–02c, the Promise prerequisite and R-27-03a merged with green Verify. The R-28-01 runtime slice adds two class witnesses over R-27-03b: 47 / 5,460 active pairs, with 5,413 open. Complete remaining APIs, options and combined scenarios; class mutation/gate/Verify are pending. |
-| R-28 Java class runtime | 🟡 Partial | Actual React Component/PureComponent, typed patches/lifecycle/refs and keyed class identity pass the full local bench. `.jx` class authoring, advanced lifecycle/context options and class hot checkpoints remain open. |
+| R-28 Java class runtime | 🟡 Partial | Actual React Component/PureComponent, typed patches/lifecycle/refs and keyed class identity pass the full local bench. R-28-02a adds generated `.jx` class descriptors and typed patches with 8/8 focused browser projects and 819/133 complete branch checks; integrated evidence/mutation/gate/Verify remain pending. Native editor qualification, advanced lifecycle/context options and class hot checkpoints remain open. |
 | R-16 actions | ✅ Done | The `useFormState` alias and its bench case were added on 23 November 2026. |
 | R-19 root options | ✅ Done | Error callbacks and identifier prefix, added on 23 November 2026. |
 | R-20 server rendering to a string | ✅ Done | `ReactServer.renderToString` and `renderToStaticMarkup` in a Node host (M1-24), added on 24 November 2026. |

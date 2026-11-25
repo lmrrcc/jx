@@ -100,6 +100,7 @@ import { CombinedActionQueue } from './cases/combined-action-queue.jsx';
 import { CombinedOptimisticStore } from './cases/combined-optimistic-store.jsx';
 import { ClassRuntime } from './cases/class-runtime.jsx';
 import { ClassKeyed } from './cases/class-keyed.jsx';
+import { ClassAuthoring } from './cases/class-authoring.jsx';
 
 export const cases = {
   'combined-portal-lifecycle': CombinedPortalLifecycle,
@@ -114,6 +115,7 @@ export const cases = {
   'combined-optimistic-store': CombinedOptimisticStore,
   'class-runtime': ClassRuntime,
   'class-keyed': ClassKeyed,
+  'class-authoring': ClassAuthoring,
   'state-counter': StateCounter,
   'state-lazy-init': StateLazyInit,
   'callable-state': CallableState,
