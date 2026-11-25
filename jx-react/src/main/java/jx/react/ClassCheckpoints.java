@@ -33,8 +33,8 @@ final class ClassCheckpoints<S> {
         return restored;
     }
 
-    static JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref) {
-        return element(OWNER, constructor, props, key, path, ref);
+    static JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides) {
+        return element(OWNER, constructor, props, key, path, ref, overrides);
     }
     @JSBody(script = """
         return function ClassCheckpointOwner(input) {
@@ -62,15 +62,16 @@ final class ClassCheckpoints<S> {
             }, [owner, input.path, root]);
             var childProps = Object.assign({}, input.values, {__jxPath: input.path, __jxCheckpointOwner: owner});
             if (input.forwardedRef !== null) childProps.ref = input.forwardedRef;
-            return React.createElement(input.type, childProps);
+            var element = React.createElement(input.type, childProps);
+            return input.overrides === null ? element : React.cloneElement(element, input.overrides);
         };
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
     private static native JSObject ownerType();
-    @JSBody(params = {"owner", "constructor", "props", "key", "path", "ref"}, script = """
+    @JSBody(params = {"owner", "constructor", "props", "key", "path", "ref", "overrides"}, script = """
         return React.createElement(owner, {type: constructor, values: props,
-            key: key === null ? undefined : key, path: path, forwardedRef: ref});
+            key: key === null ? undefined : key, path: path, forwardedRef: ref, overrides: overrides});
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject element(JSObject owner, JSObject constructor, JSObject props, String key, String path, JSObject ref);
+    private static native JSObject element(JSObject owner, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides);
 
     @JSBody(params = {"props", "signature", "schema"}, script = """
         var hot = globalThis.__JX_HOT__, saved = hot.incomingClasses.get(props.__jxPath);
