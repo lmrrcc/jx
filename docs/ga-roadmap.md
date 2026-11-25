@@ -12,12 +12,16 @@ Flags apply to the stated acceptance scope, not merely to the existence of code.
 Every task in the [implementation sequence](ga-tasks.md) and every work package
 in the [execution register](ga-execution.md) has an explicit status.
 
-Latest local combined qualification (`8c5c337`): **937 checks pass, 199 skipped,
-142 cases**, with 56 core/10 React/54 compiler/15 Maven package tests passing.
-This integrates the class-policy, sink, act, bootstrap, resume, resource-header
-and import-map slices. All **62/6328** registered interaction pairs pass; **6266**
-remain without complete evidence. The integrated candidate is local: pending
-mutation and per-slice publication gates keep the broader work **🟡 partial**.
+Latest local combined qualification (`c205ca2` on `f8565e6`): **953 checks pass,
+199 skipped, 144 cases**, with 69 core/11 React/7 Elm/54 compiler/15 Maven package
+tests, 32 runtime browser checks and 96 focused class checks passing. This adds
+nullable state, explicit property presence and conservative checkpoint admission
+to the class-policy, sink, act, bootstrap, resume, resource-header and import-map
+slices. Unsupported nullable/sparse checkpoints reject synchronously; their full
+preservation and hidden/SCU-false commit correlation remain open. All **62/6328**
+registered interaction pairs pass; **6266** remain without complete evidence.
+The integrated candidate is local: pending mutations and per-slice publication
+gates keep the broader work **🟡 partial**.
 The measurements below describe earlier slices, not additional passing tests.
 
 Responsive image preload options (R-31-01) pass the integrated bench over
