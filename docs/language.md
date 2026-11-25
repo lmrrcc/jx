@@ -296,8 +296,21 @@ separate `forwardRef`. A ref object may also be created outside a component with
 `jx.Children` is the typed counterpart of React's `Children` for a `View children`
 prop: `count`, `toList`, `map`, `forEach` and `only`. `Views.cloneElement(element,
 extra, children...)` copies a DOM element view with attributes merged over it and,
-when given, new children; a component view is rebuilt from a new Props record
-instead. `Views.isValidElement(value)` is React's `isValidElement`.
+when given, new children. `Views.isValidElement(value)` is React's `isValidElement`.
+
+For programmatic component copies, `Views.componentView(descriptor, props)` keeps
+the Java props type. `Views.cloneElement(original, props -> replacement)` creates
+a new description with the same descriptor and key; a null updater keeps the
+original props object. Children and functional refs are fields of that props
+value, so retain or replace them explicitly in the replacement constructor.
+`cloneElementWithKey` additionally accepts a non-null replacement key (null keeps
+the old key). Class descriptions have a four-argument `cloneElement` overload
+whose final argument explicitly replaces the class ref, with null removing it.
+Only React's subsequent commit attaches or detaches refs. Use the typed Java
+factory inside `.jx` when these operations need the props type; a description
+already widened to `View` has no dynamically recoverable generic schema.
+The [component-copy evidence](evidence/component-clones.md) tracks qualification
+and the remaining inferred-markup/opaque-element scope.
 
 As in React, every child written in markup keeps one position among its siblings.
 A null or boolean child renders nothing but holds its place (`View.Empty`), and a
