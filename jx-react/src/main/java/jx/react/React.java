@@ -261,6 +261,16 @@ public final class React {
     public static <P> Root hydrateStrict(String elementId, ComponentType<P> component, P props, RootOptions options) {
         return mount(elementId, component, props, true, Objects.requireNonNull(options), true);
     }
+    /** Hydrates the HTML response to a native Server Function submission. formState must be
+     * the unchanged Flight-decoded counterpart of the value used by the server renderer;
+     * null means no submission. This option is intentionally unavailable on createRoot. */
+    public static <P> Root hydrate(String elementId, ComponentType<P> component, P props, RootOptions options, ReactFormState formState) {
+        return mount(elementId, component, props, false, Objects.requireNonNull(options), true, formState);
+    }
+    /** Strict development variant of postback hydration; server and client trees must match. */
+    public static <P> Root hydrateStrict(String elementId, ComponentType<P> component, P props, RootOptions options, ReactFormState formState) {
+        return mount(elementId, component, props, true, Objects.requireNonNull(options), true, formState);
+    }
     @JSFunctor interface ErrorReport extends JSObject { void report(JSObject error, String componentStack); }
     private static ErrorReport report(Consumer<RootError> callback) {
         return callback == null ? null : (error, stack) -> callback.accept(new RootError(throwable(error), stack));
@@ -273,12 +283,16 @@ public final class React {
         return new IllegalStateException(errorMessage(error), cause == null ? null : throwable(cause));
     }
     private static <P> Root mount(String elementId, ComponentType<P> component, P props, boolean strict, RootOptions options, boolean hydrate) {
+        return mount(elementId, component, props, strict, options, hydrate, null);
+    }
+    private static <P> Root mount(String elementId, ComponentType<P> component, P props, boolean strict, RootOptions options, boolean hydrate, ReactFormState formState) {
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject child = component(new View.ComponentView<>(component, props, null), HotReload.rootPath(Objects.requireNonNull(elementId), component.name()), true);
         JSObject tree = strict ? strict(child) : child;
         // hydrateRoot takes the tree at creation; createRoot renders it afterwards.
         JSObject root = createRoot(elementId, hydrate ? tree : null, options.identifierPrefix(),
-                report(options.onCaughtError()), report(options.onUncaughtError()), report(options.onRecoverableError()));
+                report(options.onCaughtError()), report(options.onUncaughtError()), report(options.onRecoverableError()),
+                formState == null ? null : formState.value);
         Root owner = new Root(root, elementId);
         HotReload.root(elementId, owner);
         if (!hydrate) renderRoot(root, tree);
@@ -507,16 +521,17 @@ public final class React {
     @JSBody(params = "element", script = "return element.key == null ? null : String(element.key);") private static native String nativeKey(JSObject element);
     @JSBody(params = {"context", "value", "identity", "children"}, script = "return React.createElement.apply(null, [context.jxProvider, {value: value, identity: identity}].concat(children));", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject provider(JSObject context, Object value, JSObject identity, Object[] children);
     @JSBody(params = "error", script = "var cause = error && error.cause; return cause && typeof cause === 'object' ? cause : null;") private static native JSObject errorCause(JSObject error);
-    @JSBody(params = {"elementId", "tree", "prefix", "caught", "uncaught", "recoverable"}, script = "var element = document.getElementById(elementId); if (!element) throw new Error('Missing React root: ' + elementId);"
+    @JSBody(params = {"elementId", "tree", "prefix", "caught", "uncaught", "recoverable", "formState"}, script = "var element = document.getElementById(elementId); if (!element) throw new Error('Missing React root: ' + elementId);"
             + " var stack = function(info) { return info && info.componentStack ? String(info.componentStack) : ''; };"
             + " var options = {}; if (prefix !== null) options.identifierPrefix = prefix;"
+            + " if (formState !== null) { if (tree === null) throw new TypeError('Form state requires hydration'); options.formState = formState; }"
             + " if (caught) options.onCaughtError = function(error, info) { caught(error, stack(info)); };"
             + " if (recoverable) options.onRecoverableError = function(error, info) { recoverable(error, stack(info)); };"
             + " var hot = globalThis.__JX_HOT__; var hotFail = hot && hot.enabled && typeof hot.fail === 'function' ? hot.fail : null;"
             // The hot-reload overlay hears of uncaught errors first; without an application callback the error is still reported to the browser.
             + " if (uncaught || hotFail || (hot && hot.enabled)) options.onUncaughtError = function(error, info) { if (hotFail) hotFail(error); if (uncaught) uncaught(error, stack(info)); else if (typeof reportError === 'function') reportError(error); else console.error(error); };"
             + " return tree === null ? ReactDOM.createRoot(element, options) : ReactDOM.hydrateRoot(element, tree, options);", imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom/client"))
-    private static native JSObject createRoot(String elementId, JSObject tree, String prefix, ErrorReport caught, ErrorReport uncaught, ErrorReport recoverable);
+    private static native JSObject createRoot(String elementId, JSObject tree, String prefix, ErrorReport caught, ErrorReport uncaught, ErrorReport recoverable, JSObject formState);
     @JSBody(params = {"fallback", "child"}, script = "return React.createElement(React.Suspense, {fallback: fallback}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject suspenseNative(JSObject fallback, JSObject child);
     @JSBody(params = {"mode", "child"}, script = "return React.createElement(React.Activity, {mode: mode}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject activityNative(String mode, JSObject child);
     @JSBody(params = {"props", "child"}, script = "return React.createElement(React.ViewTransition, props, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject viewTransitionNative(JSObject props, JSObject child);

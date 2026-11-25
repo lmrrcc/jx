@@ -79,6 +79,14 @@ public final class Hooks {
     public static <S> ActionState<S> useActionState(ServerFormAction<S> action, S initial) {
         return runtime().serverActionState(Objects.requireNonNull(action), initial);
     }
+    /** Progressive form variant. Before hydration the native form navigates to permalink;
+     * the destination must render the same action and permalink to adopt its submission.
+     * Null omits the permalink. Once hydrated, React submits without that navigation.
+     * The framework host owns POST authorization and matching SSR/hydration form state. */
+    public static <S> ActionState<S> useActionState(ServerFormAction<S> action, S initial, String permalink) {
+        if (permalink != null && permalink.length() > 2048) throw new IllegalArgumentException("Permalink exceeds 2048 characters");
+        return runtime().serverActionState(Objects.requireNonNull(action), initial, permalink);
+    }
     /** React DOM's {@code useFormState}, the former name of {@link #useActionState}.
      * @deprecated use {@link #useActionState}; React keeps this name only for older code. */
     @Deprecated public static <S> ActionState<S> useFormState(BiFunction<S, FormData, S> action, S initial) { return useActionState(action, initial); }

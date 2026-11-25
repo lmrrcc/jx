@@ -8,10 +8,12 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {Transform} from 'node:stream';
 import {createElement} from 'react';
-import {decodeReply, registerClientReference, renderToPipeableStream} from 'react-server-dom-webpack/server.node';
+import {decodeReply, decodeAction, decodeFormState, registerServerReference, registerClientReference, renderToPipeableStream} from 'react-server-dom-webpack/server.node';
 import * as java from './jx-actions.js';
 import * as reference from './reference-actions.js';
 import {runRequest} from './context.js';
+import {collectFlight, createSsrHost} from './postback-host.js';
+import moduleIds from './server-module-ids.cjs';
 
 const here = resolve(process.env.ACTIONS_ROOT || 'tests/rsc-proof/actions');
 const site = resolve(here, '../target/actions-site');
@@ -24,8 +26,17 @@ const allowed = new Map([
   ['notes.preview.v1', {name: 'preview', schema: 'note-preview-input.v1/note-preview-output.v1', arity: 1}],
   ['notes.save.v1', {name: 'save', schema: 'note-state.v1', arity: 2}]
 ]);
-// No caller supplies a module/export. Native POST/decodeAction module manifests
-// are a separate slice; this decoder deliberately has no reference exports.
+if (Object.values(moduleIds).some(id => typeof id !== 'string' && typeof id !== 'number')) throw new Error('Missing action module');
+const actionManifests = new Map([
+  ['jx', Object.freeze({'notes.save.v1': {id: moduleIds.jx, chunks: [], name: 'save'}})],
+  ['reference', Object.freeze({'notes.save.v1': {id: moduleIds.reference, chunks: [], name: 'save'}})]
+].map(([side, entries]) => [side, new Proxy(entries, {get(target, id) {
+  if (typeof id !== 'string' || !Object.hasOwn(target, id)) throw new Rejection(400);
+  return target[id];
+}})]));
+const otherAction = registerServerReference(function() { throw new Error('Unsubmitted signature probe'); }, 'notes.other.v1', null);
+// No caller supplies a module/export. Native POST uses the exact manifest above;
+// hydrated argument decoding separately denies all nested reference exports.
 const sessions = new Map(), gates = new Map(), nextGates = new Map(), recentErrors = new Map();
 let active = 0;
 const token = () => randomBytes(24).toString('hex');
@@ -69,9 +80,20 @@ function argumentsFor(action, args) {
   if (!Array.isArray(args) || args.length !== action.arity || typeof args[0] !== 'string' || args[0].length > 65536) throw new Rejection(400);
   if (action.arity === 2) {
     if (!(args[1] instanceof FormData)) throw new Rejection(400);
-    const entries = [...args[1]];
-    if (entries.length !== 2 || entries.some(([name, value]) => !['note', 'title'].includes(name) || typeof value !== 'string' || value.length > 128) ||
-        args[1].getAll('note').length !== 1 || args[1].getAll('title').length !== 1) throw new Rejection(400);
+    // Native SSR metadata remains in the hydrated form DOM. Treat its reserved
+    // fields exactly as decodeAction does on native POST: they are protocol
+    // metadata, never application authority or application FormData entries.
+    const submitted = [...args[1]];
+    if (submitted.length > 20 || submitted.some(([name, value]) => name.length > 128 ||
+        typeof value !== 'string' || value.length > 65536)) throw new Rejection(400);
+    const fields = new FormData();
+    for (const [name, value] of submitted) if (!name.startsWith('$ACTION_')) fields.append(name, value);
+    const entries = [...fields];
+    if (![2, 6].includes(entries.length) || entries.some(([name, value]) => !['note', 'title', '_csrf', '_operation', '_build', '_schema'].includes(name) || typeof value !== 'string' || value.length > 128) ||
+        fields.getAll('note').length !== 1 || fields.getAll('title').length !== 1) throw new Rejection(400);
+    if (entries.length === 6 && (['_csrf', '_operation', '_build', '_schema'].some(name => fields.getAll(name).length !== 1) ||
+        fields.get('_build') !== 'notes-proof-v1' || fields.get('_schema') !== 'note-state.v1')) throw new Rejection(400);
+    return [args[0], fields];
   }
   return args;
 }
@@ -81,6 +103,8 @@ async function start() {
   if ((await stat(manifestFile)).size > 65536) throw new Error('Client manifest too large');
   const manifest = checkedManifest(JSON.parse(await readFile(manifestFile, 'utf8')), names);
   const clients = new Map([...sides.keys()].map((side, i) => [side, registerClientReference(() => { throw new Error('Client component invoked on server'); }, names[i], 'NotesForm')]));
+  const postbackClients = new Map([...sides.keys()].map((side, i) => [side, registerClientReference(() => { throw new Error('Client component invoked on server'); }, names[i], 'PostbackApp')]));
+  const ssr = createSsrHost(here);
   const http = createServer(async (request, response) => {
     let dispose = () => {};
     try {
@@ -143,10 +167,11 @@ async function start() {
         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
         response.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="csrf" content="' + value.csrf + '"><link rel="icon" href="data:,"><title>Typed Server Functions</title></head><body><div id="app"></div><script src="/assets/application.js"></script></body></html>'); return;
       }
-      if (!(request.method === 'GET' && url.pathname === '/flight' || request.method === 'POST' && url.pathname === '/action')) throw new Rejection(404);
+      const postback = ['/start', '/notes', '/other'].includes(url.pathname) && ['GET', 'POST'].includes(request.method);
+      if (!(request.method === 'GET' && url.pathname === '/flight' || request.method === 'POST' && url.pathname === '/action' || postback)) throw new Rejection(404);
       if (active >= 8) throw new Rejection(503);
       active++;
-      let stream, bytes = 0, closed = false, gate, rejectEnded;
+      let stream, bytes = 0, closed = false, gate, rejectEnded, cancelSsr = () => {};
       const ended = new Promise((resolve, reject) => { rejectEnded = reject; });
       ended.catch(() => {});
       const output = new Transform({transform(chunk, encoding, complete) {
@@ -158,10 +183,52 @@ async function start() {
         if (closed) return;
         closed = true; active--; clearTimeout(deadline); rejectEnded(new Rejection(408));
         if (gate) { clearTimeout(gate.timer); gate.reject(new Error('Request ended')); gates.delete(gate.id); }
-        stream?.abort(); output.destroy();
+        stream?.abort(); cancelSsr(); output.destroy();
       };
       response.once('close', dispose); response.once('error', dispose);
       output.once('error', () => response.destroy());
+      if (postback) {
+        const mode = url.searchParams.get('renderer') || 'pipe';
+        if (!['pipe', 'web'].includes(mode)) throw new Rejection(400);
+        let formState = null;
+        if (request.method === 'POST') {
+          if (request.headers.origin !== origin) throw new Rejection(403);
+          const type = request.headers['content-type'] || '';
+          if (!type.startsWith('multipart/form-data;')) throw new Rejection(415);
+          const raw = await body(request, 512 * 1024);
+          const submitted = await new Request(origin, {method: 'POST', headers: {'Content-Type': type}, body: raw}).formData();
+          let fields = 0;
+          for (const [name, content] of submitted) if (++fields > 20 || name.length > 128 || typeof content !== 'string' || content.length > 65536 ||
+              !(name.startsWith('$ACTION_') || ['note', 'title', '_csrf', '_operation', '_build', '_schema'].includes(name))) throw new Rejection(400);
+          for (const name of ['note', 'title', '_csrf', '_operation', '_build', '_schema']) if (submitted.getAll(name).length !== 1) throw new Rejection(400);
+          if (!same(submitted.get('_csrf'), value.csrf)) throw new Rejection(403);
+          if (submitted.get('_build') !== 'notes-proof-v1' || submitted.get('_schema') !== 'note-state.v1') throw new Rejection(400);
+          const operation = submitted.get('_operation');
+          if (!/^[a-zA-Z0-9-]{1,80}$/.test(operation)) throw new Rejection(400);
+          const action = await Promise.race([decodeAction(submitted, actionManifests.get(side)), ended]);
+          if (typeof action !== 'function') throw new Rejection(400);
+          const context = {subject: value.subject, tenant: value.tenant, action: 'notes.save.v1', operation, ready: Promise.resolve()};
+          const actionResult = await Promise.race([runRequest(context, action), ended]);
+          if (typeof actionResult !== 'string' || actionResult.length > 65536) throw new Error('Invalid action result');
+          formState = await Promise.race([decodeFormState(actionResult, submitted, actionManifests.get(side)), ended]);
+        }
+        const suffix = '?side=' + side + '&renderer=' + mode;
+        const props = {save: api.save, other: otherAction, bound: api.save.bind(null, 'signature-probe'), note: value.subject + '-note',
+          csrf: value.csrf, operation: token(), permalink: '/notes' + suffix, otherPermalink: '/other' + suffix};
+        const envelope = {tree: createElement(postbackClients.get(side), props), formState};
+        const collected = collectFlight(renderToPipeableStream, envelope, manifest, error => {
+          const correlation = token(); if (recentErrors.size === 8) recentErrors.delete(recentErrors.keys().next().value);
+          recentErrors.set(correlation, error); return 'ACTION_FAILED_' + correlation;
+        });
+        stream = collected;
+        const flight = await Promise.race([collected.promise, ended]);
+        const rendering = ssr.render(flight, side, mode); cancelSsr = rendering.cancel;
+        const html = await Promise.race([rendering.promise, ended]);
+        if (closed) throw new Rejection(408);
+        response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
+        response.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="csrf" content="' + value.csrf + '"><link rel="icon" href="data:,"><title>Progressive Java forms</title></head><body><div id="app">' + html + '</div><script id="postback-flight" type="application/octet-stream">' + flight.toString('base64') + '</script><script src="/assets/application.js"></script></body></html>');
+        return;
+      }
       let result;
       if (request.method === 'GET') {
         const props = {preview: api.preview, save: api.save, note: value.subject + '-note'};
@@ -198,6 +265,10 @@ async function start() {
       response.writeHead(200, {'Content-Type': 'text/x-component', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
       output.pipe(response); stream.pipe(output);
     } catch (error) {
+      if (!(error instanceof Rejection)) {
+        if (recentErrors.size === 8) recentErrors.delete(recentErrors.keys().next().value);
+        recentErrors.set(token(), error);
+      }
       dispose();
       if (!response.headersSent) json(response, error instanceof Rejection ? error.status : 400, {error: 'REQUEST_REJECTED'});
       else response.destroy();
@@ -205,6 +276,6 @@ async function start() {
   });
   http.headersTimeout = 5000; http.requestTimeout = 10000; http.maxHeadersCount = 32;
   http.listen(port, '127.0.0.1');
-  process.once('SIGTERM', () => { for (const gate of gates.values()) { clearTimeout(gate.timer); gate.reject(new Error('Host stopped')); } http.close(); });
+  process.once('SIGTERM', () => { for (const gate of gates.values()) { clearTimeout(gate.timer); gate.reject(new Error('Host stopped')); } ssr.close(); http.close(); });
 }
 start().catch(error => { console.error(error); process.exitCode = 1; });

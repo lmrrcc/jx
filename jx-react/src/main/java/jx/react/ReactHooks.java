@@ -134,9 +134,12 @@ final class ReactHooks implements HookRuntime {
         return new ActionState<>(Interop.value(value(triple)), formAction, third(triple));
     }
     @Override public <S> ActionState<S> serverActionState(ServerFormAction<S> action, S initial) {
+        return serverActionState(action, initial, null);
+    }
+    @Override public <S> ActionState<S> serverActionState(ServerFormAction<S> action, S initial, String permalink) {
         HotReload.slot("server-action-state");
         JSObject triple = serverActionStateNative(ServerFunctionBridge.reference(action),
-                ServerFunctionBridge.encode(action.contract().state(), initial));
+                ServerFunctionBridge.encode(action.contract().state(), initial), permalink);
         JSObject dispatch = setter(triple);
         FormAction formAction = memoRaw(() -> Forms.action(dispatch), Dependencies.none());
         String payload = serverActionValue(triple);
@@ -144,8 +147,8 @@ final class ReactHooks implements HookRuntime {
                 Dependencies.of(action.contract().state(), payload));
         return new ActionState<>(state, formAction, third(triple));
     }
-    @JSBody(params = {"action", "initial"}, script = "return React.useActionState(action, initial);", imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject serverActionStateNative(JSObject action, String initial);
+    @JSBody(params = {"action", "initial", "permalink"}, script = "return React.useActionState(action, initial, permalink === null ? undefined : permalink);", imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    private static native JSObject serverActionStateNative(JSObject action, String initial, String permalink);
     @JSBody(params = "triple", script = "if (typeof triple[0] !== 'string') throw new TypeError('Expected encoded server action state'); return triple[0];")
     private static native String serverActionValue(JSObject triple);
     @Override public <T> State<T> optimistic(T value) {

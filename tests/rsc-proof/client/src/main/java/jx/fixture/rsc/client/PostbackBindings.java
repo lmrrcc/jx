@@ -1,0 +1,27 @@
+package jx.fixture.rsc.client;
+
+import jx.ComponentType;
+import jx.ServerFormAction;
+import jx.fixture.rsc.NoteContracts;
+import jx.fixture.rsc.NoteContracts.NoteState;
+import jx.react.React;
+import jx.react.ReactServerFunctions;
+import org.teavm.jso.JSBody;
+import org.teavm.jso.JSObject;
+
+/** Explicit fixture transport schema. Native references are decoded by Flight, never by Java reflection. */
+final class PostbackBindings {
+    private PostbackBindings() {}
+    private static final ServerFormAction.Contract<NoteState> OTHER = new ServerFormAction.Contract<>("notes.other.v1", NoteContracts.STATE);
+    static final ComponentType<JSObject> TREE = React.binding("FlightRoot", treeFunction(), PostbackBindings::treeProps);
+    static PostbackApp.Props props(JSObject value) {
+        return new PostbackApp.Props(ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "save")),
+                ReactServerFunctions.bindForm(OTHER, function(value, "other")),
+                ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "bound")),
+                text(value, "note"), text(value, "csrf"), text(value, "operation"), text(value, "permalink"), text(value, "otherPermalink"));
+    }
+    @JSBody(script = "return function FlightRoot(props) { return props.tree; };") private static native JSObject treeFunction();
+    @JSBody(params = "tree", script = "return {tree: tree};") private static native JSObject treeProps(JSObject tree);
+    @JSBody(params = {"value", "name"}, script = "if (!value || typeof value[name] !== 'function') throw new TypeError('Invalid form reference'); return value[name];") private static native JSObject function(JSObject value, String name);
+    @JSBody(params = {"value", "name"}, script = "if (!value || typeof value[name] !== 'string' || value[name].length > 2048) throw new TypeError('Invalid postback props'); return value[name];") private static native String text(JSObject value, String name);
+}

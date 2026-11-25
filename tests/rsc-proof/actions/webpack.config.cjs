@@ -15,6 +15,14 @@ const server = {
   externals: {react: 'commonjs react', 'react-dom': 'commonjs react-dom'},
   resolve: {conditionNames: ['react-server', 'node', 'require', 'default']},
   output: {path: path.join(__dirname, '../target/actions-server'), filename: 'server.cjs', clean: true},
-  devtool: 'source-map', performance: {hints: false}
+  // decodeAction loads the manifest's original export name dynamically.
+  devtool: 'source-map', optimization: {concatenateModules: false, usedExports: false}, performance: {hints: false}
 };
-module.exports = [client, server];
+const ssr = {
+  name: 'ssr', mode: 'production', target: 'node', context: __dirname, entry: './ssr-worker.js',
+  resolve: {conditionNames: ['node', 'require', 'default']},
+  output: {path: path.join(__dirname, '../target/actions-ssr'), filename: 'worker.cjs', clean: true},
+  // Flight loads named exports through its manifest; retain that dynamic surface.
+  devtool: 'source-map', optimization: {concatenateModules: false, usedExports: false}, performance: {hints: false}
+};
+module.exports = [client, server, ssr];

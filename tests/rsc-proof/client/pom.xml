@@ -17,6 +17,9 @@
     <plugin><groupId>org.teavm</groupId><artifactId>teavm-maven-plugin</artifactId><version>${teavm.version}</version>
       <executions>
         <execution><goals><goal>compile</goal></goals><phase>process-classes</phase></execution>
+        <execution><id>postback-ssr</id><goals><goal>compile</goal></goals><phase>process-classes</phase>
+          <configuration><mainClass>jx.fixture.rsc.client.PostbackSsrEntry</mainClass><targetDirectory>${project.build.directory}/postback-ssr</targetDirectory></configuration>
+        </execution>
         <execution><id>client-actions</id><goals><goal>compile</goal></goals><phase>process-classes</phase>
           <configuration><mainClass>jx.fixture.rsc.client.ActionClientEntry</mainClass><targetDirectory>${project.build.directory}/actions</targetDirectory></configuration>
         </execution>

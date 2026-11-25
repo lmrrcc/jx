@@ -101,6 +101,11 @@ public final class ReactServer {
     public static PipeableStream renderToPipeableStream(View view, StreamOptions options) {
         return pipeable(view, options, null);
     }
+    /** Renders a native Server Function postback. Pass the same encoded form state to
+     * hydrateRoot; null means no submission. Static/resume renderers do not offer this option. */
+    public static PipeableStream renderToPipeableStream(View view, StreamOptions options, ReactFormState formState) {
+        return pipeable(view, options, null, formState);
+    }
 
     /** React's {@code resumeToPipeableStream}: continues a prerender that was aborted, sending
      * what {@code postponed} left out. {@code view} must be the view that was prerendered. */
@@ -114,8 +119,12 @@ public final class ReactServer {
     }
 
     private static PipeableStream pipeable(View view, StreamOptions options, ReactStatic.Postponed postponed) {
+        return pipeable(view, options, postponed, null);
+    }
+    private static PipeableStream pipeable(View view, StreamOptions options, ReactStatic.Postponed postponed, ReactFormState formState) {
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject settings = settings(Objects.requireNonNull(options));
+        if (formState != null) setFormState(settings, formState.value);
         Signal shell = new Signal();
         Signal all = new Signal();
         setCall(settings, "onShellReady", () -> shell.resolver.resolve(null));
@@ -141,10 +150,18 @@ public final class ReactServer {
     public static Promise<ReadableStream> renderToReadableStream(View view, StreamOptions options) {
         return readable(view, options, null);
     }
+    /** Web-stream variant of native postback rendering with matching hydration form state. */
+    public static Promise<ReadableStream> renderToReadableStream(View view, StreamOptions options, ReactFormState formState) {
+        return readable(view, options, null, formState);
+    }
 
     private static Promise<ReadableStream> readable(View view, StreamOptions options, ReactStatic.Postponed postponed) {
+        return readable(view, options, postponed, null);
+    }
+    private static Promise<ReadableStream> readable(View view, StreamOptions options, ReactStatic.Postponed postponed, ReactFormState formState) {
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject settings = settings(Objects.requireNonNull(options));
+        if (formState != null) setFormState(settings, formState.value);
         JSObject controller = controller(settings);
         JSObject element = React.element(Objects.requireNonNull(view));
         return React.promise(postponed == null ? readableNative(element, settings) : resumeNative(element, postponed.state, settings)).map(stream -> new ReadableStream() {
@@ -175,6 +192,7 @@ public final class ReactServer {
     }
 
     @JSBody(script = "return {};") private static native JSObject object();
+    @JSBody(params = {"settings", "state"}, script = "settings.formState = state;") private static native void setFormState(JSObject settings, JSObject state);
     @JSBody(params = {"object", "name", "value"}, script = "object[name] = value;") private static native void setText(JSObject object, String name, String value);
     @JSBody(params = {"object", "name", "values"}, script = "object[name] = Array.prototype.slice.call(values);") private static native void setList(JSObject object, String name, String[] values);
     @JSBody(params = {"object", "name", "call"}, script = "object[name] = function() { call(); };") private static native void setCall(JSObject object, String name, Call call);

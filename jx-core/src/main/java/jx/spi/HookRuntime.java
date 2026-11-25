@@ -33,6 +33,11 @@ public interface HookRuntime {
     default <S> ActionState<S> serverActionState(ServerFormAction<S> action, S initial) {
         throw new UnsupportedOperationException("This renderer does not support Server Functions");
     }
+    /** Existing adapters keep the two-argument path; a permalink needs explicit support. */
+    default <S> ActionState<S> serverActionState(ServerFormAction<S> action, S initial, String permalink) {
+        if (permalink == null) return serverActionState(action, initial);
+        throw new UnsupportedOperationException("This runtime does not support server form permalinks");
+    }
     <T> State<T> optimistic(T value);
     <S, A> ReducerState<S, A> optimistic(S value, BiFunction<S, A, S> update);
     FormStatus formStatus();
