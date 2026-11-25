@@ -1,5 +1,13 @@
 # Java Server Components: Flight feasibility proof
 
+The separate [Server Functions consumer](../../docs/evidence/server-functions.md)
+adds typed client-submitted actions. Build it with the Maven reactor for
+`tests/rsc-proof/server,tests/rsc-proof/client`, then run
+`npm run test:server-functions`. Its production webpack host uses the explicit
+fixture-only authentication key in its dedicated Playwright configuration and
+defaults to loopback port 59185. It does not implement permalink or HTML postback
+hydration; the original read-only Flight proof below remains separate.
+
 This fixture compiles `ServerPage.jx` and `Counter.jx` into **separate TeaVM
 programs**. The server runs under Node's `react-server` condition. The official
 `react-server-dom-webpack` renderer emits Flight; its browser decoder loads a

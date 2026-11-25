@@ -622,3 +622,18 @@ The compiling consumer in `tests/conformance/src/main/java/jx/conformance/Utilit
 mounts and disposes a root with `act`, releases an asynchronous gate, verifies an
 effect that schedules another state change, and exercises rejected and nested
 scopes. `ReactTesting` is intended for development tests, not application handlers.
+
+## Typed Server Functions
+
+`WireCodec<T>`, `ServerFunction<I,O>` and `ServerFormAction<S>` are explicit
+portable contracts. Framework adapters bind native Flight references through
+`ReactServerFunctions`; ordinary Java application code calls the typed handle or
+passes its server form action to `Hooks.useActionState`. The server receives a
+fresh verified invocation context and validates all client-owned inputs. A function
+ID, previous UI state or hidden field never establishes authorization.
+
+This first protocol carries bounded codec strings and native text FormData through
+actual React Server Functions. It has no permalink or SSR postback/hydration API
+yet, and does not claim general Flight serialization, production authentication,
+HTTP uploads or G0 Spring integration. See the [consumer, boundaries and evidence](evidence/server-functions.md)
+and the [implementation plan](evidence/server-functions-plan.md).
