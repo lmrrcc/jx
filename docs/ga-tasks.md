@@ -445,6 +445,17 @@ The time-based animation binding is an explicit WAAPI subset. React 19.3.1's
 object-name pseudo-selector mismatch is retained and documented rather than
 advertised as fixed. See [scope and evidence](evidence/view-transition-options.md).
 
+R-31-FORM-FILES, 25 November 2026: 🟡 implemented locally, qualification pending.
+Typed `FormData.Value`/`Text`/`File` entries preserve order and duplicates while
+the existing text methods retain their first-entry/filter semantics. The Java-only
+consumer handles real files through native `useActionState`/`useFormStatus`, with
+generation-local file identity and fresh bounded binary reads. Initial package:
+51 core, 48 compiler, 15 Maven tests; initial focused consumer: 8/8 projects.
+Latest signed-timestamp/empty-text/malformed-read assertions and existing-form regressions await
+the coordinated run. The 8 MiB whole-file read policy does not qualify slicing,
+streaming, cancellation, HTTP uploads or server security; R-31 remains open.
+See the [contract and evidence](evidence/form-data-files.md).
+
 R-31-FORM-STATUS, 25 November 2026: ✅ merged PR #56. `FormStatus.action()`
 preserves the submitted Java function, a button override or the action-state
 dispatcher; a native React function returns a stable Java handle that can be passed
