@@ -164,6 +164,18 @@ and one event error pass a further eight focused checks. Pair evidence remains
 without rerunning the historical full campaign of 100. Final gate/Verify and
 production, server-error and broader foreign-value qualification remain open.
 
+R-27-05a, source `361788c` on merged PR #57 (`6ebfc76`), registers two exact
+class-context interactions: native Component and PureComponent consumers retain
+their state and DOM while a fresh context identity bypasses render bailouts.
+Package verification passes 47 core / 48 compiler / 15 Maven tests; the complete
+bench passes **887 checks, 169 skipped, 132 cases**, plus all 15 reporter checks.
+The existing class-context case passes eight projects, with pair credit only in
+client, hydrate and lazy. The result is **56 / 6,328** active pairs, **6,272**
+open and 575 further deferred-feature pairs; no new case or active feature was
+added. The applicability audit preserves the full scope and accepts no exclusion.
+This slice awaits push gate, Verify and publication. R-27-05 and GA-18 remain
+partial; no new mutant campaign was run.
+
 R-30-01 now has a [Java Server Components proof](../tests/rsc-proof/README.md)
 using actual Flight and separate server/client Java programs. Seven Node and four
 Chrome checks passed, including suspension, rejection, abort and server-code
@@ -234,7 +246,7 @@ exists, not when its document or skeleton module lands.
 | GA-15 | Rich DOM/events/refs and browser schema / R | GA-03, GA-14 | M3–M5 / L | HTML/SVG/IME/pointer/file/ref behavior; safe rich-content contract, CSR/SSR sanitization; wrong types rejected at source | 🟡 partial |
 | GA-16 | Nested router and resource cache / A | GA-03, GA-10, GA-06 | M3–M4 / L | Loaders/actions, nested layouts, abort/stale protection, invalidation/optimistic rollback and deep links | ⬜ planned |
 | GA-17 | Forms, validation, i18n and accessible primitives / A | GA-10, GA-15 | M3–M5 / L | Complex form, arrays/errors, locale/RTL, keyboard/reader, shared pure rules and server errors | ⬜ planned |
-| GA-18 | Stable React API parity / R | GA-03, GA-06, GA-15 | M3–M6 / L | Complete pinned API ledger and differential fixtures. Interaction, class, Flight, cache, utility, context and derived-props slices merged through PR55; error lifecycle passes 887 integrated checks, scoped mutant killed after a passing baseline, zero survived/unusable, gate/Verify pending. Pair evidence remains 54 / 6,328, with 6,274 open plus 575 deferred-feature pairs; remaining APIs/options and combined scenarios open | 🟡 partial |
+| GA-18 | Stable React API parity / R | GA-03, GA-06, GA-15 | M3–M6 / L | Complete pinned API ledger and differential fixtures. R-27-05a on merged PR57 passes 887 integrated checks and adds two class-context witnesses; its gate/Verify/publication remain pending. Pair evidence is 56 / 6,328, with 6,272 open plus 575 deferred-feature pairs; remaining APIs/options, combined scenarios and explicit applicability review open | 🟡 partial |
 | GA-19 | HTTP headers/binary/upload/stream capabilities / C | GA-03, GA-10, GA-13 | M3–M5 / L | Auth/CSRF headers, upload progress, download, SSE/WS lifecycle, bounds/reconnect tested | ⬜ planned |
 | GA-20 | Real ecosystem binding SDK and catalog / R | GA-15, GA-18 | M4–M7 / L | Selected grid/editor/chart/headless/media bindings with refs/assets/cleanup; Java consumer examples | ⬜ planned |
 | GA-21 | Complex authenticated reference product / A | GA-12, GA-13, GA-16, GA-17, GA-19 | M4–M6 / L | Workspace/project workflow with roles, search/table/detail, forms/files/activity and two-tenant tests | ⬜ planned |

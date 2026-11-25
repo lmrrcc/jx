@@ -139,18 +139,30 @@ only after that assertion step succeeds; a later case failure cancels its credit
 The reporter rejects missing or misplaced markers. Features merely appearing in
 the same case earn no pair evidence.
 
-The integrated class-error run on PR #55's tested tree passes 887 checks, with
+The R-27-05a run on merged PR #57 (`6ebfc76`), source `361788c`, passes 887 checks, with
 169 skipped cells across 132 case IDs: client 130 reference / 129 JX, hydrate 99
-per side, static 105 per side and lazy 110 per side. Fifty-four pairs have complete local
-evidence in their declared modes; 6,274 of the 6,328 current candidates remain
+per side, static 105 per side and lazy 110 per side. Fifty-six pairs have complete local
+evidence in their declared modes; 6,272 of the 6,328 current candidates remain
 open. The active universe includes 113 features after eight utility rows become
 available. The eventual universe still includes 118 features and 6,903 candidate
 pairs, including 575 deferred-feature pairs. **R-27 remains partial.** See the
 [interaction evidence record](../../docs/ga-react-interactions.md) for the two
 initial combined scenarios, children-composition regressions, seven ref pairs,
 six portal pairs, four action pairs, three optimistic/store pairs, three transition
-pairs, four server/resource pairs, two PureComponent key/ref pairs and acceptance
-status. R-27-02a merged in [PR #39](https://github.com/lmrrcc/jx/pull/39)
+pairs, four server/resource pairs, two PureComponent key/ref pairs, two native
+class-context pairs and acceptance status.
+
+`class-context-scu` and `class-context-pure` wrap the existing native class
+context scenario's exact bailout/update/state/DOM assertions. An unchanged
+provider leaves both consumers untouched; a fresh equal-valued provider updates
+both, including the normal class's previously skipped state. These consumers use
+`contextType`, so the credited API is `createContext`, not the `useContext` hook.
+Both witnesses pass React/JX client, hydration and lazy projects; static HTML
+earns no interaction credit. The full command also passes 15 reporter checks.
+The slice awaits push gate, Verify and publication; no new mutant campaign or
+applicability exclusion is claimed.
+
+R-27-02a merged in [PR #39](https://github.com/lmrrcc/jx/pull/39)
 at `413558b636679dd5926f4d7bf1c987ea707ed95c`, after its 755-check bench and green
 Verify. R-27-02b merged in [PR #40](https://github.com/lmrrcc/jx/pull/40) at
 `15c0c6eee36f506910e854c568547ebc6d3758ea`, with green

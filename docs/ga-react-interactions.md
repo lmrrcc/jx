@@ -44,15 +44,16 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
-R-29 adds eight supported/equivalent utility rows without adding pair witnesses.
-The class-error integration on PR #55's tested tree keeps all 54 existing witnesses green among
-6,328 active candidates: 113 active features, 6,274 pairs without complete
-evidence. Five deferred features account for 575 further pairs in the unchanged
-118-feature / 6,903-pair eventual universe. The complete run passes 887 checks,
-with 169 inapplicable cells across 132 case IDs; client 130 React / 129 JX,
-hydrate 99, static 105 and lazy 110 per side. The error-lifecycle case adds eight
-cells and no new pair witness; tightened report assertions pass eight additional
-focused projects. Its scoped mutant was killed after a passing baseline, zero survived/unusable, with final gate/Verify pending.
+R-27-05a adds two class-context witnesses on merged PR #57 (`6ebfc76`).
+Source `361788c` passes the complete local bench: 887 checks, with 169 inapplicable
+cells across 132 case IDs; client 130 React / 129 JX, hydrate 99, static 105 and
+lazy 110 per side. All 56 witnesses pass in their declared modes among 6,328
+active candidates: 113 active features and 6,272 pairs without complete evidence.
+Five deferred features account for 575 further pairs in the unchanged
+118-feature / 6,903-pair eventual universe. The two new witnesses run within the
+existing class-context case, so the case count is unchanged. The local push gate,
+Verify and publication for this slice remain pending; no new mutation campaign
+was run. R-27 and its applicability inventory remain partial.
 Derived props merged in PR #55 as `84eb8cd` after a passing scoped mutant,
 15-step gate and both Verify checks on `021bc02`.
 The prior context case's captured-context mutant was killed after a passing
@@ -80,8 +81,8 @@ This is assertion evidence, not credit earned by registration alone.
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 54 |
-| Current candidate pairs without complete evidence | 6,274 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 56 |
+| Current candidate pairs without complete evidence | 6,272 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
@@ -150,6 +151,46 @@ evidence. Missing cases, projects or witness results prevent a complete baseline
 update; focused runs leave both recorded tables unchanged. Mutation runs skip
 golden-file comparison but retain checks on the assertions they execute.
 
+## R-27-05 applicability audit and remaining work
+
+The 25 November audit preserves all 113 active features and 6,328 candidate
+pairs, plus the five deferred features in the eventual 118-feature / 6,903-pair
+universe. Only the two already excluded non-API rows remain outside it. No pair
+has been accepted as inapplicable by this audit. The case/mode exclusions in
+`modes.tsv` do not exclude feature pairs.
+
+The following classification is a proposal for organizing the remaining work,
+not an exclusion policy or an approval of reduced product scope:
+
+| Proposed work group | Required evidence or next decision |
+| --- | --- |
+| Shared identity, state and scheduling | Joint effects on retained owners, queued updates, ordering or cleanup. |
+| Markup, DOM and events | Observable values, DOM identity or event behavior affected by both features. |
+| Server/client boundaries and resources | Request isolation, bytes, hydration identity, disposal or resource reuse across the relevant phases. |
+| Testing, diagnostics and versions | An observable diagnostic or completion contract; invoking two utilities alone earns no credit. |
+| Aliases and equivalent APIs | Exercise the mapped contract explicitly; distinct ledger rows remain distinct candidate pairs. |
+| Deferred APIs and options | Keep the pair open until the required capability and its interaction are exercised. |
+| Proposed absence of a meaningful interaction | Record the exact pair, host/phase, rationale and review decision before any exclusion is accepted. |
+
+A future closure inventory should join the canonical pair universe to executed
+witnesses and explicitly accepted applicability decisions. Today the checks
+validate positive witness claims; they do not establish that every eventual pair
+has been resolved. Missing pairs, unimplemented APIs, different execution hosts
+and untested options remain open. Multiple features in one fixture must never
+produce inferred pair credit.
+
+The next bounded candidates after the class-context witnesses are null output
+with retained state/effect lifetime, derived class props with prop updates, and
+Activity with class/context ownership. Each needs its own named assertions and
+mode boundary before registration. API option completeness remains a separate
+R-31 obligation even when a pair already has a passing witness.
+
+No product decision blocks the two class-context witnesses. Removing or merging
+alias/utility rows, excluding deferred cache/Server Component/directive behavior,
+accepting an option limitation, or accepting a pair as inapplicable would change
+the agreed scope and needs an explicit recorded decision. These proposals grant
+none of those approvals.
+
 ## Scenarios and mode boundaries
 
 | Scenario | Interaction evidence |
@@ -163,12 +204,13 @@ golden-file comparison but retain checks on the assertions they execute.
 | R-27-03a action case | Four pairs: action state with form actions, form status, Java async functions and the existing error-boundary equivalent. Queued submissions retain their payloads and compose previous results; rejection cancels successors, while retry and unmount dispose fixture-owned waits before a fresh form is mounted. |
 | R-27-03b optimistic/store case | Three pairs: optimistic state with immutable external-store snapshots, transitions and Java async functions. Remote publications rebase the overlay; rejection removes only the optimistic item; retry commits one item while a second await keeps the transition pending; explicit owner close settles both gates and releases requests and subscriptions. |
 | R-27-03c transition case | Three pairs: transition with urgent controlled input and ref-owned operations; Java async functions with effect disposal. Replaced and canceled consumers settle without waiting for transport; an already completed result cannot publish after owner replacement; unmount/remount isolates old work from the new instance. |
+| R-27-05a class-context case | Two pairs: Component and PureComponent with createContext. An unchanged provider preserves both bailouts; a fresh equal-valued provider updates both consumers while retaining their state and actual DOM nodes. The normal class renders its previously committed but skipped state despite shouldComponentUpdate(false). |
 
 The interactive component scenarios run their assertions in client, hydrate and lazy modes.
 R-27-04 owns its Node streaming and SSR-to-hydration lifecycle inside client-labelled
 projects, as explained below.
 Static mode renders the combined scenarios and compares HTML, but does not execute their
-interactive assertion blocks and therefore earns no pair credit. None of the 52
+interactive assertion blocks and therefore earns no pair credit. None of the 56
 current witnesses claims static interaction coverage.
 
 The register explicitly limits lazy/Suspense and portal/events to client/lazy.
@@ -181,6 +223,35 @@ remain recorded in [`modes.tsv`](../tests/conformance/modes.tsv).
 The original streaming witness checks shell/fallback/delayed-content ordering in
 collected HTML. R-27-04 separately observes early bytes in a real Node Writable;
 an HTTP streaming deployment remains unqualified.
+
+## R-27-05a: native class consumers and context identity
+
+Source `361788c` names two assertion blocks in the existing `class-context`
+differential fixture. `class-context-scu` proves `react:Component` with
+`react:createContext`; `class-context-pure` proves `react:PureComponent` with
+`react:createContext`. These native class consumers use `contextType`, so the
+slice claims no `useContext` hook interaction.
+
+The normal class first commits count 1 while `shouldComponentUpdate(false)`
+leaves its DOM at count 0. A committed parent update with the original provider
+identity leaves both class consumers untouched. Replacing the provider value
+with a fresh equal-valued object then commits each consumer: the normal class
+reveals count 1, the PureComponent retains count 1, and both retain their actual
+DOM nodes. Each marker contains its own bailout, update, state and node assertions;
+the whole case must pass before either marker earns evidence.
+
+The full run passes all eight class-context projects. Each new witness earns six
+passing cells (React and JX in client, hydrate and lazy modes); the two static
+cells remain `n/a` for interaction credit. The full run also passes all 15
+reporter checks. Maven package passes 47 core, 48 compiler and 15 plugin tests.
+No production implementation or feature availability changed. The unchanged
+case-results table and the two new interaction-result rows are the recorded
+evidence. Repeat after the Maven build with `npm run test:bench`.
+
+This slice is locally verified and awaiting the push gate, Verify and publication.
+The historical captured-context mutant remains separate evidence from PR #53;
+it was not rerun for this witness-registration change. No applicability exclusion,
+additional pair, browser or API option is qualified by these results.
 
 ## R-27-03c: urgent updates, operation ownership and completion races
 

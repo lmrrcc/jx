@@ -28,10 +28,11 @@ That makes 27 complete React tasks. R-27-01 and R-27-02a–02c merged with green
 Verify, establishing 38 executed pair witnesses. The Promise prerequisite also
 merged in [PR #42](https://github.com/lmrrcc/jx/pull/42) with green Verify.
 R-27-03a merged in [PR #43](https://github.com/lmrrcc/jx/pull/43) as `1ba8c1d`,
-with both Verify checks green. The native class-error candidate over merged
-derived-props PR #55 passes 887 local bench checks
-with 54 witnessed pairs among 6,328 active candidates; 6,274 remain without
-complete evidence. The optimistic/store, transition and SSR scoped mutants were killed
+with both Verify checks green. R-27-05a over merged PR #57 (`6ebfc76`) passes
+887 local bench checks with 56 witnessed pairs among 6,328 active candidates;
+6,272 remain without complete evidence. Its two class-context witnesses are
+locally verified; the push gate, Verify and publication remain pending. The
+optimistic/store, transition and SSR scoped mutants were killed
 after their unmutated baselines passed. R-27-03b merged as `3e24edb` in
 [PR #44](https://github.com/lmrrcc/jx/pull/44), and R-27-03c as `812a27a` in
 [PR #45](https://github.com/lmrrcc/jx/pull/45), with both Verify checks green.
@@ -166,7 +167,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: 54 / 6,328 active pairs have local evidence after R-29 utility activation; 6,274 remain open, plus 575 deferred-feature pairs; utility cases add no pair credit |
+| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: 56 / 6,328 active pairs have local evidence after two class-context witnesses; 6,272 remain open, plus 575 deferred-feature pairs; no applicability exclusions approved |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -443,11 +444,11 @@ class mutants were killed after the unmutated baseline passed. Repeat in isolati
 
 ### R-27 implementation slices
 
-Split before implementation on 24 November 2026 under working rule 5. With the
-R-28-01 runtime slice, the ledger contains 105 supported/equivalent feature IDs, giving 5,460 candidate unordered
+Split before implementation on 24 November 2026 under working rule 5. After
+R-29 utility activation, the ledger contains 113 supported/equivalent feature IDs, giving 6,328 candidate unordered
 pairs. Excluding only the two permanent non-API rows (`react-dom:browser` and
 `framework:react-compiler`), the eventual universe is 118 features / 6,903 pairs;
-1,443 additional pairs depend on the 13 deferred features. Alias rows remain
+575 additional pairs depend on the five deferred features. Alias rows remain
 distinct until an explicit applicability decision is reviewed. These counts are
 candidate relationships, not a claim that every pair has a meaningful interaction.
 
@@ -470,12 +471,21 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-03b | Optimistic state over immutable external snapshots: remote rebase, rejected-request rollback and retry without duplicate commits | ✅ merged PR #44 at 3e24edb: 795 full bench and 8 focused checks; three new pairs; explicit close during both awaits releases requests and subscriptions; scoped mutant killed; local gate and Verify passed |
 | R-27-03c | Transition interactions with independent updates and controlled asynchronous completion | ✅ merged PR #45 at 812a27a: 803 full bench and 8 focused checks; three new pairs; completed-result owner race and unmount isolation proved; scoped mutant killed after baseline passed; local gate and Verify passed |
 | R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | ✅ merged PR #47 at 7759933: 809 full bench checks, four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; local gate and both Verify checks passed |
-| R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | ⬜ planned |
+| R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | 🟡 partial: applicability audit preserves all 113 active features / 6,328 pairs; first two class-context witnesses locally verified in 05a; remaining inventory and any explicit applicability decisions open |
+| R-27-05a | Native Component and PureComponent consumers bypass render bailouts on a new context value while preserving state and DOM identity | 🟡 review: source 361788c on merged PR #57; package 47 core/48 compiler/15 Maven and full bench 887 checks/169 skipped/132 cases pass; both witnesses pass client, hydrate and lazy on React/JX, static earns no pair credit; 56/6328 pairs, 6272 open; push gate, Verify and publication pending |
 
 These are delivery slices, not a disjoint assignment of every pair. Each follow-up
 must select explicit remaining pair IDs and remain in progress while its inventory
 is open. R-27 closes only when every application-feature pair has evidence or an
 approved, reasoned not-applicable decision; none is granted by this initial split.
+
+The [R-27-05 audit](ga-react-interactions.md#r-27-05-applicability-audit-and-remaining-work)
+proposes work groups and a future closure inventory without accepting exclusions.
+The class-context slice uses native `contextType` and therefore credits
+`createContext`, not the `useContext` hook. Remaining null-output/state/effect,
+derived-props/prop-update and Activity/class/context scenarios need their own
+explicit assertions. Alias changes, deferred-API exclusions and option limitations
+remain product-scope decisions; none is silently resolved by the audit.
 
 R-27-02 was split before implementation on 24 November. R-27-02a selects
 `react:Children` with `jsx:key`, `react:useState`, `jsx:list-rendering`,

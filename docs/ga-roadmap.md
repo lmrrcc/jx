@@ -12,6 +12,18 @@ Flags apply to the stated acceptance scope, not merely to the existence of code.
 Every task in the [implementation sequence](ga-tasks.md) and every work package
 in the [execution register](ga-execution.md) has an explicit status.
 
+R-27-05a now records two native class-context interactions over merged PR #57
+(`6ebfc76`). Source `361788c` passes **887 checks, 169 skipped, 132 cases**, and
+all 15 reporter checks. Package verification passes 47 core / 48 compiler /
+15 Maven tests. Component and PureComponent consumers preserve their state and
+DOM nodes while new context identity bypasses their render bailouts. Evidence is
+**56 / 6,328** active pairs, leaving **6,272** open plus **575** deferred-feature
+pairs. The full 113-feature active and 118-feature eventual scope is unchanged.
+This slice awaits the push gate, Verify and publication; R-27-05 and R-27 remain
+partial. The [applicability audit](ga-react-interactions.md#r-27-05-applicability-audit-and-remaining-work)
+proposes how to organize remaining work and grants no exclusions. The dated
+delivery results below retain their original counts.
+
 R-29's runtime utilities add eight implemented feature rows: awaited asynchronous
 `act`, loaded runtime versions, raw development owner stacks and legacy batching.
 The integrated run over class authoring `3e1db97` passes 847 checks with 169 inapplicable
@@ -51,7 +63,7 @@ mutant was killed after a passing baseline, zero survived/unusable; final gate a
 | Work | Flag | Remaining acceptance |
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
-| React parity track / GA-18 | 🟡 Partial | 27 top-level tasks done through R-26 and R-32; interaction, class, Flight, cache, utility, context and derived-props slices merged through PR55 with green Verify. Error lifecycle passes 887 integrated checks; scoped mutant killed after a passing baseline, zero survived/unusable, gate/Verify pending. Pair evidence stays 54 / 6,328, with 6,274 open and 575 deferred-feature pairs. Complete remaining APIs, options and combined scenarios. |
+| React parity track / GA-18 | 🟡 Partial | 27 top-level tasks done through R-26 and R-32. R-27-05a on merged PR57 passes 887 integrated checks and adds two class-context witnesses; its gate/Verify/publication remain pending. Pair evidence is 56 / 6,328, with 6,272 open and 575 deferred-feature pairs. Complete remaining APIs, options, combined scenarios and explicit applicability review. |
 | R-28 Java class runtime | 🟡 Partial | Runtime, direct authoring, native context and derived props merged after green gates and both Verify checks. Error lifecycle passes eight projects within 887 integrated checks; scoped mutant killed after a passing baseline, zero survived/unusable, gate/Verify pending. Native editor qualification, remaining context/authoring options and class hot checkpoints remain open. |
 | R-16 actions | ✅ Done | The `useFormState` alias and its bench case were added on 23 November 2026. |
 | R-19 root options | ✅ Done | Error callbacks and identifier prefix, added on 23 November 2026. |
