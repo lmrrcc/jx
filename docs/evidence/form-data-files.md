@@ -1,7 +1,8 @@
 # Typed files in form submissions
 
-R-31 option slice, 25 November 2026. Source `e0f5305`, based on main `6ebfc76`; integration, full
-regression, mutation qualification and Verify remain pending. This delivers the
+R-31 option slice, 25 November 2026. Source `e0f5305`, based on main `6ebfc76`;
+the focused consumer and existing-form regressions pass. Integration, the full
+bench, mutation qualification and Verify remain pending. This delivers the
 browser submission/read boundary, not the G0 upload or server-security contract.
 
 ## Public contract
@@ -54,11 +55,13 @@ Java; JavaScript in the reference and fault-injection spec is test infrastructur
 
 ## Evidence and scope
 
-The initial package passes **51 core tests** (including four new JVM contract
-tests), **48 compiler tests** and **15 Maven-plugin tests**. The real React/JX
-consumer passes **8/8 focused projects**: client, hydration, static initial HTML
-and lazy client loading. Additional empty-text, signed-timestamp and malformed native-result assertions
-were then added and await the next coordinated focused run.
+The final package passes **51 core tests** (including four new JVM contract
+tests), **48 compiler tests** and **15 Maven-plugin tests**. The final browser run
+passes **48/48 checks**: this consumer and the existing `form-status`, `form-actions`,
+`form-reset`, `action-state` and `combined-action-queue` cases, each in eight
+React/JX projects covering client, hydration, static initial HTML and lazy client
+loading. It includes the empty-text, negative-timestamp and malformed native-result
+assertions. Static mode checks initial HTML; the interactive modes execute file I/O.
 
 The shared spec selects real native Files through Chrome file inputs and proves:
 
@@ -72,8 +75,9 @@ The shared spec selects real native Files through Chrome file inputs and proves:
   entry are read independently.
 - Per-call rejection, invalid limits, a file above 8 MiB with readable metadata,
   and pre-I/O rejection observed through the native read call count.
-- Native read rejection and an overlong host result do not leave the promise or
-  action queue pending. These cases are explicit browser-I/O fault injections;
+- Native read rejection, an overlong host result and malformed results (null,
+  ordinary object or detached buffer) settle the action within the bounded wait;
+  a subsequent successful submission still works. These are explicit browser-I/O fault injections;
   they do not replace React, File selection, FormData or ordinary successful reads.
 
 Source review found another native boundary failure after the initial 8/8 run:
@@ -83,12 +87,17 @@ pending, while an ordinary object could become an empty array and false success.
 The bridge now checks the native ArrayBuffer brand using the intrinsic byteLength
 getter (compatible with cross-realm buffers) and catches validation/conversion
 errors before invoking completion. Null, ordinary-object and detached-buffer
-fault injections have bounded settlement assertions; their run is pending.
+fault injections now pass their bounded settlement assertions on both implementations.
 
 No interaction-pair or aggregate conformance-table credit is added by this
 focused run. No full bench, gate, mutation campaign or cross-browser qualification
-has run for this branch yet. A regression command with an anchored Playwright
-filter selected zero tests; it supplies no passing evidence and must be rerun.
+has run for this branch yet. The three curated mutants are registered but have
+not run. The final successful run uses an unanchored case filter; an earlier
+anchored filter selected zero tests and supplies no passing evidence.
+
+Local evidence logs: `/private/tmp/jx-form-data-files-final-build.log` and
+`/private/tmp/jx-form-data-files-focused.log`. The reference, server and lazy bench
+bundles build; `CheckBaseline`, `CheckAgentSetup` and `git diff --check` pass.
 
 Reproduce from this branch:
 
@@ -97,7 +106,7 @@ Reproduce from this branch:
 npm run build:bench
 npm run build:bench-server
 npm run build:bench-lazy
-BENCH_PORT=59193 node_modules/.bin/playwright test -c tests/conformance/playwright.config.js tests/conformance/specs/form-files.spec.js --workers=1
+BENCH_PORT=59193 node_modules/.bin/playwright test -c tests/conformance/playwright.config.js -g '(form-files|form-status|form-actions|form-reset|action-state|combined-action-queue):' --workers=1
 ```
 
 ## Remaining contracts
