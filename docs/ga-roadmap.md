@@ -57,6 +57,12 @@ focused projects. Its compiler mutant was killed after a passing baseline on
 byte-identical source in the scoped candidate campaign. Final gate/Verify remain pending.
 This does not qualify the native IDE distributions or add pair witnesses.
 
+Typed next-context policies (R-28-03e), including the generated `.jx` overload,
+pass **903 integrated checks, 169 skipped, 134 cases** on authoring head
+`0011c1d`. Package tests pass 51 core / 53 compiler / 15 Maven / 10 LSP checks;
+all 64 class cells pass. Pair evidence remains 54/6328. Its two scoped mutants,
+final gate and Verify remain pending.
+
 | Work | Flag | Remaining acceptance |
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
