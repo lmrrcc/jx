@@ -167,6 +167,18 @@ unchanged fields cause no render, mount or unmount. Both cases pass all eight
 projects. Runtime support with explicit Java schemas does not qualify `.jx`
 class authoring, advanced lifecycles/context or class hot checkpoints.
 
+The separate `class-context` consumer exercises explicit typed native
+`contextType` factories. Its eight focused projects pass: constructor/default/
+nested/null values and provider identity, context changes through false SCU and
+Pure bailouts, and real DOM/state retention across Activity hide/show. It retains
+the actual instance in the hide event and updates it while hidden, including in
+hydration mode; it does not assume a parent mount effect sees a deferred hydrated
+child ref. Cleanup reads current context, and an intentionally retained instance
+keeps native React's last context after unmount. This is focused Chrome evidence,
+not a disposal guarantee or full class lifecycle parity. Static mode compares
+initial HTML only. The `class-context-captured` mutant is registered but unrun;
+no pair/result table has been updated for this slice.
+
 Three class mutants are prepared but have not been executed. Run them exclusively,
 without concurrent Maven, browser or mutation work:
 
