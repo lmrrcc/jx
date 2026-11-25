@@ -203,6 +203,19 @@ registered but unrun; production diagnostics, server error recovery and compiler
 error lifecycle syntax remain unqualified. Static checks initial HTML only; no
 aggregate result table or interaction witness is changed.
 
+`class-lifecycle-authoring` exercises a direct `.jx` Pure class whose generated
+descriptor composes typed context, static prop/error derivation and committed
+didCatch. All eight focused projects and 48 existing class checks pass. Provider
+and null context updates retain local state, derived partial patches preserve
+unmentioned fields, and the callback observes the committed fallback and original
+Java error. Recovery retains the actual class-ref identity and independent local
+state while replacing the failed rendered subtree and recreating its child;
+Playwright DOM handles distinguish those operations. Static compares initial
+HTML only. Real-core javac and LSP tests cover signatures, typed source projection
+and original-source error mapping, without claiming native IDE qualification.
+The compiler mutant `class-authoring-error-derive-lost` is registered but unrun;
+no aggregate result or new pair witness is recorded.
+
 Three class mutants are prepared but have not been executed. Run them exclusively,
 without concurrent Maven, browser or mutation work:
 
