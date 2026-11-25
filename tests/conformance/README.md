@@ -382,6 +382,15 @@ after-commit callbacks match in client, hydration and lazy modes; static compare
 initial HTML only. Pair evidence remains 54/6328. The callback-dropping mutant
 is registered but unrun; final gate and Verify remain pending.
 
+`class-pure-policy` compares ordinary and context-aware custom policies on actual
+native Pure classes. The runtime/compiler guard regressions first failed, then
+passed after removing those guards. Integration passes 56 core, 54 compiler,
+15 Maven and 10 LSP tests, plus 919 browser checks/169 skipped/136 cases,
+including all 80 class cells. Equal-props rendering, false-policy skips with fresh
+instance state, callback timing, force/context bypass, DOM identity and the native
+development warning are asserted. Static compares initial HTML only. Pair evidence
+remains 54/6328; the policy-omission mutant and final gate/Verify remain pending.
+
 ## Mutation check
 
 `tests/conformance/mutants.tsv` lists deliberate defects: a file, the exact text to
