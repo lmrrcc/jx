@@ -154,8 +154,9 @@ the consumer checks constructor/default/null/provider identity and Activity
 hide/show with hidden state updates and retained DOM. Intentional peer retention
 keeps native instance ownership, including last context after unmount; no disposal
 guarantee is added. This consumer adds no pair witness: **54 / 5,460** remain
-complete. The captured-context mutant is registered but unrun; the catalog has
-117 entries, separate from the historical full 100. Mutation, gate and Verify
+complete. The captured-context mutant was killed by `class-context` after the
+unmutated baseline passed: 1 killed, 0 survived, 0 unusable. The catalog has
+117 entries, separate from the historical full 100. Gate and Verify
 remain pending; compiler context syntax, derived/error lifecycle and hot-state
 preservation remain separate slices.
 

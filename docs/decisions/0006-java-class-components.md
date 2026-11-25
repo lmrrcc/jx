@@ -210,8 +210,9 @@ cases also pass all 24 checks after the shared host change. `CheckBaseline` and
 bench passes 841 checks with 151 skipped across 124 cases: client 122 reference /
 121 JX, hydrate 94, static 100 and lazy 105 per side. Only the eight passing cells
 for `class-context` are added to the recorded case table; interaction evidence
-stays 54 / 5,460. A captured initial-context mutant is registered but unrun;
-mutation, gate and Verify remain pending.
+stays 54 / 5,460. The `class-context-captured` mutant was killed by `class-context`
+in client, hydration and lazy modes after the unmutated scratch baseline passed:
+1 killed, 0 survived, 0 unusable. Gate and Verify remain pending.
 
 Derived state from props, derived error state and committed error information are
 separate R-28-03b/03c slices. Compiler-generated context declarations and a typed

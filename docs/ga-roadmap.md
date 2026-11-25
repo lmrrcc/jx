@@ -144,8 +144,9 @@ adds no pair witness, leaving **54 / 5,460** complete. Constructor/default/null
 values, reference identity, context changes bypassing class bailouts, Activity
 hidden updates and retained DOM are exercised. Native instance ownership is
 preserved, including last context when an application intentionally retains the
-peer after unmount. The captured-context mutant is registered but unrun; mutation,
-gate and Verify are pending. The catalog has 117 entries, with the full historical
+peer after unmount. The captured-context mutant was killed by `class-context`
+after the unmutated baseline passed: 1 killed, 0 survived, 0 unusable.
+Gate and Verify are pending. The catalog has 117 entries, with the full historical
 campaign still 100. The broader R-28 task remains partial.
 
 Progress, 21 November 2026: [GA-01](ga-01-baseline.md) is done, with CI green at

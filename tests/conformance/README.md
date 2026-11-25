@@ -238,8 +238,11 @@ not a disposal guarantee or full class lifecycle parity. Static mode compares
 initial HTML only. The complete integrated run over authoring merge `3e1db97`
 passes 841 checks, with 151 skipped across 124 cases; the recorded table adds only
 the eight passing context cells, without changing the 54 / 5,460 pair evidence.
-The `class-context-captured` mutant is registered but unrun; mutation, gate and
-Verify are pending.
+The `class-context-captured` mutant was killed by the context case in client,
+hydration and lazy modes after the scratch baseline passed: 1 killed, 0 survived,
+0 unusable. Gate and Verify are pending. Repeat this scoped campaign without
+concurrent builds or browser suites:
+`java tools/MutateBench.java --only class-context-captured --keep`.
 
 Static HTML equality does not execute interactive assertion blocks, so it does
 not credit those witnesses. Hydration-owned and Node-only scenarios can carry
@@ -360,7 +363,7 @@ Repeat in isolation:
 java tools/MutateBench.java --only class-authoring-snapshot-lost
 ```
 
-The current catalog has **117 entries**, including the unrun context mutant;
+The current catalog has **117 entries**;
 the historical full result
 still covers 100. Scoped campaigns do not establish a fresh full-catalog result.
 

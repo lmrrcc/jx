@@ -92,8 +92,9 @@ outside this compiler slice.
 `class-context` adds native contextType behavior through typed explicit factories:
 constructor/default/null values, provider reference identity, context updates
 through class bailouts, and Activity hide/show with retained state and DOM.
-Its eight passing cells add no pair witness. The captured-context mutant is
-registered but unrun; gate and Verify are pending. Retaining a Java peer retains
+Its eight passing cells add no pair witness. The captured-context mutant was
+killed by this case in client, hydration and lazy modes after a passing baseline:
+1 killed, 0 survived, 0 unusable. Gate and Verify are pending. Retaining a Java peer retains
 its native instance and last context after unmount, without a new disposal claim.
 
 Unlisted pairs are uncovered, not implicitly inapplicable. A pair may lack a
