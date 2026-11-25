@@ -139,17 +139,17 @@ only after that assertion step succeeds; a later case failure cancels its credit
 The reporter rejects missing or misplaced markers. Features merely appearing in
 the same case earn no pair evidence.
 
-The integrated next-context run over responsive preload passes 911 checks, with
-169 skipped cells across 135 case IDs: client 133 reference / 132 JX, hydrate 102
-per side, static 108 per side and lazy 113 per side. Fifty-four pairs have complete local
-evidence in their declared modes; 6,274 of the 6,328 current candidates remain
+The resource-header run before subsequent class-policy integration passes 911 checks, with 193 skipped cells
+across 138 case IDs: client 136 reference / 135 JX, hydrate 101 per side, static
+107 per side and lazy 112 per side. Sixty-two pairs have complete local
+evidence in their declared modes; 6,266 of the 6,328 current candidates remain
 open. The active universe includes 113 features after eight utility rows become
 available. The eventual universe still includes 118 features and 6,903 candidate
 pairs, including 575 deferred-feature pairs. **R-27 remains partial.** See the
 [interaction evidence record](../../docs/ga-react-interactions.md) for the two
 initial combined scenarios, children-composition regressions, seven ref pairs,
 six portal pairs, four action pairs, three optimistic/store pairs, three transition
-pairs, four server/resource pairs, two PureComponent key/ref pairs and acceptance
+pairs, four earlier server/resource pairs, eight header/resource pairs, two PureComponent key/ref pairs and acceptance
 status. R-27-02a merged in [PR #39](https://github.com/lmrrcc/jx/pull/39)
 at `413558b636679dd5926f4d7bf1c987ea707ed95c`, after its 755-check bench and green
 Verify. R-27-02b merged in [PR #40](https://github.com/lmrrcc/jx/pull/40) at
