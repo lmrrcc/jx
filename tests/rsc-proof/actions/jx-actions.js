@@ -1,0 +1,10 @@
+import {main} from '../server/target/actions/application.js';
+import {verifiedContext} from './context.js';
+main([]);
+const api = globalThis.__jxServerActions;
+const actions = api.create(verifiedContext);
+export const preview = actions.preview;
+export const save = actions.save;
+export const writes = () => actions.writes();
+export const reset = () => actions.reset();
+export const render = api.render;

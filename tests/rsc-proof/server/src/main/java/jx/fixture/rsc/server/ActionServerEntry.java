@@ -1,0 +1,45 @@
+package jx.fixture.rsc.server;
+
+import jx.ComponentType;
+import jx.Views;
+import jx.fixture.rsc.NoteContracts;
+import jx.react.React;
+import jx.react.ReactServerComponents;
+import jx.react.ReactServerFunctions;
+import org.teavm.jso.JSBody;
+import org.teavm.jso.JSFunctor;
+import org.teavm.jso.JSObject;
+
+/** Framework-owned conversion of a verified host request, never browser-supplied identity. */
+public final class ActionServerEntry {
+    private ActionServerEntry() {}
+    @JSFunctor interface Context extends JSObject { JSObject current(String action); }
+    @JSFunctor interface Create extends JSObject { JSObject create(Context context); }
+    @JSFunctor interface Render extends JSObject { JSObject render(JSObject client, JSObject preview, JSObject save, String note); }
+    @JSFunctor interface Count extends JSObject { int get(); }
+    @JSFunctor interface Reset extends JSObject { void run(); }
+    private record ClientProps(JSObject preview, JSObject save, String note) {}
+    public static void main(String[] arguments) {
+        register(context -> {
+            NoteActions notes = new NoteActions();
+            JSObject preview = ReactServerFunctions.export(NoteContracts.PREVIEW,
+                    () -> invocation(context.current(NoteContracts.PREVIEW.id())), notes::preview);
+            JSObject save = ReactServerFunctions.exportForm(NoteContracts.SAVE,
+                    () -> invocation(context.current(NoteContracts.SAVE.id())), notes::save);
+            return actions(preview, save, notes::writes, notes::reset);
+        }, (client, preview, save, note) -> {
+            ComponentType<ClientProps> component = React.binding("NotesForm", client,
+                    props -> props(props.preview(), props.save(), props.note()));
+            return ReactServerComponents.element(Views.component(component, new ClientProps(preview, save, note)));
+        });
+    }
+    private static NoteActions.Invocation invocation(JSObject value) {
+        return new NoteActions.Invocation(text(value, "subject"), text(value, "tenant"), text(value, "action"), text(value, "operation"),
+                React.promise(ready(value)).map(ignored -> null));
+    }
+    @JSBody(params = {"create", "render"}, script = "globalThis.__jxServerActions = {create, render};") private static native void register(Create create, Render render);
+    @JSBody(params = {"preview", "save", "writes", "reset"}, script = "return {preview, save, writes, reset};") private static native JSObject actions(JSObject preview, JSObject save, Count writes, Reset reset);
+    @JSBody(params = {"preview", "save", "note"}, script = "return {preview, save, note};") private static native JSObject props(JSObject preview, JSObject save, String note);
+    @JSBody(params = {"context", "name"}, script = "if (!context || typeof context[name] !== 'string' || context[name].length > 128) throw new TypeError('Invalid verified invocation context'); return context[name];") private static native String text(JSObject context, String name);
+    @JSBody(params = "context", script = "return context.ready;") private static native JSObject ready(JSObject context);
+}

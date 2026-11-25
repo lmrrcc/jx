@@ -15,7 +15,12 @@
       </executions>
     </plugin>
     <plugin><groupId>org.teavm</groupId><artifactId>teavm-maven-plugin</artifactId><version>${teavm.version}</version>
-      <executions><execution><goals><goal>compile</goal></goals><phase>process-classes</phase></execution></executions>
+      <executions>
+        <execution><goals><goal>compile</goal></goals><phase>process-classes</phase></execution>
+        <execution><id>server-actions</id><goals><goal>compile</goal></goals><phase>process-classes</phase>
+          <configuration><mainClass>jx.fixture.rsc.server.ActionServerEntry</mainClass><targetDirectory>${project.build.directory}/actions</targetDirectory></configuration>
+        </execution>
+      </executions>
       <configuration>
         <mainClass>jx.fixture.rsc.server.ServerEntry</mainClass><targetType>JAVASCRIPT</targetType><jsModuleType>ES2015</jsModuleType>
         <targetDirectory>${project.build.directory}/browser</targetDirectory><targetFileName>application.js</targetFileName>

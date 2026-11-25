@@ -43,6 +43,7 @@ public final class PrePush {
             "npm run test:bench",
             "npm run test:lazy",
             "npm run test:rsc",
+            "npm run test:server-functions",
             "npm run test:counter",
             "npm run test:todo",
             "npm run test:hot");
