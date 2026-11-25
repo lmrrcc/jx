@@ -66,6 +66,7 @@ import { Optimistic } from './cases/optimistic.jsx';
 import { ActionState } from './cases/action-state.jsx';
 import { FormStatus } from './cases/form-status.jsx';
 import { FormActions } from './cases/form-actions.jsx';
+import { FormFiles } from './cases/form-files.jsx';
 import { FormReset } from './cases/form-reset.jsx';
 import { UsePromise } from './cases/use-promise.jsx';
 import { DomAttributes, DomElements, DomEvents } from './cases/dom-tables.jsx';
@@ -211,6 +212,7 @@ export const cases = {
   'action-state': ActionState,
   'form-status': FormStatus,
   'form-actions': FormActions,
+  'form-files': FormFiles,
   'form-reset': FormReset,
   'use-promise': UsePromise,
   'dom-elements': DomElements,

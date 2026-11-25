@@ -112,6 +112,7 @@ import jx.conformance.cases.Optimistic;
 import jx.conformance.cases.ActionStateCase;
 import jx.conformance.cases.FormStatusCase;
 import jx.conformance.cases.FormActions;
+import jx.conformance.cases.FormFiles;
 import jx.conformance.cases.FormReset;
 import jx.conformance.cases.RawHtmlCase;
 import jx.conformance.cases.ResourceHints;
@@ -223,6 +224,7 @@ public final class Main {
             case "action-state" -> ActionStateCase.JX;
             case "form-status" -> FormStatusCase.JX;
             case "form-actions" -> FormActions.JX;
+            case "form-files" -> FormFiles.JX;
             case "form-reset" -> FormReset.JX;
             case "raw-html" -> RawHtmlCase.JX;
             case "resource-hints" -> ResourceHints.JX;
