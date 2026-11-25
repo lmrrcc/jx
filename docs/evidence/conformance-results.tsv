@@ -21,6 +21,10 @@ class-defaults-authoring	pass	pass	pass	pass	pass	pass	pass	pass
 class-derived-props	pass	pass	pass	pass	pass	pass	pass	pass
 class-error-lifecycle	pass	pass	pass	pass	pass	pass	pass	pass
 class-keyed	pass	pass	pass	pass	pass	pass	pass	pass
+class-legacy	pass	pass	pass	pass	pass	pass	pass	pass
+class-legacy-interrupted	pass	pass	pass	pass	pass	pass	pass	pass
+class-legacy-server	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+class-legacy-suppression	pass	pass	pass	pass	pass	pass	pass	pass
 class-lifecycle-authoring	pass	pass	pass	pass	pass	pass	pass	pass
 class-next-context	pass	pass	pass	pass	pass	pass	pass	pass
 class-null-patch	pass	pass	pass	pass	pass	pass	pass	pass
@@ -68,6 +72,7 @@ event-payload	pass	pass	pass	pass	pass	pass	pass	pass
 external-store	pass	pass	n/a	n/a	n/a	n/a	pass	pass
 flush-sync	pass	pass	pass	pass	pass	pass	pass	pass
 form-actions	pass	pass	pass	pass	pass	pass	pass	pass
+form-files	pass	pass	pass	pass	pass	pass	pass	pass
 form-reset	pass	pass	pass	pass	pass	pass	pass	pass
 form-state	pass	pass	pass	pass	pass	pass	pass	pass
 form-status	pass	pass	pass	pass	pass	pass	pass	pass
@@ -114,7 +119,10 @@ runtime-utilities	pass	pass	pass	pass	pass	pass	pass	pass
 runtime-utilities-production	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-bootstrap	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-fatal-readiness	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+server-http-disconnect	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-import-map	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+server-native-backpressure	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+server-native-failure	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-pipeable-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-readable-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-render-to-static-markup	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
@@ -146,3 +154,6 @@ unknown-case	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 use-id	pass	pass	pass	pass	pass	pass	pass	pass
 use-promise	pass	pass	n/a	n/a	pass	pass	pass	pass
 view-transition	pass	pass	pass	pass	pass	pass	pass	pass
+view-transition-errors	pass	pass	pass	pass	pass	pass	pass	pass
+view-transition-lifecycle	pass	pass	pass	pass	pass	pass	pass	pass
+view-transition-shared	pass	pass	pass	pass	pass	pass	pass	pass

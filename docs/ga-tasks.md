@@ -434,6 +434,14 @@ ViewTransition's callback gap is addressed by the local slice below, resource pr
 image source-set/sizes, and external stores lack server snapshots (R-21). Include
 these in R-31 acceptance; export-name coverage alone is insufficient.
 
+Combined local qualification, 25 November 2026: source `cc929bb` integrates
+nullable class state/checkpoints, native defaults, typed copies, legacy callbacks,
+ViewTransition, files and native server delivery. **180 JVM tests, 1,041 full bench
+checks and 32 runtime checks pass**; all 64 registered interaction witnesses remain
+green. Scoped mutations and focused publication gates are still pending. See
+[the exact source boundaries and remaining work](evidence/react-options-integration.md).
+This does not complete R-27–R-31 or G0.
+
 R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation with 32/32
 focused checks and package 47 core/8 React/52 compiler/15 plugin tests passed;
 integration, four curated mutants, full bench and Verify remain open.
