@@ -591,3 +591,16 @@ The compiling consumer in `tests/conformance/src/main/java/jx/conformance/Utilit
 mounts and disposes a root with `act`, releases an asynchronous gate, verifies an
 effect that schedules another state change, and exercises rejected and nested
 scopes. `ReactTesting` is intended for development tests, not application handlers.
+## ViewTransition options and browser animation handles
+
+`React.viewTransition(ViewTransitions.Options, children)` adds typed class maps,
+all four native callbacks, name identity tokens and refs. The original
+`React.ViewTransitionOptions` constructor remains source-compatible. Callbacks receive
+an immutable type list and return a nullable cleanup `Runnable`; React owns their
+timing. Exceptions propagate to the same native promise/error reporting path.
+
+The instance exposes typed handles for React's public pseudo-element operations.
+The accompanying animation API covers a documented time-based WAAPI subset;
+handles are generation-local, owned animations require cancellation, and no animation
+is a hot checkpoint value. Object-name pseudo helpers have an observed limitation
+in the pinned React runtime. See the [contract, real Java consumers and evidence](evidence/view-transition-options.md).
