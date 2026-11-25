@@ -15,6 +15,8 @@ children-list	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-prop	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-values	pass	pass	pass	pass	n/a	n/a	pass	pass
+class-context-pure	pass	pass	pass	pass	n/a	n/a	pass	pass
+class-context-scu	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-effect	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 hydrate-id	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a

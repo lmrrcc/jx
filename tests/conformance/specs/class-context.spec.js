@@ -1,4 +1,4 @@
-import {test, expect, log} from './bench.js';
+import {test, expect, log, interaction} from './bench.js';
 
 test('class-context: native context reaches constructors and bypasses class bailouts while Activity retains the same state and DOM', async ({page, open}) => {
   await open('class-context');
@@ -35,15 +35,23 @@ test('class-context: native context reaches constructors and bypasses class bail
     await click('Rerender context host');
     await expect(page.getByTestId('context-pulse')).toHaveText('1');
     // A committed parent update with unchanged provider identity must leave both bailouts intact.
-    expect(await since(offset)).toEqual([]);
+    const unchangedProviderLog = await since(offset);
+    expect(unchangedProviderLog).toEqual([]);
     offset = await mark();
     await click('Replace equal context');
-    await saw(offset, 'normal:update:outer:1');
-    await saw(offset, 'pure:update:outer:1');
-    await expect(row('normal')).toHaveText('normal:outer:1:born=outer');
+    await interaction('class-context-scu', async () => {
+      expect(unchangedProviderLog.filter(entry => entry.startsWith('normal:'))).toEqual([]);
+      await saw(offset, 'normal:update:outer:1');
+      await expect(row('normal')).toHaveText('normal:outer:1:born=outer');
+      expect(await row('normal').evaluate((node, original) => node === original, normalNode)).toBe(true);
+    });
+    await interaction('class-context-pure', async () => {
+      expect(unchangedProviderLog.filter(entry => entry.startsWith('pure:'))).toEqual([]);
+      await saw(offset, 'pure:update:outer:1');
+      await expect(row('pure')).toHaveText('pure:outer:1:born=outer');
+      expect(await row('pure').evaluate((node, original) => node === original, pureNode)).toBe(true);
+    });
     expect((await since(offset)).filter(entry => entry.startsWith('nested:') || entry.startsWith('default:'))).toEqual([]);
-    expect(await row('normal').evaluate((node, original) => node === original, normalNode)).toBe(true);
-    expect(await row('pure').evaluate((node, original) => node === original, pureNode)).toBe(true);
     await identity();
 
     offset = await mark();
