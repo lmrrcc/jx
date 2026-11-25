@@ -325,8 +325,9 @@ ViewTransition's callback gap is addressed by the local slice below, resource pr
 image source-set/sizes, and external stores lack server snapshots (R-21). Include
 these in R-31 acceptance; export-name coverage alone is insufficient.
 
-R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation and focused
-qualification in progress; integration, mutation campaign and Verify remain open.
+R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation with 32/32
+focused checks and package 47 core/8 React/52 compiler/15 plugin tests passed;
+integration, four curated mutants, full bench and Verify remain open.
 The old options constructor is preserved. The new options expose all five class
 props as strings/type maps, name tokens, refs and all four callbacks with native
 cleanup. Actual Java consumers exercise shared identity, classes, callback and
