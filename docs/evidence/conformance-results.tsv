@@ -72,6 +72,7 @@ function-props	pass	pass	pass	pass	pass	pass	pass	pass
 generic-list	pass	pass	pass	pass	pass	pass	pass	pass
 hydrate-root	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 hydrate-server	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+image-preload	pass	pass	pass	pass	pass	pass	pass	pass
 imperative-handle	pass	pass	pass	pass	pass	pass	pass	pass
 insertion-effect	pass	pass	pass	pass	pass	pass	pass	pass
 is-valid-element	pass	pass	pass	pass	pass	pass	pass	pass
@@ -106,6 +107,7 @@ resource-hints	pass	pass	n/a	n/a	pass	pass	pass	pass
 root-options	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 runtime-utilities	pass	pass	pass	pass	pass	pass	pass	pass
 runtime-utilities-production	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+server-bootstrap	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-fatal-readiness	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-pipeable-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-readable-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
@@ -114,6 +116,7 @@ server-render-to-string	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-resume	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-resume-pipeable	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-runtime-versions	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+server-sink-completion	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 server-stream-suspense	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 spread-props	pass	pass	pass	pass	pass	pass	pass	pass
 start-transition	pass	pass	pass	pass	pass	pass	pass	pass
