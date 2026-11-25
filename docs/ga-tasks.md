@@ -285,12 +285,14 @@ static 110, lazy 115 per side. All 62/6328 existing interaction pairs pass.
 Mutation and publication checks remain pending; no new
 pair credit is claimed. See the [import-map contract](evidence/server-import-map.md).
 
-R-31-COMPONENT-CLONES, 25 November 2026: 🟡 source prepared, verification pending.
+R-31-COMPONENT-CLONES, 25 November 2026: 🟡 combined local verification passed;
+publication gates pending. Source `cc929bb` passes 180 JVM, 1,041 full bench and
+32 runtime checks; both copy mutants are killed after baseline at `e296d4a`.
 Typed component factories and props-updater copies preserve descriptor/key/ref
 ownership without reflection or a return-descriptor break in the old factories.
 The new Java/React consumer exercises functional state, native class peers,
-children, refs and key resets; two named interaction assertions are declared but
-earn no evidence until verified. Markup lowering/editor projection is unchanged;
+children, refs and key resets; both named interaction assertions pass in all
+declared modes, within the combined 64 registered pairs. Markup lowering/editor projection is unchanged;
 cloning widened/opaque/fragment/provider values and inferred markup types is not
 declared complete. See the [typed copy contract](evidence/component-clones.md).
 
@@ -444,7 +446,8 @@ This does not complete R-27–R-31 or G0.
 
 R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation with 32/32
 focused checks and package 47 core/8 React/52 compiler/15 plugin tests passed;
-integration, four curated mutants, full bench and Verify remain open.
+combined full bench passes 1,041 checks on `cc929bb`; four curated mutants and
+publication gates remain open.
 The old options constructor is preserved. The new options expose all five class
 props as strings/type maps, name tokens, refs and all four callbacks with native
 cleanup. Actual Java consumers exercise shared identity, classes, callback and
