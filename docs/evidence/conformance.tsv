@@ -17,7 +17,7 @@ react:useTransition	hook	supported	transition-pending,transition-promise,combine
 react:startTransition	api	supported	start-transition,transition-pending	React.startTransition		
 react:useDeferredValue	hook	supported	deferred-value	Hooks.useDeferredValue		Equal scalars compare by value
 react:useOptimistic	hook	supported	optimistic,combined-optimistic-store	Hooks.useOptimistic		Returns a State, or a ReducerState with an update function
-react:useActionState	hook	supported	action-state,combined-action-queue,form-files	Hooks.useActionState, Hooks.useActionStateAsync, ActionState		The permalink argument is not offered; typed file submission slice qualification pending
+react:useActionState	hook	supported	action-state,combined-action-queue,form-files	Hooks.useActionState, Hooks.useActionStateAsync, ActionState		The permalink argument is not offered; typed file submission slice passes focused modes and related form regressions (48 checks); integration/full bench pending
 react:use	hook	supported	use-promise,combined-server-stream	Hooks.use		Takes a jx.Promise or a Context
 react:useDebugValue	hook	supported	debug-value	Hooks.useDebugValue		The DevTools label itself is not asserted
 react:Fragment	component	supported	fragment,combined-children-contract	<>...</>, Views.fragment		Explicit fragments are opaque to Children traversal
@@ -48,7 +48,7 @@ react/jsx-runtime:jsxs	compiler	equivalent	children-prop	Markup lowering
 react/jsx-runtime:Fragment	compiler	equivalent	fragment	<>...</>		
 react-dom:createPortal	api	supported	portal,combined-portal-lifecycle	React.portal, React.documentBody		A view factory; the target is a DomElement
 react-dom:flushSync	api	supported	flush-sync	React.flushSync		
-react-dom:useFormStatus	hook	supported	form-status,combined-action-queue,form-files	Hooks.useFormStatus, FormStatus		Typed action identity and separate actionUrl for URL submissions; primary/override/dispatcher/native replay and URL paths pass focused modes; typed files qualification pending
+react-dom:useFormStatus	hook	supported	form-status,combined-action-queue,form-files	Hooks.useFormStatus, FormStatus		Typed action identity and separate actionUrl for URL submissions; primary/override/dispatcher/native replay and URL paths pass focused modes; typed files and stable handles pass focused modes; integration/full bench pending
 react-dom:requestFormReset	api	supported	form-reset	React.requestFormReset		
 react-dom:preconnect	resource	supported	resource-hints	Resources.preconnect		
 react-dom:prefetchDNS	resource	supported	resource-hints	Resources.prefetchDNS		
@@ -110,7 +110,7 @@ dom:controlled-checkbox	dom	supported	checkbox
 dom:radio-select-textarea	dom	supported	choice-inputs	checked, value and onChange on radio, select and textarea		
 dom:uncontrolled-inputs	dom	supported	uncontrolled-inputs	defaultValue and defaultChecked attributes		
 dom:form-submit	dom	supported	prevent-default	onSubmit		
-dom:form-actions	dom	supported	form-actions,action-state,combined-action-queue,form-files	FormAction, FormAction.async, FormData		Typed text/file entries and bounded whole-file reading implemented; qualification pending; file slicing/streaming/cancellation and HTTP upload are not offered by this slice
+dom:form-actions	dom	supported	form-actions,action-state,combined-action-queue,form-files	FormAction, FormAction.async, FormData		Typed text/file entries and bounded whole-file reading pass focused modes and related form regressions (48 checks); integration/full bench pending; file slicing/streaming/cancellation and HTTP upload are not offered by this slice
 dom:dangerously-set-inner-html	dom	supported	raw-html	RawHtml.unsanitized, dangerouslySetInnerHTML		Nothing is sanitized; a plain string is rejected
 dom:document-metadata	dom	supported	document-metadata	title and meta elements in markup		
 dom:resource-elements	dom	supported	resource-elements	style with href and precedence		Stylesheet links and async scripts are not covered
