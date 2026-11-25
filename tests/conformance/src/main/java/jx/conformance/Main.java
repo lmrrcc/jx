@@ -93,6 +93,7 @@ import jx.conformance.cases.Portal;
 import jx.conformance.cases.FlushSync;
 import jx.conformance.cases.ChildrenUtilities;
 import jx.conformance.cases.CloneElement;
+import jx.conformance.cases.ComponentClones;
 import jx.conformance.cases.IsValidElement;
 import jx.conformance.cases.ChildSlots;
 import jx.conformance.cases.TransitionPending;
@@ -200,6 +201,7 @@ public final class Main {
             case "flush-sync" -> FlushSync.JX;
             case "children-utilities" -> ChildrenUtilities.JX;
             case "clone-element" -> CloneElement.JX;
+            case "component-clones" -> ComponentClones.JX;
             case "is-valid-element" -> IsValidElement.JX;
             case "child-slots" -> ChildSlots.JX;
             case "transition-pending" -> TransitionPending.JX;

@@ -1,0 +1,59 @@
+package jx.conformance.cases;
+
+import java.util.function.UnaryOperator;
+import jx.*;
+
+/** Typed Java copies keep component/key identity while props and ref ownership evolve. */
+@Component
+public final class ComponentClones {
+    public static View render() {
+        State<String> label = Hooks.useState("before");
+        State<Boolean> changedChildren = Hooks.useState(false);
+        State<Boolean> reset = Hooks.useState(false);
+        State<Integer> refMode = Hooks.useState(0);
+        State<String> inspection = Hooks.useState("none");
+        DomRef primaryDom = Hooks.useDomRef();
+        DomRef alternateDom = Hooks.useDomRef();
+        ClassRef<ClonedClass> primaryClass = Hooks.useMemo(ComponentClones::classRef, Dependencies.none());
+        ClassRef<ClonedClass> alternateClass = Hooks.useMemo(ComponentClones::classRef, Dependencies.none());
+        Ref<ClonedClass> remembered = Hooks.useRef(null);
+        View originalChildren = <span data-testid="clone-children">base children</span>;
+        View nextChildren = changedChildren.value() ? <strong data-testid="clone-children">replacement children</strong> : originalChildren;
+        DomRef activeDom = refMode.value() == 0 ? primaryDom : refMode.value() == 1 ? alternateDom : null;
+        ClassRef<ClonedClass> activeClass = refMode.value() == 0 ? primaryClass : refMode.value() == 1 ? alternateClass : null;
+        var function = Views.componentView(ClonedFunction.JX,
+                new ClonedFunction.Props("before", originalChildren, primaryDom), "functional-stable");
+        UnaryOperator<ClonedFunction.Props> updateFunction = props -> new ClonedFunction.Props(label.value(), nextChildren, activeDom);
+        var functionCopy = reset.value() ? Views.cloneElementWithKey(function, updateFunction, "functional-reset")
+                : Views.cloneElement(function, updateFunction);
+        var nativeClass = Views.componentView(ClonedClass.JX,
+                new ClonedClass.Props("before", originalChildren), "class-stable", primaryClass);
+        UnaryOperator<ClonedClass.Props> updateClass = props -> new ClonedClass.Props(label.value(), nextChildren);
+        var classCopy = !reset.value() && refMode.value() == 0 ? Views.cloneElement(nativeClass, updateClass)
+                : Views.cloneElement(nativeClass, updateClass, reset.value() ? "class-reset" : null, activeClass);
+        return <main>
+            <p data-testid="clone-original">{function.props().label() + ":" + function.key() + ";" + nativeClass.props().label() + ":" + nativeClass.key()}</p>
+            <p data-testid="clone-inspection">{inspection.value()}</p>
+            <p data-testid="clone-keys">{functionCopy.key() + ";" + classCopy.key()}</p>
+            <button onClick={event -> { remembered.set(primaryClass.current()); inspection.set("remembered"); }}>Remember cloned class</button>
+            <button onClick={event -> label.set("after")}>Change clone props</button>
+            <button onClick={event -> changedChildren.set(true)}>Replace clone children</button>
+            <button onClick={event -> refMode.set(1)}>Switch cloned refs</button>
+            <button onClick={event -> refMode.set(2)}>Remove cloned refs</button>
+            <button onClick={event -> refMode.set(0)}>Restore cloned refs</button>
+            <button onClick={event -> reset.set(true)}>Reset cloned keys</button>
+            <button onClick={event -> inspection.set((primaryDom.current() != null) + "," + (alternateDom.current() != null)
+                    + "," + (primaryClass.current() != null) + "," + (alternateClass.current() != null)
+                    + "," + (remembered.current() == (activeClass == null ? null : activeClass.current())))}>Inspect clone refs</button>
+            {functionCopy}
+            {classCopy}
+        </main>;
+    }
+
+    private static ClassRef<ClonedClass> classRef() {
+        return new ClassRef<>(value -> {
+            if (value instanceof ClonedClass peer) return peer;
+            throw new IllegalArgumentException("Expected cloned class");
+        });
+    }
+}

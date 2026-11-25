@@ -285,6 +285,15 @@ static 110, lazy 115 per side. All 62/6328 existing interaction pairs pass.
 Mutation and publication checks remain pending; no new
 pair credit is claimed. See the [import-map contract](evidence/server-import-map.md).
 
+R-31-COMPONENT-CLONES, 25 November 2026: 🟡 source prepared, verification pending.
+Typed component factories and props-updater copies preserve descriptor/key/ref
+ownership without reflection or a return-descriptor break in the old factories.
+The new Java/React consumer exercises functional state, native class peers,
+children, refs and key resets; two named interaction assertions are declared but
+earn no evidence until verified. Markup lowering/editor projection is unchanged;
+cloning widened/opaque/fragment/provider values and inferred markup types is not
+declared complete. See the [typed copy contract](evidence/component-clones.md).
+
 R-31-NATIVE-WRITABLE, 25 November 2026: 🟡 focused qualification of the existing
 borrowed Node destination API. Package passes 56 core/10 React/54 compiler/15
 Maven checks and compiles two additional `.jx` consumers; three differential

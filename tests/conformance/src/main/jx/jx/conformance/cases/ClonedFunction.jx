@@ -1,0 +1,16 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class ClonedFunction {
+    public record Props(String label, View children, DomRef ref) {}
+    public static View render(Props props) {
+        State<Integer> count = Hooks.useState(0);
+        return <section data-testid="cloned-function" ref={props.ref()}>
+            <output>{props.label() + ":" + count.value()}</output>
+            {props.children()}
+            <button onClick={event -> count.update(value -> value + 1)}>Increment functional clone</button>
+        </section>;
+    }
+}

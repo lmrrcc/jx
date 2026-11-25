@@ -79,6 +79,7 @@ import { ActivityCase } from './cases/activity.jsx';
 import { ProfilerCase } from './cases/profiler.jsx';
 import { ViewTransitionCase } from './cases/view-transition.jsx';
 import { CloneElement } from './cases/clone-element.jsx';
+import { ComponentClones } from './cases/component-clones.jsx';
 import { ChildrenUtilities } from './cases/children-utilities.jsx';
 import { Portal } from './cases/portal.jsx';
 import { FlushSync } from './cases/flush-sync.jsx';
@@ -223,6 +224,7 @@ export const cases = {
   'profiler': ProfilerCase,
   'view-transition': ViewTransitionCase,
   'clone-element': CloneElement,
+  'component-clones': ComponentClones,
   'children-utilities': ChildrenUtilities,
   'portal': Portal,
   'flush-sync': FlushSync,
