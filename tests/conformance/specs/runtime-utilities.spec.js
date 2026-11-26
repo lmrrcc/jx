@@ -9,8 +9,14 @@ test('runtime-utilities: actual runtime versions, owner stack and legacy batchin
   await expect(page.getByTestId('dom-version')).toHaveText(pinned['react-dom']);
   await expect(page.getByTestId('client-version')).toHaveText(pinned['react-dom']);
   await expect(page.getByTestId('owner-stack')).toHaveText('present');
-  // An empty development string is valid. The explicit interop owner provides a
-  // short real creation stack whose name must survive the Java diagnostics bridge.
+  await expect(page.getByTestId('owner-stack')).toHaveAttribute('title', /RuntimeUtilities/);
+  await expect(page.getByTestId('deep-owner-stack')).toHaveText('present');
+  await expect(page.getByTestId('deep-owner-stack')).toHaveAttribute('title', /DeepDiagnosticOwner/);
+  await expect(page.getByTestId('deep-owner-stack')).toHaveAttribute('title', /RuntimeUtilities/);
+  await expect(page.getByTestId('class-owner-stack')).toHaveText('present');
+  await expect(page.getByTestId('class-owner-stack')).toHaveAttribute('title', /ClassDiagnosticOwner/);
+  await expect(page.getByTestId('class-owner-stack')).toHaveAttribute('title', /RuntimeUtilities/);
+  // Keep the independent ordinary React -> exported Java owner boundary covered.
   await expect(page.getByTestId('interop-owner-stack')).toHaveText('present');
   await expect(page.getByTestId('interop-owner-stack')).toHaveAttribute('title', /NativeOwner/);
   await page.getByRole('button', {name: 'Batch', exact: true}).click();
@@ -37,6 +43,8 @@ test('runtime-utilities-production: genuine production bundles omit owner stacks
   await expect(page.getByTestId('owner-stack')).toHaveText('absent');
   await expect(page.getByTestId('owner-stack')).toHaveAttribute('title', '');
   await expect(page.getByTestId('interop-owner-stack')).toHaveText('absent');
+  await expect(page.getByTestId('deep-owner-stack')).toHaveText('absent');
+  await expect(page.getByTestId('class-owner-stack')).toHaveText('absent');
   await expect(page.getByTestId('react-version')).toHaveText(pinned.react);
   await expect(page.getByTestId('dom-version')).toHaveText(pinned['react-dom']);
   await expect(page.getByTestId('client-version')).toHaveText(pinned['react-dom']);

@@ -1,0 +1,86 @@
+package jx.react;
+
+import java.util.Objects;
+import org.teavm.jso.JSBody;
+import org.teavm.jso.JSBodyImport;
+import org.teavm.jso.JSObject;
+
+/** Invocation-owned native construction instructions. Java prepares values; the native
+ * component materializes them after its Java callback has unwound. No instruction is a
+ * React element and none may cross the public interop boundary as one. */
+final class NativeTree {
+    static final JSObject MATERIALIZE = materializer(portalFactory());
+    private final JSObject instructions = instructions();
+
+    int value(JSObject value) { return value(instructions, value); }
+    int element(JSObject type, JSObject props, int... children) {
+        return element(instructions, Objects.requireNonNull(type), props, children, -1);
+    }
+    int suspense(JSObject type, JSObject props, int fallback, int child) {
+        return element(instructions, Objects.requireNonNull(type), props, new int[] {child}, fallback);
+    }
+    int array(int[] children, boolean fixed) { return array(instructions, children, fixed); }
+    int copy(int original, JSObject overrides) { return copy(instructions, original, overrides); }
+    int portal(int child, JSObject target) { return portal(instructions, child, target); }
+    JSObject finish(int root) { return plan(instructions, root); }
+    static JSObject materialize(JSObject plan) { return invoke(MATERIALIZE, plan); }
+
+    @JSBody(script = "return [];") private static native JSObject instructions();
+    @JSBody(params = {"steps", "value"}, script = "return steps.push({kind: 0, value: value}) - 1;")
+    private static native int value(JSObject steps, JSObject value);
+    @JSBody(params = {"steps", "type", "props", "children", "fallback"}, script = "return steps.push({kind: 1, type: type, props: props, children: Array.from(children), fallback: fallback}) - 1;")
+    private static native int element(JSObject steps, JSObject type, JSObject props, int[] children, int fallback);
+    @JSBody(params = {"steps", "children", "fixed"}, script = "return steps.push({kind: 2, children: Array.from(children), fixed: fixed}) - 1;")
+    private static native int array(JSObject steps, int[] children, boolean fixed);
+    @JSBody(params = {"steps", "original", "overrides"}, script = "return steps.push({kind: 3, original: original, overrides: overrides}) - 1;")
+    private static native int copy(JSObject steps, int original, JSObject overrides);
+    @JSBody(params = {"steps", "child", "target"}, script = "return steps.push({kind: 4, child: child, target: target}) - 1;")
+    private static native int portal(JSObject steps, int child, JSObject target);
+    @JSBody(params = {"steps", "root"}, script = "return {steps: steps, root: root};")
+    private static native JSObject plan(JSObject steps, int root);
+    @JSBody(params = {"materialize", "plan"}, script = "return materialize(plan);")
+    private static native JSObject invoke(JSObject materialize, JSObject plan);
+
+    // This function is called directly from the native React component. There is no
+    // TeaVM functor or recursive Java conversion below createElement on this stack.
+    // Keep each module import on its own bridge method: the pinned TeaVM 0.16.0
+    // build retains only the first alias from a multi-import JSBody annotation.
+    // Capture the public native function itself, without another Java callback.
+    @JSBody(script = "return ReactDOM.createPortal;",
+            imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom"))
+    private static native JSObject portalFactory();
+    @JSBody(params = "createPortal", script = """
+        return function materializeJavaView(plan) {
+            var steps = plan.steps, values = new Array(steps.length);
+            function prior(index, current) {
+                if (!Number.isInteger(index) || index < 0 || index >= current)
+                    throw new Error('Invalid JX native instruction dependency');
+                return values[index];
+            }
+            for (var i = 0; i < steps.length; i++) {
+                var step = steps[i], props = step.props, children;
+                switch (step.kind) {
+                    case 0: values[i] = step.value; break;
+                    case 1:
+                        children = step.children.map(function(index) { return prior(index, i); });
+                        if (step.fallback >= 0) props = Object.assign({}, props, {fallback: prior(step.fallback, i)});
+                        values[i] = React.createElement.apply(null, [step.type, props].concat(children));
+                        break;
+                    case 2:
+                        children = step.children.map(function(index) { return prior(index, i); });
+                        values[i] = step.fixed && children.length > 1
+                            ? React.createElement.apply(null, [React.Fragment, null].concat(children)).props.children
+                            : children;
+                        break;
+                    case 3: values[i] = React.cloneElement(prior(step.original, i), step.overrides); break;
+                    case 4: values[i] = createPortal(prior(step.child, i), step.target); break;
+                    default: throw new Error('Unknown JX native instruction');
+                }
+            }
+            if (!Number.isInteger(plan.root) || plan.root < 0 || plan.root >= values.length)
+                throw new Error('Invalid JX native root');
+            return values[plan.root];
+        };
+        """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    private static native JSObject materializer(JSObject createPortal);
+}

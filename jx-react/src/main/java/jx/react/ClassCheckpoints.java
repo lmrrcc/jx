@@ -33,8 +33,8 @@ final class ClassCheckpoints<S> {
         return restored;
     }
 
-    static JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides) {
-        return element(OWNER, constructor, props, key, path, ref, overrides);
+    static int prepare(NativeTree tree, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides) {
+        return tree.element(OWNER, ownerProps(constructor, props, key, path, ref, overrides));
     }
     @JSBody(script = """
         return function ClassCheckpointOwner(input) {
@@ -67,11 +67,11 @@ final class ClassCheckpoints<S> {
         };
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
     private static native JSObject ownerType();
-    @JSBody(params = {"owner", "constructor", "props", "key", "path", "ref", "overrides"}, script = """
-        return React.createElement(owner, {type: constructor, values: props,
-            key: key === null ? undefined : key, path: path, forwardedRef: ref, overrides: overrides});
-        """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject element(JSObject owner, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides);
+    @JSBody(params = {"constructor", "props", "key", "path", "ref", "overrides"}, script = """
+        return {type: constructor, values: props,
+            key: key === null ? undefined : key, path: path, forwardedRef: ref, overrides: overrides};
+        """)
+    private static native JSObject ownerProps(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides);
 
     @JSBody(params = {"props", "signature", "schema"}, script = """
         var hot = globalThis.__JX_HOT__, saved = hot.incomingClasses.get(props.__jxPath);

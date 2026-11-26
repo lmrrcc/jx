@@ -105,16 +105,16 @@ final class ReactClasses {
     }
 
 
-    static <P,S,C extends ClassComponent<P,S,?>> JSObject element(View.ClassComponentView<P,S,C> view, String path, String key) {
-        return element(view.component(), encode(view.component().propsSchema(), view.props()), view.ref(), path, key, null);
+    static <P,S,C extends ClassComponent<P,S,?>> int prepare(NativeTree tree, View.ClassComponentView<P,S,C> view, String path, String key) {
+        return prepare(tree, view.component(), encode(view.component().propsSchema(), view.props()), view.ref(), path, key, null);
     }
 
-    static <P,S,C extends ClassComponent<P,S,?>> JSObject element(View.ClassPropsView<P,S,C> view, String path, String key) {
-        return element(view.component(), encode(view.input()), view.ref(), path, key,
+    static <P,S,C extends ClassComponent<P,S,?>> int prepare(NativeTree tree, View.ClassPropsView<P,S,C> view, String path, String key) {
+        return prepare(tree, view.component(), encode(view.input()), view.ref(), path, key,
                 view.overrides() == null ? null : encode(view.overrides()));
     }
 
-    private static <P,S,C extends ClassComponent<P,S,?>> JSObject element(ClassComponentType<P,S,C> type,
+    private static <P,S,C extends ClassComponent<P,S,?>> int prepare(NativeTree tree, ClassComponentType<P,S,C> type,
             JSObject encodedProps, ClassRef<C> javaRef, String path, String key, JSObject overrides) {
         boolean checkpoint = HotReload.enabled() && type.checkpoint() != null;
         Factory create = (instance, props) -> create(type, instance, props);
@@ -122,7 +122,7 @@ final class ReactClasses {
                 type.deriveStateFromProps(decode(type.propsSchema(), props), decode(type.stateSchema(), state, type.nullableState())));
         DerivedError deriveError = !type.hasDerivedStateFromError() ? null : error ->
                 patch(type.stateSchema(), type.deriveStateFromError(ReactError.fromNative(error)));
-        JSObject constructor = constructor(TYPES, type, create, type.name(), type.pure(),
+        JSObject constructor = constructor(TYPES, type, create, type.name(), type.pure(), NativeTree.MATERIALIZE,
                 type.contextType() == null ? null : React.context(type.contextType()),
                 type.defaultProps() == null ? null : encode(type.defaultProps()),
                 derive, deriveError, type.lifecycle(ClassComponentType.Lifecycle.CATCH),
@@ -134,8 +134,9 @@ final class ReactClasses {
                 type.lifecycle(ClassComponentType.Lifecycle.WILL_UPDATE), type.lifecycle(ClassComponentType.Lifecycle.UNSAFE_WILL_UPDATE));
         JSObject ref = javaRef == null ? null : ref(REFS, javaRef, instance ->
                 javaRef.attach(instance == null ? null : peer(instance)));
-        return checkpoint ? ClassCheckpoints.element(constructor, encodedProps, key, path, ref, overrides)
-                : element(constructor, encodedProps, key, path, ref, overrides);
+        if (checkpoint) return ClassCheckpoints.prepare(tree, constructor, encodedProps, key, path, ref, overrides);
+        int original = tree.element(constructor, elementProps(encodedProps, key, path, ref));
+        return overrides == null ? original : tree.copy(original, overrides);
     }
 
     private static <P,S,C extends ClassComponent<P,S,?>> JSObject create(ClassComponentType<P,S,C> type,
@@ -163,7 +164,7 @@ final class ReactClasses {
             propsValue.read(propsOf(instance));
             stateValue.read(stateOf(instance));
             JSObject frame = HotReload.begin(pathOf(propsOf(instance)), "", false);
-            try { return React.element(peer.render()); }
+            try { return React.prepare(peer.render()); }
             finally { HotReload.end(frame); }
         };
         Done mounted = () -> {
@@ -310,9 +311,9 @@ final class ReactClasses {
             ReceiveProps unsafeReceive, BeforeUpdate update, BeforeUpdate unsafeUpdate);
     @JSBody(params = {"cache", "ref", "attach"}, script = "var fn = cache.get(ref); if (!fn) { fn = function(instance) { attach(instance); }; cache.set(ref, fn); } return fn;")
     private static native JSObject ref(JSObject cache, Object ref, Attach attach);
-    @JSBody(params = {"constructor", "props", "key", "path", "ref", "overrides"}, script = "props.__jxPath = path; if (key !== null) props.key = key; if (ref !== null) props.ref = ref; var element = React.createElement(constructor, props); return overrides === null ? element : React.cloneElement(element, overrides);", imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides);
-    @JSBody(params = {"cache", "descriptor", "create", "name", "pure", "context", "defaults", "derive", "deriveError", "caught", "mount", "update", "snapshot", "should", "willMount", "unsafeWillMount", "willReceive", "unsafeWillReceive", "willUpdate", "unsafeWillUpdate"}, script = """
+    @JSBody(params = {"props", "key", "path", "ref"}, script = "props.__jxPath = path; if (key !== null) props.key = key; if (ref !== null) props.ref = ref; return props;")
+    private static native JSObject elementProps(JSObject props, String key, String path, JSObject ref);
+    @JSBody(params = {"cache", "descriptor", "create", "name", "pure", "materialize", "context", "defaults", "derive", "deriveError", "caught", "mount", "update", "snapshot", "should", "willMount", "unsafeWillMount", "willReceive", "unsafeWillReceive", "willUpdate", "unsafeWillUpdate"}, script = """
         var Type = cache.get(descriptor);
         if (Type) return Type;
         var Base = pure ? React.PureComponent : React.Component;
@@ -330,7 +331,8 @@ final class ReactClasses {
         if (derive !== null) Type.getDerivedStateFromProps = function(props, state) { return derive(props, state); };
         if (deriveError !== null) Type.getDerivedStateFromError = function(error) { return deriveError(error); };
         if (caught) Type.prototype.componentDidCatch = function(error, info) { this.__jx.caught(error, info.componentStack); };
-        Type.prototype.render = function() { return this.__jx.render(); };
+        Type.prototype.render = function() { return materialize(this.__jx.render()); };
+        Object.defineProperty(Type.prototype.render, 'name', {value: name + '.render', configurable: true});
         if (mount) Type.prototype.componentDidMount = function() { this.__jx.mount(); };
         Type.prototype.componentWillUnmount = function() { this.__jx.unmount(); };
         if (update) Type.prototype.componentDidUpdate = function(props, state, snapshotValue) {
@@ -347,7 +349,7 @@ final class ReactClasses {
         cache.set(descriptor, Type);
         return Type;
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject constructor(JSObject cache, Object descriptor, Factory create, String name, boolean pure,
+    private static native JSObject constructor(JSObject cache, Object descriptor, Factory create, String name, boolean pure, JSObject materialize,
             JSObject context, JSObject defaults, DerivedState derive, DerivedError deriveError, boolean caught,
             boolean mount, boolean update, boolean snapshot, boolean should,
             boolean willMount, boolean unsafeWillMount, boolean willReceive, boolean unsafeWillReceive,
