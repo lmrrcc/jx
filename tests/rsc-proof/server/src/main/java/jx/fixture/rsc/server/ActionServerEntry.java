@@ -3,6 +3,7 @@ package jx.fixture.rsc.server;
 import jx.ComponentType;
 import jx.Views;
 import jx.fixture.rsc.NoteContracts;
+import jx.fixture.rsc.NoteContractsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import jx.react.ReactServerFunctions;
@@ -23,9 +24,9 @@ public final class ActionServerEntry {
     public static void main(String[] arguments) {
         register(context -> {
             NoteActions notes = new NoteActions();
-            JSObject preview = ReactServerFunctions.export(NoteContracts.PREVIEW,
+            JSObject preview = NoteContractsReferences.exportPREVIEW(
                     () -> invocation(context.current(NoteContracts.PREVIEW.id())), notes::preview);
-            JSObject save = ReactServerFunctions.exportForm(NoteContracts.SAVE,
+            JSObject save = NoteContractsReferences.exportSAVE(
                     () -> invocation(context.current(NoteContracts.SAVE.id())), notes::save);
             return actions(preview, save, notes::writes, notes::reset, reference -> {
                 var metadata = ReactServerFunctions.metadata(reference);

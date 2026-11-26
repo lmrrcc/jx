@@ -10,6 +10,7 @@
   <build><plugins>
     <plugin><groupId>dev.jx</groupId><artifactId>jx-maven-plugin</artifactId><version>${project.version}</version>
       <executions>
+        <execution><id>jx-reference-sources</id><goals><goal>reference-sources</goal></goals></execution>
         <execution><id>jx-main</id><goals><goal>generate</goal></goals></execution>
         <execution><id>jx-check</id><goals><goal>check</goal></goals></execution>
       </executions>

@@ -3,6 +3,7 @@ package jx.fixture.rsc.client;
 import jx.ComponentType;
 import jx.ServerFormAction;
 import jx.fixture.rsc.NoteContracts;
+import jx.fixture.rsc.NoteContractsReferences;
 import jx.fixture.rsc.NoteContracts.NoteState;
 import jx.react.React;
 import jx.react.ReactServerFunctions;
@@ -17,13 +18,13 @@ final class PostbackBindings {
     static NotesForm.Props notes(JSObject value) {
         String note = text(value, "note");
         if (!note.equals("alice-note") && !note.equals("bob-note")) throw new IllegalArgumentException("Invalid note reference");
-        return new NotesForm.Props(ReactServerFunctions.bind(NoteContracts.PREVIEW, function(value, "preview")),
-                ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "save")), note);
+        return new NotesForm.Props(NoteContractsReferences.bindPREVIEW(function(value, "preview")),
+                NoteContractsReferences.bindSAVE(function(value, "save")), note);
     }
     static PostbackApp.Props props(JSObject value) {
-        return new PostbackApp.Props(ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "save")),
+        return new PostbackApp.Props(NoteContractsReferences.bindSAVE(function(value, "save")),
                 ReactServerFunctions.bindForm(OTHER, function(value, "other")),
-                ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "bound")),
+                NoteContractsReferences.bindSAVE(function(value, "bound")),
                 text(value, "note"), text(value, "csrf"), text(value, "operation"), nullableText(value, "permalink"), nullableText(value, "otherPermalink"), text(value, "primaryKey"), text(value, "build"));
     }
     @JSBody(script = "return function FlightRoot(props) { return props.tree; };") private static native JSObject treeFunction();

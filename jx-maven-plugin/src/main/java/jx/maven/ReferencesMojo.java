@@ -20,7 +20,7 @@ import org.apache.maven.project.MavenProject;
 /** Index compiled reference declarations into the producer JAR. With explicit
  * module bindings, verify dependency JAR indexes and generate a bounded consumer
  * manifest/bridge registry. No producer or dependency classes are loaded. */
-@Mojo(name = "references", defaultPhase = LifecyclePhase.PROCESS_CLASSES,
+@Mojo(name = "references", defaultPhase = LifecyclePhase.COMPILE,
         requiresDependencyResolution = ResolutionScope.COMPILE, threadSafe = true)
 public final class ReferencesMojo extends AbstractMojo {
     @Parameter(defaultValue = "${project}", readonly = true, required = true) private MavenProject project;
