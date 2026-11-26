@@ -1,4 +1,6 @@
 id	feature-a	feature-b	case	modes	behavior
+event-ref-target	dom:event-payload	react:useRef	event-target-identity	client,hydrate,lazy	Targets retained in functional refs match subsequent click and focus relatedTarget identities across dispatches
+event-key-target	dom:event-payload	jsx:key	event-target-identity	client,hydrate,lazy	Replacing a keyed DOM node under the same HTML id produces a different event target from the prior node retained in a functional ref
 suspense-portal-hide	react-dom:createPortal	react:Suspense	combined-portal-suspense	client,hydrate,lazy	Urgent resuspension hides already committed portal DOM without detaching it and restores the same nodes after explicit resolution
 suspense-portal-layout	react:Suspense	react:useLayoutEffect	combined-portal-suspense	client,hydrate,lazy	Urgent resuspension cleans the visible portal layout effect and reestablishes it only after the new content commits
 suspense-portal-ref	dom:ref-on-element	react:Suspense	combined-portal-suspense	client,hydrate,lazy	A retained portal input ref clears while its suspended content is hidden and reattaches to the same node after resolution

@@ -5,7 +5,7 @@ react:useEffect	hook	supported	effect-cleanup,effect-dependencies,combined-keyed
 react:useLayoutEffect	hook	supported	layout-effect-order,layout-effect-dependencies,dom-ref-focus,combined-keyed-refs,combined-portal-lifecycle,combined-portal-suspense	Hooks.useLayoutEffect		Layout reads callback ref attachment in combined scenarios
 react:useInsertionEffect	hook	supported	insertion-effect	Hooks.useInsertionEffect		
 react:useEffectEvent	hook	supported	effect-event	Hooks.useEffectEvent		Typed for Runnable and Consumer callbacks
-react:useRef	hook	supported	ref-persist,dom-ref-focus,combined-transition-cancel	Hooks.useRef, Hooks.useDomRef		A ref retains the fixture-local operation owner across urgent and transition renders
+react:useRef	hook	supported	ref-persist,dom-ref-focus,combined-transition-cancel,event-target-identity	Hooks.useRef, Hooks.useDomRef		A ref retains the fixture-local operation owner across urgent and transition renders
 react:useImperativeHandle	hook	supported	imperative-handle,combined-imperative-handles	Hooks.useImperativeHandle		The handle is published through a Ref passed as a prop
 react:useContext	hook	supported	context-nested,combined-keyed-context,combined-portal-lifecycle,combined-server-stream,memoized-portal	Hooks.useContext		Memoized consumers retain local state while context changes
 react:createContext	api	supported	context-nested,class-context	Hooks.createContext, Context.provide, ClassComponentType.normalWithContext, ClassComponentType.pureWithContext	R-28	Native class contextType merged in PR53 with green local gate and both Verify checks; consumer passes eight integrated React/JX projects and captured-context mutant killed after a passing baseline
@@ -75,7 +75,7 @@ react-dom/static:prerenderToNodeStream	server	supported	static-prerender-node,se
 react-dom/static:resumeAndPrerender	server	supported	static-resume-prerender	ReactStatic.resumeAndPrerender		
 react-dom/static:resumeAndPrerenderToNodeStream	server	supported	static-resume-prerender-node	ReactStatic.resumeAndPrerenderToNodeStream		
 react-dom/static:version	constant	supported	server-runtime-versions	ReactStatic.version		Reads static-renderer export; Node check passes
-jsx:key	markup	supported	keyed-list,remount-by-key,combined-keyed-context,combined-children-map,combined-keyed-refs,combined-imperative-handles,class-keyed	key attribute, Views.component key		Combined scenarios retain state, drafts, DOM refs, handles and native PureComponent peers while reordering
+jsx:key	markup	supported	keyed-list,remount-by-key,combined-keyed-context,combined-children-map,combined-keyed-refs,combined-imperative-handles,class-keyed,event-target-identity	key attribute, Views.component key		Combined scenarios retain state, drafts, DOM refs, handles and native PureComponent peers while reordering
 jsx:children	markup	supported	children-prop,combined-children-contract,class-defaults-authoring	children property of type View		Scalar children and arrays remain distinct from explicit fragments
 jsx:conditional-rendering	markup	supported	conditional,empty-render	Java ternary and null		A functional render may return null while retaining its mounted hook/effect owner
 jsx:list-rendering	markup	supported	keyed-list,child-values,combined-children-list	Iterable and array children		Flattened nested collections retain independent key namespaces
