@@ -159,6 +159,7 @@ public final class RuntimeApplication {
     private static View elm() { return Programs.useProgram(PROGRAM); }
     public static void main(String[] args) {
         if (hotRetainedKeyedFixture()) { HotRetainedKeyedApplication.main(); return; }
+        if (hotBindingLimitsFixture()) { HotBindingLimitsApplication.main(); return; }
         if (hotRetainedLifecycleFixture()) { HotRetainedLifecycleApplication.main(); return; }
         if (hotViewFixture()) { HotViewApplication.main(); return; }
         if (classJournalFixture()) { HotClassApplication.main(); return; }
@@ -171,6 +172,8 @@ public final class RuntimeApplication {
     @JSFunctor interface Task extends JSObject { void run(); }
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'retained-keyed';")
     private static native boolean hotRetainedKeyedFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'binding-limits';")
+    private static native boolean hotBindingLimitsFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'retained-lifecycle';")
     private static native boolean hotRetainedLifecycleFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'view-binding';")
