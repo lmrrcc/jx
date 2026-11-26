@@ -13,6 +13,27 @@ final class BrowserFiles {
     private static final JSObject ENVELOPES = weakMap(), RECEIVED = weakMap();
     private BrowserFiles() {}
 
+    static FormData.File create(byte[] contents, String name, String type, long modified) {
+        Objects.requireNonNull(contents, "File contents");
+        Objects.requireNonNull(name, "File name");
+        Objects.requireNonNull(type, "File type");
+        if (contents.length > FormData.File.MAX_READ_BYTES || name.length() > 1024 || type.length() > 256)
+            throw new IllegalArgumentException("File contents or metadata exceeds its creation limit");
+        if (modified < -9_007_199_254_740_991L || modified > 9_007_199_254_740_991L)
+            throw new IllegalArgumentException("File timestamp must be an exact native safe integer");
+        JSObject bytes = nativeBytes(contents.length);
+        for (int i = 0; i < contents.length; i++) byteAt(bytes, i, Byte.toUnsignedInt(contents[i]));
+        return borrow(create(bytes, name, type, (double) modified));
+    }
+
+    @JSBody(params = "size", script = "return new Uint8Array(size);")
+    private static native JSObject nativeBytes(int size);
+    @JSBody(params = {"bytes", "index", "value"}, script = "bytes[index] = value;")
+    private static native void byteAt(JSObject bytes, int index, int value);
+    @JSBody(params = {"bytes", "name", "type", "modified"},
+            script = "return new File([bytes], name, {type:type,lastModified:modified});")
+    private static native JSObject create(JSObject bytes, String name, String type, double modified);
+
     static FormData.File borrow(JSObject value) {
         requireFile(Objects.requireNonNull(value));
         if (value(value) instanceof FormData.File file) return file;

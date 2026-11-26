@@ -113,6 +113,20 @@ public final class React {
      * retains the native immutable data. Metadata is untrusted and grants no filesystem
      * authority. Reads use the bounded {@link FormData.File} API, not eager copying. */
     public static FormData.File file(JSObject file) { return BrowserFiles.borrow(file); }
+    /** Create an immutable native File from Java bytes in a browser or a host with File support.
+     * Copies all bytes synchronously before returning; later changes to {@code contents} and
+     * arrays returned by {@link FormData.File#readBytes(int)} cannot alter the file. Contents
+     * are limited to 8 MiB, name to 1024 UTF-16 units and type to 256. Null inputs fail.
+     * Native File normalization applies: lone filename surrogates become replacement characters,
+     * MIME ASCII letters become lowercase and non-printable/non-ASCII MIME types become empty.
+     * The signed millisecond timestamp must be within ±(2^53−1), checked before conversion.
+     * This creates bytes, not filesystem access, content validation or checkpoint data.
+     * @throws IllegalArgumentException if a bound or exact timestamp requirement is violated
+     * @throws NullPointerException if contents, name or type is null
+     */
+    public static FormData.File file(byte[] contents, String name, String type, long lastModified) {
+        return BrowserFiles.create(contents, name, type, lastModified);
+    }
     /** React's {@code Activity}: while {@code visible} is false the children are hidden in the DOM
      * and their effects are cleaned up, but their state and DOM are kept; showing them again runs
      * the effects again. */

@@ -32,4 +32,8 @@ public final class ClientEntry {
     @JSExport public static JSObject filePropsElement(JSObject reference, JSObject file, boolean foreign) {
         return FilePropsProbe.element(reference, file, foreign);
     }
+    @JSExport public static JSObject createdFileElement(JSObject reference, String mode) {
+        return FilePropsProbe.createdElement(reference, mode);
+    }
+    @JSExport public static int maximumFileSize() { return FilePropsProbe.maximumFileSize(); }
 }

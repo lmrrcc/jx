@@ -43,13 +43,24 @@ async function readFileBytes(file, limit) {
 }
 
 export function FileViewer({label, attachment}) {
-  const file = useMemo(() => new File([attachment.blob], attachment.name, {
+  const original = useMemo(() => new File([attachment.blob], attachment.name, {
     type: attachment.blob.type,
     lastModified: attachment.modified,
   }), [attachment]);
+  const [created, setCreated] = useState(null);
+  const file = created === null ? original : created;
   const first = useRef(file);
   const [result, setResult] = useState('unread');
   const [pulse, setPulse] = useState(0);
+  function create(empty) {
+    const bytes = new Uint8Array(empty ? [] : [0,255,128,65]);
+    const result = new File([bytes], empty ? '' : '\ud800report.bin', {
+      type: empty ? 'text/\ninvalid' : 'TEXT/PLAIN',
+      lastModified: empty ? -9007199254740991 : -123
+    });
+    if (bytes.length > 0) bytes[0] = 99;
+    setCreated(result);
+  }
   async function read() {
     setResult('reading');
     try {
@@ -80,6 +91,8 @@ export function FileViewer({label, attachment}) {
     createElement('output', {'data-testid': 'file-identity'}, first.current === file ? 'same' : 'changed'),
     createElement('button', {onClick: read}, 'Read file bytes'),
     createElement('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender file'),
+    createElement('button', {onClick: () => create(false)}, 'Create file from bytes'),
+    createElement('button', {onClick: () => create(true)}, 'Create empty file'),
     createElement('output', {'data-testid': 'file-pulse'}, pulse),
     createElement('output', {'data-testid': 'file-result'}, result));
 }
