@@ -54,6 +54,13 @@ leaves the current DOM, handlers and state usable.
   not invoke exports/getters, and Maven/javac/TeaVM rebuild the actual runtime from
   protocol 6 to 5. Drift and a missing attestation reject before old-root teardown;
   restoring the source allows the valid generation to preserve current state.
+- An isolated mutation campaign against source `1557a30` passes the unchanged
+  five-case baseline, then kills both scoped mutants: removing exported-owner
+  registration fails three capture-denial cases; replacing its insertion effect
+  with a layout effect fails the hidden-Activity capture assertion. Both mutants
+  compile and run: **2 killed, 0 survived, 0 unusable**. Restoring the source,
+  rebuilding TeaVM and rebundling restores **5/5 passing checks**. This is scoped
+  evidence, not a whole-catalog mutation result.
 
 The first protocol update exposed a stale JVM test expecting version 5; it was
 updated to the new declared version before qualification. A browser invocation
@@ -76,3 +83,11 @@ The Maven repository is private to this qualification worktree. Runtime logs and
 browser artifacts use `/private/tmp/jx-hot-export-`; the real dev test owns its
 temporary project under `.cache/hot-reload`. Chrome is the only qualified browser
 here. There is no new React feature-pair or whole-catalog mutation credit.
+
+The mutation worktree `/private/tmp/jx-hot-export-mutants` ends source-clean at
+`1557a30` with the unmutated browser bundle rebuilt. Each candidate runs the Maven
+package and runtime bundle commands above, followed by only `hot-export.spec.js`
+on port 59191 with one worker. Logs/artifacts use the
+`/private/tmp/jx-hot-export-mutant-` prefix and `baseline`, `untracked`, `hidden`
+and `restored` suffixes. The baseline and restored five-case runs both take
+2.5 seconds; failing mutants take 3.8 and 2.8 seconds respectively.
