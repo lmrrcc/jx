@@ -20,7 +20,7 @@ const render = props => renderToStaticMarkup(createElement(Counter, props));
 test('generated normal-React bootstrap uses the real Java shared codec and stable native export', () => {
   const module = clientReferences();
   assert.equal(clientReferences(), module);
-  assert.deepEqual(Object.keys(module.byId), ['counter.client.v1', 'notes.native-client.v1', 'promise.client.v1', 'file.client.v1', 'date.client.v1', 'dates.client.v1']);
+  assert.deepEqual(Object.keys(module.byId), ['counter.client.v1', 'notes.native-client.v1', 'promise.client.v1', 'file.client.v1', 'date.client.v1', 'dates.client.v1','bigint.client.v1']);
   assert.equal(module.byId['counter.client.v1'], Counter);
   assert.equal(Object.getPrototypeOf(module.byId), null);
   assert.ok(Object.isFrozen(module) && Object.isFrozen(module.byId));
@@ -77,12 +77,13 @@ test('generated bootstrap rejects missing, extra and misattested runtime exports
   assert.ok(importLine.test(source));
   const folder = await mkdtemp(join(tmpdir(), 'jx-client-bootstrap-'));
   try {
+    const declared = '{' + Object.keys(clientReferences().byId).map(id => JSON.stringify(id) + ': () => {}').join(',') + '}';
     const variants = [
       ["({byId: {}, describe: () => null})", /differs from manifest/],
       ["({byId: {'counter.client.v1': () => {}, extra: () => {}}, describe: () => null})", /differs from manifest/],
-      ["({byId: {'counter.client.v1': () => {}, 'notes.native-client.v1': () => {}, 'promise.client.v1': () => {}, 'file.client.v1': () => {}, 'date.client.v1': () => {}, 'dates.client.v1': () => {}}, describe: () => null})", /Runtime client contract differs/],
-      ["({byId: {'counter.client.v1': () => {}, 'notes.native-client.v1': () => {}, 'promise.client.v1': () => {}, 'file.client.v1': () => {}, 'date.client.v1': () => {}, 'dates.client.v1': () => {}}, describe: () => ({id: 'wrong', schema: 'counter-props-v1'})})", /Runtime client contract differs/],
-      ["({byId: {'counter.client.v1': () => {}, 'notes.native-client.v1': () => {}, 'promise.client.v1': () => {}, 'file.client.v1': () => {}, 'date.client.v1': () => {}, 'dates.client.v1': () => {}}, describe: () => ({id: 'counter.client.v1', schema: 'wrong'})})", /Runtime client contract differs/]
+      ["({byId: " + declared + ", describe: () => null})", /Runtime client contract differs/],
+      ["({byId: " + declared + ", describe: () => ({id: 'wrong', schema: 'counter-props-v1'})})", /Runtime client contract differs/],
+      ["({byId: " + declared + ", describe: () => ({id: 'counter.client.v1', schema: 'wrong'})})", /Runtime client contract differs/]
     ];
     for (let index = 0; index < variants.length; index++) {
       const [module, expected] = variants[index];

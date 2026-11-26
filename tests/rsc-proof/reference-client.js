@@ -1,5 +1,5 @@
 'use client';
-import {Component, Suspense, createElement, use, useMemo, useRef, useState} from 'react';
+import {Component, Suspense, createElement, use, useLayoutEffect, useMemo, useRef, useState} from 'react';
 export function Counter({initial, label}) {
   const [count, setCount] = useState(initial);
   return createElement('button', {onClick: () => setCount(value => value + 1)}, label, ': ', count);
@@ -151,4 +151,38 @@ export function DateHandles({label, first, second}) {
     createElement('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender dates'),
     createElement('output', {'data-testid': 'dates-pulse'}, pulse),
     createElement('output', {'data-testid': 'dates-checked'}, checked));
+}
+
+export function BigIntegerViewer({label, value}) {
+  const [number, setNumber] = useState(value);
+  const [pulse, setPulse] = useState(0);
+  const [inspected, setInspected] = useState('uninspected');
+  const [scalar, setScalar] = useState(1n);
+  const observed = useRef({commits: 0, setups: 0, cleanups: 0});
+  const dependency = BigInt(number.toString());
+  const calculation = useMemo(() => ({next: number + 1n}), [dependency]);
+  const first = useRef(calculation);
+  useLayoutEffect(() => { observed.current.commits++; });
+  useLayoutEffect(() => {
+    observed.current.setups++;
+    return () => { observed.current.cleanups++; };
+  }, [dependency]);
+  return createElement('main', null,
+    createElement('h1', null, 'Typed Flight BigInt'),
+    createElement('p', {'data-testid': 'bigint-label'}, label),
+    createElement('output', {'data-testid': 'bigint-value'}, number.toString()),
+    createElement('output', {'data-testid': 'bigint-next'}, calculation.next.toString()),
+    createElement('output', {'data-testid': 'bigint-memo'}, first.current === calculation ? 'same' : 'changed'),
+    createElement('button', {onClick: () => setNumber(BigInt(number.toString()))}, 'Equal BigInt'),
+    createElement('button', {onClick: () => setNumber(current => current + 1n)}, 'Increment BigInt'),
+    createElement('button', {onClick: () => setPulse(current => current + 1)}, 'Rerender BigInt'),
+    createElement('output', {'data-testid': 'bigint-pulse'}, pulse),
+    createElement('button', {onClick: () => {
+      const current = observed.current;
+      setInspected(`${current.commits}:${current.setups}:${current.cleanups}`);
+    }}, 'Inspect BigInt commits'),
+    createElement('output', {'data-testid': 'bigint-inspected'}, inspected),
+    createElement('button', {onClick: () => setScalar(1)}, 'Use Number one'),
+    createElement('button', {onClick: () => setScalar(1n)}, 'Use BigInt one'),
+    createElement('output', {'data-testid': 'bigint-scalar-kind'}, typeof scalar));
 }

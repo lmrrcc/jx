@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.time.Instant;
+import java.math.BigInteger;
 
 /** Shared client props with a bounded data codec and separately declared native Flight slots.
  * The data codec serializes only D. It never serializes a View, function, form or promise handle.
@@ -15,7 +16,7 @@ import java.time.Instant;
  */
 public final class NativeClientPropsContract<P,D> {
     /** A declared native field. Slot identity belongs to its enclosing contract. */
-    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot, DateHandleSlot {
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot, DateHandleSlot, BigIntegerSlot {
         String name();
         Metadata metadata();
     }
@@ -114,7 +115,31 @@ public final class NativeClientPropsContract<P,D> {
         public DateHandleSlot { name = slotName(name); Objects.requireNonNull(value); }
         @Override public Metadata metadata() { return new Metadata(name, Kind.DATE_HANDLE, "", "", "native-date.v1"); }
     }
-    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE, DATE_HANDLE }
+    /** Exact non-null integer carried by native Flight BigInt, never JavaScript Number.
+     * maxBits is the magnitude bit length (1..4096), so both signs admit values up to
+     * 2^maxBits-1 and zero is valid. The receiving limit follows native Flight parsing;
+     * it does not replace the host's transport/allocation budget. BigInteger is an
+     * immutable value; no object identity or cross-request alias is promised. */
+    public record BigIntegerSlot<P>(String name, int maxBits, Function<P,BigInteger> value) implements Slot<P> {
+        public BigIntegerSlot { name = slotName(name); integerLimit(maxBits); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() { return new Metadata(name, Kind.BIG_INTEGER, "", Integer.toString(maxBits), "bigint.v1"); }
+        public String encodeValue(BigInteger integer) {
+            integer = Objects.requireNonNull(integer, "Native BigInt integer");
+            if (integer.abs().bitLength() > maxBits) throw new IllegalArgumentException("Native BigInt exceeds magnitude bit limit");
+            return integer.toString();
+        }
+        public BigInteger decodeValue(String decimal) {
+            decimal = Objects.requireNonNull(decimal, "Native BigInt decimal");
+            // ceil(maxBits*log10(2)), conservatively rounded up, plus a possible sign.
+            int maximumCharacters = (maxBits * 30103 + 99999) / 100000 + 1;
+            if (decimal.length() > maximumCharacters || !decimal.matches("0|-?[1-9][0-9]*"))
+                throw new IllegalArgumentException("Invalid native BigInt decimal");
+            BigInteger result = new BigInteger(decimal);
+            encodeValue(result);
+            return result;
+        }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE, DATE_HANDLE, BIG_INTEGER }
     /** Public transport shape; IDs/schema metadata grant no server authority. */
     public record Metadata(String name, Kind kind, String id, String input, String output) {
         public Metadata {
@@ -135,6 +160,10 @@ public final class NativeClientPropsContract<P,D> {
             } else if (kind == Kind.DATE_HANDLE) {
                 if (!id.isEmpty() || !input.isEmpty() || !output.equals("native-date.v1"))
                     throw new IllegalArgumentException("Invalid native Date handle metadata");
+            } else if (kind == Kind.BIG_INTEGER) {
+                if (!id.isEmpty() || !output.equals("bigint.v1") || !input.matches("[1-9][0-9]{0,3}"))
+                    throw new IllegalArgumentException("Invalid native BigInt metadata");
+                integerLimit(Integer.parseInt(input));
             } else {
                 ServerContracts.id(id); schema(input); schema(output);
                 if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
@@ -158,6 +187,8 @@ public final class NativeClientPropsContract<P,D> {
         default Instant get(DateSlot<P> field) { throw new UnsupportedOperationException("Reader does not support Date slots"); }
         /** Custom transport readers fail explicitly until they implement Date handles. */
         default DateValue get(DateHandleSlot<P> field) { throw new UnsupportedOperationException("Reader does not support Date handles"); }
+        /** Custom readers fail explicitly until they implement exact native BigInt values. */
+        default BigInteger get(BigIntegerSlot<P> field) { throw new UnsupportedOperationException("Reader does not support BigInt slots"); }
     }
     private final String id, schema, dataSchema;
     private final WireCodec<D> data;
@@ -214,6 +245,7 @@ public final class NativeClientPropsContract<P,D> {
             @Override public FormData.File get(FileSlot<P> field) { index(field); return source.get(field); }
             @Override public Instant get(DateSlot<P> field) { index(field); return source.get(field); }
             @Override public DateValue get(DateHandleSlot<P> field) { index(field); return source.get(field); }
+            @Override public BigInteger get(BigIntegerSlot<P> field) { index(field); return source.get(field); }
         });
     }
     private static String bounded(String value) {
@@ -224,6 +256,9 @@ public final class NativeClientPropsContract<P,D> {
     private static void fileLimit(int limit) {
         if (limit < 0 || limit > FormData.File.MAX_READ_BYTES)
             throw new IllegalArgumentException("Native file limit must be in 0.." + FormData.File.MAX_READ_BYTES);
+    }
+    private static void integerLimit(int bits) {
+        if (bits < 1 || bits > 4096) throw new IllegalArgumentException("Native BigInt limit must be in 1..4096 bits");
     }
     private static String schema(String value) {
         if (Objects.requireNonNull(value).isBlank() || value.length() > 128) throw new IllegalArgumentException("Invalid native props schema");

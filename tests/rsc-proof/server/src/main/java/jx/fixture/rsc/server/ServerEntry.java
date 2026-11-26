@@ -14,6 +14,9 @@ import jx.fixture.rsc.DateProps;
 import jx.fixture.rsc.DatePropsReferences;
 import jx.fixture.rsc.DateHandleProps;
 import jx.fixture.rsc.DateHandlePropsReferences;
+import jx.fixture.rsc.BigIntegerProps;
+import jx.fixture.rsc.BigIntegerPropsReferences;
+import jx.fixture.rsc.BigIntegerValues;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -77,6 +80,8 @@ public final class ServerEntry {
                 DateHandlePropsReferences.bindCONTRACT(client), new DateHandleProps(label,
                     mode.equals("invalid") ? React.invalidDate() : React.date(Instant.EPOCH),
                     React.date(Instant.EPOCH)))));
+        registerInteger((label, client, mode) -> ReactServerComponents.element(Views.component(
+                BigIntegerPropsReferences.bindCONTRACT(client),new BigIntegerProps(label,BigIntegerValues.value(mode)))));
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -99,4 +104,6 @@ public final class ServerEntry {
     private static native void registerDate(DateRender render);
     @JSBody(params = "render", script = "globalThis.__jxRscProof.dates = render;")
     private static native void registerDates(DateRender render);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.integer = render;")
+    private static native void registerInteger(DateRender render);
 }

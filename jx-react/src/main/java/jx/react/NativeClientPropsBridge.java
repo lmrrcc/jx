@@ -10,8 +10,10 @@ import jx.NativeClientPropsContract.PromiseSlot;
 import jx.NativeClientPropsContract.FileSlot;
 import jx.NativeClientPropsContract.DateSlot;
 import jx.NativeClientPropsContract.DateHandleSlot;
+import jx.NativeClientPropsContract.BigIntegerSlot;
 import jx.DateValue;
 import java.time.Instant;
+import java.math.BigInteger;
 import jx.FormData;
 import jx.Promise;
 import jx.ServerFunction;
@@ -40,6 +42,7 @@ final class NativeClientPropsBridge {
                 case FileSlot<P> file -> BrowserFiles.encode(file.value().apply(props), file.maxBytes());
                 case DateSlot<P> date -> BrowserDates.encode(date, date.value().apply(props));
                 case DateHandleSlot<P> date -> BrowserDates.encode(date.value().apply(props));
+                case BigIntegerSlot<P> integer -> BrowserBigIntegers.encode(integer, integer.value().apply(props));
             };
             var metadata = contract.layout().get(i);
             append(slots, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), value);
@@ -95,6 +98,9 @@ final class NativeClientPropsBridge {
             }
             @Override public DateValue get(DateHandleSlot<P> field) {
                 return BrowserDates.decodeHandle(value(checked, contract.index(field)));
+            }
+            @Override public BigInteger get(BigIntegerSlot<P> field) {
+                return BrowserBigIntegers.decode(field, value(checked, contract.index(field)));
             }
         });
     }
@@ -217,6 +223,12 @@ final class NativeClientPropsBridge {
             catch (_) { throw new TypeError('Native Date slot requires a Date'); }
             if (!Number.isSafeInteger(millis) || Math.abs(millis) > 8640000000000000)
               throw new TypeError('Invalid native Date instant');
+          }
+          else if (slot.kind === 'BIG_INTEGER') {
+            if (typeof slot.value !== 'bigint') throw new TypeError('Invalid native BigInt');
+            var bound = BigInt(1) << BigInt(slot.input);
+            if (slot.value <= -bound || slot.value >= bound)
+              throw new RangeError('Native BigInt exceeds magnitude bit limit');
           }
           else if (typeof slot.value !== 'function') throw new TypeError('Invalid native server reference');
           values.push(slot.value);

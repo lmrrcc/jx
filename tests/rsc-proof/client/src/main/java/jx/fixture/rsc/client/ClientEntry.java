@@ -7,6 +7,7 @@ import jx.fixture.rsc.DeferredPropsReferences;
 import jx.fixture.rsc.FilePropsReferences;
 import jx.fixture.rsc.DatePropsReferences;
 import jx.fixture.rsc.DateHandlePropsReferences;
+import jx.fixture.rsc.BigIntegerPropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -21,7 +22,8 @@ public final class ClientEntry {
             DeferredPropsReferences.exportCONTRACT(DeferredMessage.JX, DeferredMessage.Props::new),
             FilePropsReferences.exportCONTRACT(FileViewer.JX, FileViewer.Props::new),
             DatePropsReferences.exportCONTRACT(DateViewer.JX, DateViewer.Props::new),
-            DateHandlePropsReferences.exportCONTRACT(DateHandles.JX, DateHandles.Props::new)));
+            DateHandlePropsReferences.exportCONTRACT(DateHandles.JX, DateHandles.Props::new),
+            BigIntegerPropsReferences.exportCONTRACT(BigIntegerViewer.JX, BigIntegerViewer.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
@@ -50,5 +52,8 @@ public final class ClientEntry {
     @JSExport public static void mutateNativeDate(JSObject source, String mode) { DateHandlesProbe.mutateNative(source, mode); }
     @JSExport public static JSObject temporaryApplication() {
         return jx.react.React.element(jx.Views.component(TemporaryApp.JX,null));
+    }
+    @JSExport public static JSObject bigIntegerPropsElement(JSObject reference, String mode) {
+        return BigIntegerPropsProbe.element(reference,mode);
     }
 }

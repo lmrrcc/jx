@@ -35,6 +35,10 @@ const dates = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
 const dateMillis = Object.freeze({epoch: 0, before: -1, max: 8640000000000000, min: -8640000000000000});
 const dateHandles = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
   registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'DateHandles')]));
+const integers = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
+  registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'BigIntegerViewer')]));
+const integerValues=Object.freeze({zero:0n,above53:9007199254740993n,longmin:-9223372036854775808n,
+  longmax:9223372036854775807n,max:(1n<<4096n)-1n,min:-(1n<<4096n)+1n});
 // Test-owned gates are request-local and expire with the bounded Flight stream.
 // They exercise real native Promise transport; they are not an application API.
 const controls = new Map();
@@ -104,9 +108,10 @@ const http = createServer(async (request, response) => {
     const fileKind = url.searchParams.get('file') || 'binary';
     const dateKind = url.searchParams.get('date') || 'epoch';
     const datesKind = url.searchParams.get('dates') || 'epoch';
+    const integerKind = url.searchParams.get('integer') || 'above53';
     if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
-        !['counter', 'promise', 'stream', 'file', 'date', 'dates'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
-        !Object.hasOwn(dateMillis, dateKind) || !['epoch', 'invalid'].includes(datesKind)) {
+        !['counter', 'promise', 'stream', 'file', 'date', 'dates','integer'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
+        !Object.hasOwn(dateMillis, dateKind) || !['epoch', 'invalid'].includes(datesKind) || !Object.hasOwn(integerValues,integerKind)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
     if (active >= 8 || mode === 'stream' && audits.size >= 32) { response.writeHead(503).end('Proof is busy'); return; }
@@ -151,7 +156,10 @@ const http = createServer(async (request, response) => {
       }
       const file = mode === 'file' ? new File([new Uint8Array(fileKind === 'empty' ? [] : [0, 255, 128, 65])],
         fileKind === 'empty' ? '' : 'report<&>.bin', {type: 'application/octet-stream', lastModified: 123}) : null;
-      const tree = mode === 'dates'
+      const tree = mode === 'integer'
+        ? side === 'jx' ? java.integer(label, integers.jx, integerKind)
+          : createElement(integers.reference,{label,value:integerValues[integerKind]})
+        : mode === 'dates'
         ? side === 'jx' ? java.dates(label, dateHandles.jx, datesKind)
           : createElement(dateHandles.reference, {label, first:{date:new Date(datesKind === 'invalid' ? NaN : 0)}, second:{date:new Date(0)}})
         : mode === 'date'
