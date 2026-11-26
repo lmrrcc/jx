@@ -500,6 +500,14 @@ The [functional Java consumer](../tests/conformance/src/main/jx/jx/conformance/c
 and [differential evidence](evidence/event-dispatch.md) cover native capture/bubble
 ordering, synthetic versus trusted dispatch, and independent subsequent events.
 
+The built-in adapter returns the same Java `EventTarget` for the same native DOM
+node within one TeaVM generation. For example, `event.target() == event.currentTarget()`
+can distinguish a direct event from one received by its ancestor. An element
+replaced under the same HTML id has a different identity. Retaining a target
+reference also retains that node; release it with its owner and do not transfer it
+through hot checkpoints. [The target identity regression](evidence/event-target-identity.md)
+also covers capture/bubble and related focus targets.
+
 ### Files selected, dropped or pasted
 
 Capture file membership while the handler is running:

@@ -1,0 +1,53 @@
+# Native DOM identity in Java event targets
+
+R-31-EVENT-TARGET repairs reference identity in the built-in React adapter.
+Previously every `target()`, `currentTarget()` or `relatedTarget()` access created
+another Java wrapper, so even `event.target() == event.target()` was false.
+That prevents ordinary Java handlers from distinguishing a direct event from one
+received through delegation by comparing its target and current target.
+
+Source `8fcea27` stores one typed `BrowserTarget` per native DOM object in a private
+WeakMap. The native node is the key; no HTML id, path or application lookup key is
+used. Capture and bubble wrappers, subsequent events and related focus targets
+therefore share the same Java identity within one TeaVM generation. A replaced
+node gets another identity even when its HTML id is unchanged. This does not
+preserve handles across separately compiled or hot-reloaded generations.
+
+The cache has weak native keys. A Java reference retained by application code
+still retains the native node, so its owner must release that reference when no
+longer needed. The API remains a borrowed read-only event view; attributes are
+read inside handlers, and it is not a general DOM API or portable checkpoint.
+This repair adds no public method and changes no custom EventTarget adapter.
+
+## Observable regression
+
+The ordinary functional `EventTargetIdentity.jx` consumer and independent React
+reference compare repeated getters, target/currentTarget, capture-to-bubble
+identity and a later click on the same node. The test then replaces the button
+through a React key, proves actual DOM replacement while retaining the same HTML
+id, and requires a distinct identity. Alternating focus between two inputs proves
+relatedTarget identity against the previous focus target.
+
+The regression source `1897f4c` builds with **213 JVM tests and TeaVM in 34.228 s**.
+Its browser comparison then fails in all three interactive JX modes, while all
+five reference/static projects pass, in **13.4 s**. The visible Java trace reports
+false for repeated target/currentTarget queries and capture ownership; the native
+reference reports true. This is a runtime regression, not a missing-symbol error.
+
+After the fix, **213 JVM checks** (104 core, 17 React, 73 compiler and 19 plugin)
+and browser/lazy TeaVM compilation pass in **38.200 s**. All **24 focused projects
+pass in 24.3 s**: target identity, dispatch metadata and file snapshots on both
+sides in all four modes. Static mode compares initial HTML rather than event
+behavior. Independent source review finds no remaining concrete contract or
+ownership defect. No GC measurement, cross-browser or feature-pair result follows
+from these checks.
+
+The recreated-target mutant is registered but unrun. Complete conformance,
+mutation qualification, selected integration, the push gate and Verify remain
+pending. The parent event-dispatch evidence records its own earlier complete run;
+that result is not a full run of this target-cache change.
+
+Logs: `/private/tmp/jx-event-target-identity-red-build.log`,
+`/private/tmp/jx-event-target-identity-red.log`,
+`/private/tmp/jx-event-target-identity-green-build.log`, and
+`/private/tmp/jx-event-target-identity-green.log`.

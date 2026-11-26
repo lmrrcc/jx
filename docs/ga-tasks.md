@@ -198,6 +198,16 @@ existing interaction witnesses remain unchanged. Two scoped predicate mutations
 are registered but unrun; selected integration, gate and Verify remain pending.
 See [the bounded event contract and evidence](evidence/event-dispatch.md).
 
+R-31-EVENT-TARGET, 26 November 2026: 🟡 locally qualified on `8fcea27`.
+The built-in adapter preserves Java target identity by native DOM node, across
+getters and delegated handlers in one TeaVM generation. The actual runtime
+regression fails in all three interactive JX modes before the fix; native and
+static controls pass. Afterward 213 JVM tests, TeaVM and 24 focused browser/mode
+projects pass. Replacing a node under the same id retains distinct identity, and
+related focus targets match the prior target. Full conformance, the registered
+identity mutant, selected integration, gate and Verify remain pending.
+See [the ownership contract and evidence](evidence/event-target-identity.md).
+
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented
 locally, integration pending. `ComponentType.render` now permits intentional null
 output while React retains the mounted hook/effect owner; thrown errors still
