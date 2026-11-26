@@ -39,8 +39,8 @@ npm run test:rsc
 ```
 
 `test:rsc` builds the framework host and the official webpack client manifest,
-runs 44 Node checks and ten Chrome checks (five against ordinary React and five
-against JX). The loopback browser host defaults to port **59182**; `RSC_PORT` can
+runs 48 Node checks and fourteen Chrome checks (seven against ordinary React and
+seven against JX). The loopback browser host defaults to port **59182**; `RSC_PORT` can
 override it. It does not accept remote function calls. A test-only POST gate
 settles request-scoped promises using random control tokens, bounded inputs and
 an exact same-origin check; it expires with the existing bounded Flight stream.
@@ -52,6 +52,13 @@ the same native promise, retained DOM and two concurrent requests. The generated
 Java export also passes real normal-React SSR checks; two production Flight tests
 verify native strings and server-only error diagnostics. It does not establish
 arbitrary Promise/File/temporary-reference codecs or producer cancellation.
+
+The [request-owned cancellation example](../../docs/evidence/flight-request-cancellation.md)
+uses the existing public `cacheSignal` bridge. The host starts the controlled
+read before rendering; its owner connects cleanup to React's lifetime and excludes
+late results. Actual stream abort, browser abort, navigation-away, independent
+requests and pre-render cleanup are exercised. This is an explicit composition,
+not automatic cancellation of arbitrary producers or a production streaming host.
 
 The tests establish:
 

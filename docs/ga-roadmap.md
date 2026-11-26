@@ -342,6 +342,14 @@ pending; File/temporary references, producer cancellation, rolling protocol
 compatibility and server-cache/router invalidation are still open. The feature
 pair ledger receives no new credit from this standalone protocol proof.
 
+The subsequent [R-30-04c3 request-ownership example](evidence/flight-request-cancellation.md)
+locally passes 48 Node and fourteen Chrome checks. It composes existing public
+React cache lifetime with an explicitly owned Java read: actual stream/browser
+abort and navigation away release that owner, while another request remains live
+and late completion is excluded. This does not claim automatic producer or
+database cancellation, production backpressure or a complete streaming host.
+Integration and release gates remain pending; R-30 stays partial.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real
