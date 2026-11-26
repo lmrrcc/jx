@@ -158,6 +158,7 @@ public final class RuntimeApplication {
     private static View button(String id, String label, EventHandler handler) { return Views.element("button", Attributes.create().attr("id", id).on("onClick", handler), label); }
     private static View elm() { return Programs.useProgram(PROGRAM); }
     public static void main(String[] args) {
+        if (exportOwnerFixture()) { HotExportApplication.main(); return; }
         if (classPresenceFixture()) { HotClassPresenceApplication.main(); return; }
         if (classJournalFixture()) { HotClassApplication.main(); return; }
         if (hotFixture()) { HotApplication.main(); return; }
@@ -170,6 +171,8 @@ public final class RuntimeApplication {
     }
     @JSFunctor interface Task extends JSObject { void run(); }
     @JSBody(script = "return !!globalThis.hotFixture;") private static native boolean hotFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'export-owner';")
+    private static native boolean exportOwnerFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'class-journal';")
     private static native boolean classJournalFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'class-presence';")
