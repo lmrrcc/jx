@@ -65,6 +65,15 @@ Local qualification on 26 November 2026:
 R-30 remains partial. Integration, targeted mutation, push gate and Verify are
 pending; no existing parity, interaction credit or exclusion decision changes.
 
+Follow-up correction `41c693c` (equivalent to isolated `1e4864b`) is required
+before publication. The Java-only factory probe found that TeaVM's implementation
+of `Math.rint` rounds the exact values ±(2^53−1) outside their original integers.
+`BrowserFiles` now validates with native `Number.isSafeInteger` before converting
+to Java long. The original timestamp-123 proof did not establish the extremes.
+The correction passed the factory integration's 176 JVM, 54 Node and 22 Chrome
+checks; a focused File props rerun passed all three Node checks after adding
+native/JX SSR comparisons at both extremes. No general TeaVM math repair is claimed.
+
 `React.file(JSObject)` is explicit host interop, not a Java-only constructor from
 bytes. User-selected files already have the `Forms` path. A typed Java factory
 for programmatically creating files from owned bytes and metadata remains a
