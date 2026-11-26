@@ -3,6 +3,7 @@ package jx.fixture.rsc.client;
 import java.util.List;
 import jx.fixture.rsc.CounterPropsReferences;
 import jx.fixture.rsc.NativeNotesPropsReferences;
+import jx.fixture.rsc.DeferredPropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -13,7 +14,8 @@ public final class ClientEntry {
     private ClientEntry() {}
     private static final JSObject MODULE = ReactClientReferences.module(List.of(
             CounterPropsReferences.exportCONTRACT(Counter.JX, Counter.Props::new),
-            NativeNotesPropsReferences.exportCONTRACT(NativeNotes.JX, NativeNotes.Props::new)));
+            NativeNotesPropsReferences.exportCONTRACT(NativeNotes.JX, NativeNotes.Props::new),
+            DeferredPropsReferences.exportCONTRACT(DeferredMessage.JX, DeferredMessage.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }

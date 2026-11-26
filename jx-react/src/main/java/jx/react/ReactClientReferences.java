@@ -58,7 +58,7 @@ public final class ReactClientReferences {
         return new Export(contract.id(), schema, function);
     }
     /** Bind a shared native-slot contract. Only its data projection is encoded as a string;
-     * React's actual Flight protocol carries declared children and server references.
+     * React's actual Flight protocol carries declared children, server references and promises.
      * Native values are generation-owned and must never enter a checkpoint codec. */
     public static <P,D> ComponentType<P> bind(NativeClientPropsContract<P,D> contract, JSObject reference) {
         Objects.requireNonNull(contract); Objects.requireNonNull(reference); requireFunction(reference);
@@ -70,7 +70,9 @@ public final class ReactClientReferences {
      * objects are borrowed opaque nodes: React resolves deferred values or rejects invalid
      * objects at their actual rendered position. Their internals/resolved contents are not
      * eagerly traversed, so these collection bounds are not total React-tree limits. Server handles
-     * wrap the original native references without invoking them or copying their metadata. */
+     * wrap the original native references without invoking them or copying their metadata.
+     * Promise slots preserve the exact native-promise/slot identity and decode bounded
+     * codec values only after settlement. They do not cancel their producers. */
     public static <P,D,Q> Export export(NativeClientPropsContract<P,D> contract, ComponentType<Q> component,
             Function<P,Q> adapt) {
         Objects.requireNonNull(contract); Objects.requireNonNull(component); Objects.requireNonNull(adapt);

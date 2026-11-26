@@ -1,0 +1,12 @@
+package jx.fixture.rsc.client;
+
+import jx.*;
+
+@Component
+public final class DeferredResult {
+    public record Props(Promise<String> value) {}
+    public static View render(Props props) {
+        String value = Hooks.use(props.value());
+        return <output data-testid="promise-result">{value == null ? "<null>" : value}</output>;
+    }
+}

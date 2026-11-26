@@ -5,6 +5,7 @@ import {readFile, stat} from 'node:fs/promises';
 import {resolve, dirname} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {Transform} from 'node:stream';
+import {randomUUID} from 'node:crypto';
 import {createElement} from 'react';
 import {renderToPipeableStream, registerClientReference} from 'react-server-dom-webpack/server.node';
 import {server as java} from './target/server.cjs';
@@ -23,6 +24,11 @@ const references = Object.fromEntries(['jx', 'reference'].map((side, index) => {
   const module = modules[index];
   return [side, registerClientReference(() => { throw new Error('Client reference invoked on server'); }, module, 'Counter')];
 }));
+const deferred = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
+  registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'DeferredMessage')]));
+// Test-owned gates are request-local and expire with the bounded Flight stream.
+// They exercise real native Promise transport; they are not an application API.
+const controls = new Map();
 function ReferencePage({request}) {
   return createElement('main', null, createElement('h1', null, 'Java Server Component'),
     createElement('p', {role: 'status'}, request), createElement(references.reference, {initial: 5, label: request}));
@@ -30,11 +36,35 @@ function ReferencePage({request}) {
 let active = 0;
 const http = createServer(async (request, response) => {
   try {
-    if (request.method !== 'GET' || request.headers.host !== '127.0.0.1:' + port ||
+    if (request.headers.host !== '127.0.0.1:' + port ||
         !request.url.startsWith('/') || request.url.length > 2048) {
       response.writeHead(400).end('Invalid request'); return;
     }
     const url = new URL(request.url, origin);
+    if (request.method === 'POST' && url.pathname === '/control') {
+      if (request.headers.origin !== origin || request.headers['content-type'] !== 'application/json') {
+        response.writeHead(403).end(); return;
+      }
+      let body = '';
+      for await (const chunk of request) {
+        body += chunk.toString('utf8');
+        if (body.length > 1024) { response.writeHead(413).end(); return; }
+      }
+      let input;
+      try { input = JSON.parse(body); } catch { response.writeHead(400).end(); return; }
+      if (!input || typeof input !== 'object' || Array.isArray(input) ||
+          Object.keys(input).sort().join(',') !== 'token,value' || typeof input.token !== 'string' ||
+          !(input.value === null || typeof input.value === 'string' && input.value.length <= 128)) {
+        response.writeHead(400).end(); return;
+      }
+      const control = controls.get(input.token);
+      if (!control) { response.writeHead(404).end(); return; }
+      controls.delete(input.token);
+      if (input.value === '!reject') control.reject(new Error('Private deferred producer failure'));
+      else control.resolve(input.value);
+      response.writeHead(204).end(); return;
+    }
+    if (request.method !== 'GET') { response.writeHead(400).end('Invalid request'); return; }
     if (url.pathname === '/') {
       response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
       response.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>JX Flight proof</title></head><body><div id="app"></div><script src="/assets/application.js"></script></body></html>');
@@ -51,7 +81,9 @@ const http = createServer(async (request, response) => {
     if (url.pathname !== '/flight') { response.writeHead(404).end(); return; }
     const side = url.searchParams.get('side');
     const label = url.searchParams.get('request');
-    if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '')) {
+    const mode = url.searchParams.get('mode') || 'counter';
+    if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
+        !['counter', 'promise'].includes(mode)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
     if (active >= 8) { response.writeHead(503).end('Proof is busy'); return; }
@@ -59,6 +91,11 @@ const http = createServer(async (request, response) => {
     let bytes = 0;
     let closed = false;
     let stream;
+    let token;
+    let settle;
+    const pending = mode === 'promise' ? new Promise((resolve, reject) => {
+      token = randomUUID(); settle = resolve; controls.set(token, {resolve, reject});
+    }) : null;
     const output = new Transform({transform(chunk, encoding, complete) {
       bytes += chunk.length;
       complete(bytes > 1024 * 1024 ? new Error('Flight output limit exceeded') : null, chunk);
@@ -70,15 +107,21 @@ const http = createServer(async (request, response) => {
       active--;
       stream?.abort();
       output.destroy();
+      if (token) controls.delete(token);
+      settle?.(null);
     };
     const deadline = setTimeout(() => { response.destroy(); cleanup(); }, 10000);
     response.once('close', cleanup);
     response.once('error', cleanup);
     output.once('error', error => response.destroy(error));
     try {
-      const tree = side === 'jx' ? java.render(label, references.jx, null) : createElement(ReferencePage, {request: label});
+      const tree = mode === 'promise'
+        ? side === 'jx' ? java.promise(label, deferred.jx, pending)
+          : createElement(deferred.reference, {request: label, message: pending})
+        : side === 'jx' ? java.render(label, references.jx, null) : createElement(ReferencePage, {request: label});
       stream = renderToPipeableStream(tree, manifest, {onError() { return 'RSC_PROOF_FAILED'; }});
-      response.writeHead(200, {'Content-Type': 'text/x-component', 'Cache-Control': 'no-store'});
+      response.writeHead(200, {'Content-Type': 'text/x-component', 'Cache-Control': 'no-store',
+        ...(token ? {'X-Proof-Control': token} : {})});
       output.pipe(response);
       stream.pipe(output);
     } catch (error) {

@@ -7,14 +7,14 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /** Shared client props with a bounded data codec and separately declared native Flight slots.
- * The data codec serializes only D. It never serializes a View, function or form handle.
+ * The data codec serializes only D. It never serializes a View, function, form or promise handle.
  * The schema version covers both data and the ordered slot layout. Declare this immutable
  * contract once in the shared JAR; callbacks must be pure and must not capture request state.
  * Native values are borrowed from the current React/TeaVM generation, never checkpoints.
  */
 public final class NativeClientPropsContract<P,D> {
     /** A declared native field. Slot identity belongs to its enclosing contract. */
-    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot {
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot {
         String name();
         Metadata metadata();
     }
@@ -43,7 +43,34 @@ public final class NativeClientPropsContract<P,D> {
             return new Metadata(name, Kind.FORM, contract.id(), contract.state().schema(), contract.state().schema());
         }
     }
-    public enum Kind { CHILD, FUNCTION, FORM }
+    /** A stable Java promise whose result crosses Flight through an explicit pure codec.
+     * The promise itself is non-null; a resolved null requires codec-defined representation.
+     * Encoding never waits for settlement. The receiving promise is stable for the exact
+     * slot/native-promise identity pair within its TeaVM generation, as Hooks.use requires.
+     * Results use a non-null string of at most 65,536 UTF-16 code units. The React adapter
+     * accepts native Flight promises with a data-method then property, not arbitrary
+     * accessor-based thenables. Rejection and codec failures reach React's normal boundary.
+     * This does not cancel the producing operation or make the handle a checkpoint value. */
+    public static final class PromiseSlot<P,T> implements Slot<P> {
+        private final String name, resultSchema;
+        private final WireCodec<T> codec;
+        private final Function<P,Promise<T>> value;
+        public PromiseSlot(String name, WireCodec<T> codec, Function<P,Promise<T>> value) {
+            this.name = slotName(name); this.codec = ServerContracts.codec(codec);
+            this.resultSchema = codec.schema(); this.value = Objects.requireNonNull(value);
+        }
+        @Override public String name() { return name; }
+        public Function<P,Promise<T>> value() { return value; }
+        @Override public Metadata metadata() {
+            if (!resultSchema.equals(codec.schema())) throw new IllegalStateException("Native promise result schema changed");
+            return new Metadata(name, Kind.PROMISE, "", "", resultSchema);
+        }
+        /** Called at settlement; the encoded string is non-null and bounded before transport. */
+        public String encodeValue(T value) { metadata(); return bounded(codec.encode(value)); }
+        /** Bounds and immutable schema are checked before the result decoder executes. */
+        public T decodeValue(String payload) { metadata(); return codec.decode(bounded(payload)); }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM, PROMISE }
     /** Public transport shape; IDs/schema metadata grant no server authority. */
     public record Metadata(String name, Kind kind, String id, String input, String output) {
         public Metadata {
@@ -51,6 +78,9 @@ public final class NativeClientPropsContract<P,D> {
             Objects.requireNonNull(id); Objects.requireNonNull(input); Objects.requireNonNull(output);
             if (kind == Kind.CHILD) {
                 if (!id.isEmpty() || !input.isEmpty() || !output.isEmpty()) throw new IllegalArgumentException("Child slot has function metadata");
+            } else if (kind == Kind.PROMISE) {
+                if (!id.isEmpty() || !input.isEmpty()) throw new IllegalArgumentException("Promise slot has function metadata");
+                schema(output);
             } else {
                 ServerContracts.id(id); schema(input); schema(output);
                 if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
@@ -59,12 +89,15 @@ public final class NativeClientPropsContract<P,D> {
     }
     /** Reconstruction boundary. Only fields belonging to the contract may be read.
      * Handles belong to this generation and their native references remain unchanged.
-     * Java wrapper identity between repeated reads or decodes is not promised; read each
-     * field once into the immutable props record. No call invokes a server handler. */
+     * Function/form wrapper identity between repeated reads or decodes is not promised;
+     * read each field once into the immutable props record. The React promise adapter
+     * preserves exact slot/native-promise identity. No call invokes a server handler. */
     public interface Reader<P> {
         View get(Child<P> field);
         <I,O> ServerFunction<I,O> get(FunctionSlot<P,I,O> field);
         <S> ServerFormAction<S> get(FormSlot<P,S> field);
+        /** Custom transport readers written before promise slots fail explicitly. */
+        default <T> Promise<T> get(PromiseSlot<P,T> field) { throw new UnsupportedOperationException("Reader does not support promise slots"); }
     }
     private final String id, schema, dataSchema;
     private final WireCodec<D> data;
@@ -117,6 +150,7 @@ public final class NativeClientPropsContract<P,D> {
             @Override public View get(Child<P> field) { index(field); return source.get(field); }
             @Override public <I,O> ServerFunction<I,O> get(FunctionSlot<P,I,O> field) { index(field); return source.get(field); }
             @Override public <S> ServerFormAction<S> get(FormSlot<P,S> field) { index(field); return source.get(field); }
+            @Override public <T> Promise<T> get(PromiseSlot<P,T> field) { index(field); return source.get(field); }
         });
     }
     private static String bounded(String value) {

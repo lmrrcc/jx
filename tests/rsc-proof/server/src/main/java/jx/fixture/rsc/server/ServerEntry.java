@@ -5,6 +5,8 @@ import jx.ComponentType;
 import jx.Promise;
 import jx.fixture.rsc.CounterProps;
 import jx.fixture.rsc.CounterPropsReferences;
+import jx.fixture.rsc.DeferredProps;
+import jx.fixture.rsc.DeferredPropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -38,6 +40,9 @@ public final class ServerEntry {
                     React.promise(data).map(ServerEntry::text), ready::run);
             return ReactServerComponents.element(Views.component(AsyncContextProbe.JX, new AsyncContextProbe.Props(request)));
         }, AsyncContextProbe::shared, note -> ObserverErrorProbe.create(note::accept));
+        registerPromise((request, component, data) -> ReactServerComponents.element(Views.component(
+                DeferredPropsReferences.bindCONTRACT(component), new DeferredProps(request,
+                        React.promise(data).map(ServerEntry::message)))));
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -46,4 +51,8 @@ public final class ServerEntry {
     private static native JSObject cacheHandle(JSObject element, Snapshot snapshot, Action late, Action close);
     @JSBody(params = "value", script = "if (typeof value !== 'string' || !/^[a-z]{1,32}$/.test(value)) throw new Error('Invalid proof data'); return value;")
     private static native String text(JSObject value);
+    @JSBody(params = "value", script = "if (value === null) return null; if (typeof value !== 'string' || value.length > 65535) throw new Error('Invalid proof message'); return value;")
+    private static native String message(JSObject value);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.promise = render;")
+    private static native void registerPromise(Render render);
 }

@@ -6,16 +6,20 @@ import jx.NativeClientPropsContract;
 import jx.NativeClientPropsContract.Child;
 import jx.NativeClientPropsContract.FunctionSlot;
 import jx.NativeClientPropsContract.FormSlot;
+import jx.NativeClientPropsContract.PromiseSlot;
+import jx.Promise;
 import jx.ServerFunction;
 import jx.ServerFormAction;
 import jx.View;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSBodyImport;
 import org.teavm.jso.JSObject;
+import org.teavm.jso.JSFunctor;
 
 /** Explicit native-slot envelope; no raw Java maps, reflection or native React internals. */
 final class NativeClientPropsBridge {
     private NativeClientPropsBridge() {}
+    private static final JSObject ENCODED_PROMISES = weakMap(), DECODED_PROMISES = weakMap();
 
     static <P,D> JSObject encode(NativeClientPropsContract<P,D> contract, P props) {
         String payload = contract.encodeData(props);
@@ -26,6 +30,7 @@ final class NativeClientPropsBridge {
                 case Child<P> child -> React.element(child.value().apply(props));
                 case FunctionSlot<P,?,?> function -> function(function, props);
                 case FormSlot<P,?> form -> form(form, props);
+                case PromiseSlot<P,?> promise -> promise(promise, props);
             };
             var metadata = contract.layout().get(i);
             append(slots, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), value);
@@ -42,6 +47,17 @@ final class NativeClientPropsBridge {
         if (handle.contract() != slot.contract()) throw new IllegalArgumentException("Server form slot belongs to another contract");
         return ServerFunctionBridge.reference(handle);
     }
+    private static <P,T> JSObject promise(PromiseSlot<P,T> slot, P props) {
+        Promise<T> source = Objects.requireNonNull(slot.value().apply(props), "Native promise slot");
+        return encoded(ENCODED_PROMISES, slot, source, () -> React.thenable(source.map(slot::encodeValue)));
+    }
+    private static <P,T> Promise<T> promise(PromiseSlot<P,T> slot, JSObject source) {
+        // The weak identity pair is a declared slot and its native promise, never payload
+        // metadata. Only this slot's typed factory inserts the opaque Java Promise<T>.
+        // Reuse the same confined erased JSO boundary as React's typed hook storage.
+        return Interop.value(decoded(DECODED_PROMISES, slot, source,
+                () -> React.promise(source).map(value -> slot.decodeValue(promiseText(value)))));
+    }
     static <P,D> P decode(NativeClientPropsContract<P,D> contract, JSObject envelope) {
         contract.validate();
         JSObject expected = array();
@@ -56,8 +72,20 @@ final class NativeClientPropsBridge {
             @Override public <S> ServerFormAction<S> get(FormSlot<P,S> field) {
                 return ReactServerFunctions.bindForm(field.contract(), value(checked, contract.index(field)));
             }
+            @Override public <T> Promise<T> get(PromiseSlot<P,T> field) {
+                return promise(field, value(checked, contract.index(field)));
+            }
         });
     }
+    @JSFunctor interface NativePromise extends JSObject { JSObject create(); }
+    @JSFunctor interface JavaPromise extends JSObject { Object create(); }
+    @JSBody(script = "return new WeakMap();") private static native JSObject weakMap();
+    @JSBody(params = {"scopes", "slot", "source", "create"}, script = "var cache = scopes.get(slot); if (!cache) { cache = new WeakMap(); scopes.set(slot,cache); } var value = cache.get(source); if (!value) { value = create(); cache.set(source,value); } return value;")
+    private static native JSObject encoded(JSObject scopes, Object slot, Object source, NativePromise create);
+    @JSBody(params = {"scopes", "slot", "source", "create"}, script = "var cache = scopes.get(slot); if (!cache) { cache = new WeakMap(); scopes.set(slot,cache); } var value = cache.get(source); if (!value) { value = create(); cache.set(source,value); } return value;")
+    private static native Object decoded(JSObject scopes, Object slot, JSObject source, JavaPromise create);
+    @JSBody(params = "value", script = "if (typeof value !== 'string' || value.length > 65536) throw new TypeError('Native promise result must be a bounded string'); return value;")
+    private static native String promiseText(JSObject value);
     private static View child(JSObject nativeValue) {
         return switch (nodeKind(nativeValue)) {
             case 0 -> null;
@@ -134,6 +162,16 @@ final class NativeClientPropsBridge {
           var slot = fields(entry.value,['name','kind','id','input','output','value']);
           ['name','kind','id','input','output'].forEach(function(key) { text(slot[key],expected[i][key]); });
           if (slot.kind === 'CHILD') slot.value = node(slot.value,0);
+          else if (slot.kind === 'PROMISE') {
+            if (slot.value === null || typeof slot.value !== 'object') throw new TypeError('Invalid native promise slot');
+            var owner = slot.value, then;
+            for (var depth = 0; owner !== null && depth < 8; depth++, owner = Object.getPrototypeOf(owner)) {
+              var field = Object.getOwnPropertyDescriptor(owner,'then');
+              if (field) { then = field; break; }
+            }
+            if (!then || !Object.prototype.hasOwnProperty.call(then,'value') || typeof then.value !== 'function')
+              throw new TypeError('Invalid native promise slot');
+          }
           else if (typeof slot.value !== 'function') throw new TypeError('Invalid native server reference');
           values.push(slot.value);
         }
