@@ -18,6 +18,26 @@ async function open(page) {
 }
 const rejected = result => expect(result.error).toMatch(/exported.*(owner|checkpoint)|outside.*JX.*root/i);
 
+test('the exported-owner limit rejects a new commit and all real owners can still unmount', async ({page}) => {
+  const errors = await open(page);
+  await operation(page, 'mount-limit', 'limit');
+  rejected(await capture(page));
+  await expect(operation(page, 'mount', 'overflow')).rejects.toThrow('JX exported component capacity exceeded');
+  rejected(await capture(page));
+  await operation(page, 'unmount', 'overflow');
+  rejected(await capture(page));
+  await counter(page, 'owned').click();
+  await expect(counter(page, 'owned')).toHaveText('owned:1');
+  await operation(page, 'unmount', 'limit');
+  expect((await capture(page)).error).toBeUndefined();
+  await operation(page, 'mount', 'recovered');
+  await counter(page, 'recovered').click();
+  await expect(counter(page, 'recovered')).toHaveText('recovered:1');
+  await operation(page, 'unmount', 'recovered');
+  expect((await capture(page)).error).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
 test('direct exported hooks block incomplete capture until both real instances unmount', async ({page}) => {
   const errors = await open(page);
   await operation(page, 'mount', 'first');

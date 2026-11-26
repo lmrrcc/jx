@@ -10,7 +10,7 @@ import org.teavm.jso.JSMethod;
  * neither enables hot replacement nor initializes React or application state. */
 @JSClass(name = "JxHotRuntime")
 public final class HotRuntime {
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private HotRuntime() {}
 
     /** Protocol implemented by this compiled runtime, checked before replacing the active application. */

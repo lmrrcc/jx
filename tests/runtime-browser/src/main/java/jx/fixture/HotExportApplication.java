@@ -26,7 +26,7 @@ public final class HotExportApplication {
         }, Dependencies.of(id));
         if (id.equals("suspended")) Hooks.use(EXPORT_GATE);
         if (id.equals("throws")) throw new IllegalStateException("Expected exported render failure");
-        if (id.equals("empty")) return null;
+        if (id.startsWith("empty")) return null;
         return Views.element("button", Attributes.create().attr("data-counter", id)
                 .on("onClick", event -> count.update(value -> value + 1)), id + ":" + count.value());
     });
@@ -63,16 +63,20 @@ public final class HotExportApplication {
             var outcome;
             try { outcome = runtime.act(function() {
                 if (action === 'close-owned') { closeOwned(); return; }
-                if (action === 'mount') {
+                if (action === 'mount' || action === 'mount-limit') {
                     if (roots.has(id)) throw new Error('Duplicate fixture root');
                     var host = document.createElement('div'); host.dataset.externalRoot = id;
                     document.body.appendChild(host);
                     var root = createRoot(host, {onUncaughtError: function(error) {
                         (globalThis.hotExportUncaught ||= []).push(String(error));
                     }});
+                    var contents = action === 'mount-limit'
+                        ? Array.from({length: 4096}, function(_, index) {
+                            return runtime.createElement(component, {key: index, id: 'empty-' + index});
+                        }) : runtime.createElement(component, {id: id});
                     var child = runtime.createElement(runtime.Suspense,
                         {fallback: runtime.createElement('p', {'data-pending': id}, 'Pending')},
-                        runtime.createElement(component, {id: id}));
+                        contents);
                     roots.set(id, {root: root, host: host, child: child});
                     root.render(runtime.createElement(runtime.StrictMode, null,
                         runtime.createElement(runtime.Activity, {mode: 'visible'}, child)));

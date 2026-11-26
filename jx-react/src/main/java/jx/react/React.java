@@ -197,11 +197,17 @@ public final class React {
         Objects.requireNonNull(nativeComponent); Objects.requireNonNull(props);
         return new ComponentType<>(name, value -> new NativeElement(external(nativeComponent, Objects.requireNonNull(props.apply(value)))));
     }
-    /** Export once for use in an ordinary React tree. The decoder validates the foreign props schema. */
+    /** Export once for use in an ordinary React tree. The decoder validates the foreign props schema.
+     * A mounted export has a caller-owned lifetime with no qualified JX checkpoint path. When JX
+     * development hot reload is enabled, capture and replacement reject until such instances truly
+     * unmount; Activity hiding is not unmounting. Ordinary hooks and production rendering are unchanged. */
     public static <P> JSObject exportComponent(ComponentType<P> component, Function<JSObject, P> decode) {
         Objects.requireNonNull(component); Objects.requireNonNull(decode);
         Hooks.installRuntime(ReactHooks.INSTANCE);
-        Render render = props -> element(component.render(decode.apply(props)));
+        Render render = props -> {
+            HotReload.exportedOwner();
+            return element(component.render(decode.apply(props)));
+        };
         return nativeFunction(render);
     }
     public static <P> Root mount(String elementId, ComponentType<P> component, P props) {

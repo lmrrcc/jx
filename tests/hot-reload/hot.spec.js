@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compiledHotRuntimeVersion } from '../../jx-maven-plugin/src/main/resources/jx-hot-protocol.js';
+import { assertHotRuntime, compiledHotRuntimeVersion } from '../../jx-maven-plugin/src/main/resources/jx-hot-protocol.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const counterPort = Number(process.env.HOT_COUNTER_PORT || 4673);
@@ -73,6 +73,23 @@ test('runtime attestation accepts one version marker without invoking exports or
   function accessor() {}
   Object.defineProperty(accessor, 'protocol2', {get() { throw new Error('getter must not run'); }});
   expect(() => compiledHotRuntimeVersion(accessor)).toThrow('Invalid compiled JX hot runtime attestation');
+});
+
+test('runtime attestation rejects an incomplete exported-owner registry before bootstrap', () => {
+  const previous = globalThis.__JX_HOT__;
+  try {
+    const active = {version: 3, classOwners: new Map(), incomingClasses: new Map(), classRootContext: {}};
+    globalThis.__JX_HOT__ = active;
+    expect(() => assertHotRuntime(3)).toThrow('Incomplete JX hot runtime');
+    active.exportedOwners = new Map();
+    expect(() => assertHotRuntime(3)).toThrow('Incomplete JX hot runtime');
+    active.exportedOwners = new Set();
+    expect(() => assertHotRuntime(3)).not.toThrow();
+    expect(() => assertHotRuntime(2)).toThrow('active 3, candidate 2');
+  } finally {
+    if (previous === undefined) delete globalThis.__JX_HOT__;
+    else globalThis.__JX_HOT__ = previous;
+  }
 });
 
 test('real .jx saves preserve counter state, apply new code/CSS, survive errors and reset changed hooks', async ({ page }) => {
@@ -159,12 +176,12 @@ test('compiled runtime drift and a missing attestation reject replacement before
     });
     const runtime = path.join(project, 'src/main/java/jx/react/HotRuntime.java');
     const validRuntime = await readFile(runtime, 'utf8');
-    expect(validRuntime).toContain('VERSION = 2');
+    expect(validRuntime).toContain('VERSION = 3');
     // Maven/javac/TeaVM rebuild the real JX runtime with its preceding protocol identifier.
-    await writeFile(runtime, validRuntime.replace('VERSION = 2', 'VERSION = 1'));
+    await writeFile(runtime, validRuntime.replace('VERSION = 3', 'VERSION = 2'));
     await expect(page.locator('#__jx_dev_notice')).toContainText('JX hot update failed');
     expect(await page.evaluate(() => globalThis.hotProtocolCalls)).toEqual([]);
-    expect(errors).toEqual([expect.stringContaining('active 2, candidate 1')]);
+    expect(errors).toEqual([expect.stringContaining('active 3, candidate 2')]);
     expect(await first.getByRole('status').evaluate((current, old) => current === old, originalNode)).toBe(true);
     await originalNode.dispose();
     await first.getByRole('button', { name: 'Increment First counter', exact: true }).click();
@@ -199,7 +216,7 @@ test('compiled runtime drift and a missing attestation reject replacement before
     await expect(first.getByRole('status')).toHaveText('3');
     await first.getByRole('button', { name: 'Increment First counter', exact: true }).click();
     await expect(first.getByRole('status')).toHaveText('4');
-    expect(errors).toEqual([expect.stringContaining('active 2, candidate 1')]);
+    expect(errors).toEqual([expect.stringContaining('active 3, candidate 2')]);
   }, { sourceRuntime: true });
 });
 

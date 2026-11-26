@@ -254,7 +254,7 @@ test('reading a candidate runtime attestation does not initialize its applicatio
     return {before, after: globalThis.runtimeApplicationInitializations,
       protocol: candidate.hotRuntimeVersion, independent: candidate.main !== globalThis.hotFixtureModule.main};
   });
-  expect(result).toEqual({before: 1, after: 1, protocol: 2, independent: true});
+  expect(result).toEqual({before: 1, after: 1, protocol: 3, independent: true});
   expect(await page.locator('#class-value').evaluate((node, old) => node === old, original)).toBe(true);
   await original.dispose();
   await page.locator('#class-add').click();
