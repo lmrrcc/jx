@@ -58,6 +58,56 @@ Normal Maven compilation compiles the generated Java. Configure TeaVM 0.16.0
 small main-function bootstrap and bundles it with the locked React runtime.
 Application behavior requires no authored JavaScript.
 
+### Generated class checkpoint registry
+
+Opt into a neutral browser entry with the project property
+`jx.browserMainClass=com.example.Main`, and set TeaVM's `mainClass` to
+`jx.generated.BrowserEntry`. The existing `generate` goal writes/registers
+`target/generated-sources/jx-bootstrap` and discovers checkpoint declarations in
+this module's `.jx` class components:
+
+```java
+public static final ClassComponentType.Checkpoint<Model> stateCheckpoint =
+    new ClassComponentType.Checkpoint<>("counter:1", new CounterStateCodec());
+```
+
+The field must be public, static, final, initialized, and parameterized with the
+class's exact nested state record. The generated `JX` descriptor uses its signature
+and codec; the generated registry references that same descriptor. Normal and Pure
+classes are supported. A codec remains an explicit pure Java implementation; no
+arbitrary state serializer or reflective classpath scanner is introduced.
+
+For checkpointed descriptors from ordinary Java or a dependency JAR, add their
+qualified public static field names to the plugin configuration:
+
+```xml
+<configuration>
+  <browserCheckpointDescriptors>
+    <browserCheckpointDescriptor>com.example.library.Types.COUNTER</browserCheckpointDescriptor>
+  </browserCheckpointDescriptors>
+</configuration>
+```
+
+These references are typechecked by javac. They must identify the exact descriptors
+the application renders. Duplicate declarations and more than 4,096 entries fail.
+Only source-declared opt-ins are discovered automatically; importing a JAR alone
+does not qualify its entire dynamic component graph.
+
+The generated TeaVM entry has no application initializer. The candidate export
+validates captured class state before the old root is disposed. A missing identity,
+throwing decoder or schema-invalid decoded value rejects the replacement, keeping
+the current UI interactive. Normal startup calls the configured Java main, and
+normal restoration decodes again in the candidate generation. Component static
+initializers and codecs must be pure and independent of application startup: this
+is not a sandbox for arbitrary user code. Hidden/abandoned class updates and late
+incoming owners retain their existing explicit limits.
+
+The [compiling consumer](../tests/checkpoint-authoring/pom.xml) and
+[qualification record](evidence/class-checkpoint-authoring.md) demonstrate actual
+Maven saves, independent TeaVM generations, rejection before application
+initialization, and recovery. Removing `jx.browserMainClass` removes only owned
+bootstrap outputs; restore TeaVM's `mainClass` to your application main as well.
+
 ## Files and incremental behavior
 
 | Input/output | Default path |
@@ -66,6 +116,7 @@ Application behavior requires no authored JavaScript.
 | Test JX | src/test/jx |
 | Generated production Java | target/generated-sources/jx |
 | Generated test Java | target/generated-test-sources/jx |
+| Optional neutral TeaVM entry and class registry | target/generated-sources/jx-bootstrap |
 | Maps, output ownership, check-only classes | target/jx/main and target/jx/test |
 | TeaVM JavaScript and Java source maps | target/browser |
 | HTML/CSS/static assets | src/main/web |
@@ -180,6 +231,8 @@ Useful properties:
 | jx.nodeExecutable | node, when the installed esbuild launcher requires Node |
 | jx.sourceDirectory / jx.testSourceDirectory | Conventional JX input roots |
 | jx.outputDirectory / jx.testOutputDirectory | Conventional generated Java roots |
+| jx.browserMainClass | Optional Java application main; enables generated `jx.generated.BrowserEntry` |
+| jx.browserBootstrapDirectory | target/generated-sources/jx-bootstrap; owned by one module |
 
 Additional watch directories can be listed in the plugin's `watchDirectories`
 configuration. Watch inputs are bounded to 10,000 files, 32 MiB per file, and
