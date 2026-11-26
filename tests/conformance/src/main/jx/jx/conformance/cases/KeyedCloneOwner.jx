@@ -1,0 +1,21 @@
+package jx.conformance.cases;
+
+import jx.*;
+import jx.react.ReactDiagnostics;
+
+@Component
+public final class KeyedCloneOwner {
+    public static View render() {
+        State<String> stack = Hooks.useState("pending");
+        View original = Hooks.useMemo(() -> new View.Keyed(
+            Views.element("button", Attributes.create().on("onClick", event ->
+                stack.set(ReactDiagnostics.captureOwnerStack())), "Capture keyed clone owner"),
+            "retained-dom-key"), Dependencies.none());
+        return <aside>
+            <KeyedOwnerCloner original={original} />
+            <output data-testid="keyed-clone-owner" title={stack.value() == null ? "" : stack.value()}>
+                {stack.value() == null ? "absent" : "pending".equals(stack.value()) ? "pending" : "present"}
+            </output>
+        </aside>;
+    }
+}

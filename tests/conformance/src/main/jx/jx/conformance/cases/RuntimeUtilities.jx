@@ -26,6 +26,7 @@ public final class RuntimeUtilities {
             <ClassForwardedDiagnosticOwner id="class-forwarded-owner-stack" />
             <OwnerForwarder box={new ForwardedDiagnosticOwner.Box(new ForwardedDiagnosticOwner.Packet(OUTSIDE))} />
             <RetainedViewOwner />
+            <KeyedCloneOwner />
             {Views.component(OwnerStackInterop.COMPONENT, null)}
             <p role="status" data-testid="batch-result">{count.value() + ":" + result.value()}</p>
             <button onClick={event -> {

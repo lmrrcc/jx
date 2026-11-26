@@ -23,6 +23,9 @@ test('runtime-utilities: actual runtime versions, owner stack and legacy batchin
   await expect(page.getByTestId('outside-owner-stack')).toHaveText('present');
   await expect(page.getByTestId('outside-owner-stack')).toHaveAttribute('title', /DiagnosticOwner/);
   await expect(page.getByTestId('outside-owner-stack')).not.toHaveAttribute('title', /OwnerForwarder|RuntimeUtilities/);
+  await page.getByRole('button', {name: 'Capture keyed clone owner', exact: true}).click();
+  await expect(page.getByTestId('keyed-clone-owner')).toHaveAttribute('title', /KeyedCloneOwner/);
+  await expect(page.getByTestId('keyed-clone-owner')).not.toHaveAttribute('title', /KeyedOwnerCloner/);
   const retained = page.getByTestId('retained-view-child');
   await expect(retained).toHaveText(['light:0', 'light:0']);
   await retained.first().click();

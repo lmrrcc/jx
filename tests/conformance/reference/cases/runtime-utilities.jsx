@@ -1,4 +1,4 @@
-import {captureOwnerStack, createContext, createElement, Component, useContext, useLayoutEffect, useMemo, useState, version} from 'react';
+import {captureOwnerStack, cloneElement, createContext, createElement, Component, useContext, useLayoutEffect, useMemo, useState, version} from 'react';
 import {log} from '../bench.js';
 import {unstable_batchedUpdates, version as domVersion} from 'react-dom';
 import {version as clientVersion} from 'react-dom/client';
@@ -44,6 +44,20 @@ function ForwardedDiagnosticOwner() {
   const content = useMemo(() => createElement(DiagnosticOwner, {id: 'forwarded-owner-stack'}), []);
   return <OwnerForwarder box={{packet: {content}}} />;
 }
+function KeyedOwnerCloner({original}) {
+  return cloneElement(original, {'data-testid': 'keyed-clone'});
+}
+function KeyedCloneOwner() {
+  const [stack, setStack] = useState('pending');
+  const original = useMemo(() => createElement('button', {
+    key: 'retained-dom-key', onClick: () => setStack(typeof captureOwnerStack === 'function' ? captureOwnerStack() : null)
+  }, 'Capture keyed clone owner'), []);
+  return <aside><KeyedOwnerCloner original={original} />
+    <output data-testid="keyed-clone-owner" title={stack === null ? '' : stack}>
+      {stack === null ? 'absent' : stack === 'pending' ? 'pending' : 'present'}
+    </output>
+  </aside>;
+}
 class ClassOwnerForwarder extends Component {
   state = {unused: 0};
   render() { return this.props.box.packet.content; }
@@ -85,6 +99,7 @@ export function RuntimeUtilities() {
     <ClassForwardedDiagnosticOwner id="class-forwarded-owner-stack" />
     <OwnerForwarder box={{packet: {content: outsideOwnerView}}} />
     <RetainedViewOwner />
+    <KeyedCloneOwner />
     <NativeOwner />
     <p role="status" data-testid="batch-result">{count + ':' + result}</p>
     <button onClick={() => {
