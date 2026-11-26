@@ -8,6 +8,8 @@ activity-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 activity-store	pass	pass	pass	pass	n/a	n/a	pass	pass
 async-effect-disposal	pass	pass	pass	pass	n/a	n/a	pass	pass
 async-transition	pass	pass	pass	pass	n/a	n/a	pass	pass
+callback-effect-lifetime	pass	pass	pass	pass	n/a	n/a	pass	pass
+callback-memo-bailout	pass	pass	pass	pass	n/a	n/a	pass	pass
 callback-ref-identity	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-fragment	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-key	pass	pass	pass	pass	n/a	n/a	pass	pass
@@ -15,6 +17,7 @@ children-list	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-prop	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-values	pass	pass	pass	pass	n/a	n/a	pass	pass
+context-callback-fresh	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-effect	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 headers-pipeable-preconnect	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
@@ -52,6 +55,7 @@ portal-propagation	pass	pass	pass	pass	n/a	n/a	pass	pass
 props-imperative-handle	pass	pass	pass	pass	n/a	n/a	pass	pass
 pure-instance-ref	pass	pass	pass	pass	n/a	n/a	pass	pass
 pure-keyed	pass	pass	pass	pass	n/a	n/a	pass	pass
+reducer-memo-derived	pass	pass	pass	pass	n/a	n/a	pass	pass
 refprop-imperative-handle	pass	pass	pass	pass	n/a	n/a	pass	pass
 ssr-preload-dedupe	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 stream-context-isolation	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
