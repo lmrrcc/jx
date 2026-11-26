@@ -1,0 +1,16 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class ClassDiagnosticOwner extends ClassComponent<ClassDiagnosticOwner.Props,ClassDiagnosticOwner.Model,Void> {
+    public record Props(String id) {}
+    public record Model(int unused) {}
+    public ClassDiagnosticOwner(Props props) { super(props, new Model(0)); }
+    @Override public View render() {
+        View nested = <DiagnosticOwner id={props().id()} />;
+        for (int index = 0; index < 48; index++)
+            nested = Views.element("div", Attributes.create(), nested);
+        return nested;
+    }
+}

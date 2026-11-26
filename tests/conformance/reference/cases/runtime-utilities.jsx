@@ -1,4 +1,4 @@
-import {captureOwnerStack, useLayoutEffect, useState, version} from 'react';
+import {captureOwnerStack, createElement, Component, useLayoutEffect, useState, version} from 'react';
 import {unstable_batchedUpdates, version as domVersion} from 'react-dom';
 import {version as clientVersion} from 'react-dom/client';
 
@@ -14,6 +14,21 @@ function DiagnosticOwner({id}) {
 
 function NativeOwner() { return <DiagnosticOwner id="interop-owner-stack" />; }
 
+function DeepDiagnosticOwner() {
+  let nested = <DiagnosticOwner id="deep-owner-stack" />;
+  for (let index = 0; index < 48; index++) nested = createElement('div', null, nested);
+  return nested;
+}
+
+class ClassDiagnosticOwner extends Component {
+  state = {unused: 0};
+  render() {
+    let nested = <DiagnosticOwner id={this.props.id} />;
+    for (let index = 0; index < 48; index++) nested = createElement('div', null, nested);
+    return nested;
+  }
+}
+
 export function RuntimeUtilities() {
   const [count, setCount] = useState(0);
   const [result, setResult] = useState('ready');
@@ -22,6 +37,8 @@ export function RuntimeUtilities() {
     <output data-testid="dom-version">{domVersion}</output>
     <output data-testid="client-version">{clientVersion}</output>
     <DiagnosticOwner id="owner-stack" />
+    <DeepDiagnosticOwner />
+    <ClassDiagnosticOwner id="class-owner-stack" />
     <NativeOwner />
     <p role="status" data-testid="batch-result">{count + ':' + result}</p>
     <button onClick={() => {

@@ -18,6 +18,8 @@ public final class RuntimeUtilities {
             <output data-testid="dom-version">{React.domVersion()}</output>
             <output data-testid="client-version">{React.clientVersion()}</output>
             <DiagnosticOwner id="owner-stack" />
+            <DeepDiagnosticOwner />
+            <ClassDiagnosticOwner id="class-owner-stack" />
             {Views.component(OwnerStackInterop.COMPONENT, null)}
             <p role="status" data-testid="batch-result">{count.value() + ":" + result.value()}</p>
             <button onClick={event -> {
