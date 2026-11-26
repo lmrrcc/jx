@@ -65,7 +65,7 @@ final class ReactCreations {
         if (pending != null) return pending;
         View original = (View) source(saved);
         int result;
-        if (original != null && !(view instanceof View.Keyed)) {
+        if (original != null) {
             int source = React.prepare(tree, original, "", "", null);
             if (view instanceof View.ClassPropsView<?,?,?> raw) {
                 result = tree.copy(source, ReactClasses.cloneOverrides(raw, replacesRef(saved)));
