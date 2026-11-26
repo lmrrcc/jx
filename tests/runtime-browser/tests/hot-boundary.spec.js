@@ -45,7 +45,8 @@ for (const portal of [false, true]) test(`two ${portal ? 'portal' : 'local'} err
   const frames = result.snapshot.components.filter(value => value.signature === 'state:1');
   expect(frames).toHaveLength(2);
   expect(new Set(frames.map(value => value.path)).size).toBe(2);
-  expect(frames.map(value => value.hooks[0].payload).sort()).toEqual(['1', '2']);
+  expect(frames.every(value => value.hooks[0].schema === 'jx:int:1')).toBe(true);
+  expect(frames.map(value => value.hooks[0].payload).sort()).toEqual(['11', '12']);
   const replacement = await replace(page);
   expect(replacement.independent).toBe(true);
   await expect(counter(page, 'left')).toHaveText('left:1');
