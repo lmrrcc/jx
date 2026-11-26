@@ -24,6 +24,11 @@ test('native and Java File props render the same metadata without reading bytes'
     assert.equal(renderToStaticMarkup(filePropsElement(JavaFile,source,false)),
       renderToStaticMarkup(h(ReferenceFile,{label:'alpha',attachment})));
   }
+  for (const modified of [-9007199254740991,9007199254740991]) {
+    const attachment = {...payload(),modified};
+    assert.equal(renderToStaticMarkup(h(JavaFile,envelope(attachment))),
+      renderToStaticMarkup(h(ReferenceFile,{label:'alpha',attachment})));
+  }
 });
 
 test('File metadata and intrinsic Blob brand are validated before the data codec and without accessors', () => {
