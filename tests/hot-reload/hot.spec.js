@@ -159,9 +159,9 @@ test('compiled runtime drift and a missing attestation reject replacement before
     });
     const runtime = path.join(project, 'src/main/java/jx/react/HotRuntime.java');
     const validRuntime = await readFile(runtime, 'utf8');
-    expect(validRuntime).toContain('VERSION = 2');
+    expect(validRuntime).toContain('VERSION = 3');
     // Maven/javac/TeaVM rebuild the real JX runtime with its preceding protocol identifier.
-    await writeFile(runtime, validRuntime.replace('VERSION = 2', 'VERSION = 1'));
+    await writeFile(runtime, validRuntime.replace('VERSION = 3', 'VERSION = 1'));
     await expect(page.locator('#__jx_dev_notice')).toContainText('JX hot update failed');
     expect(await page.evaluate(() => globalThis.hotProtocolCalls)).toEqual([]);
     expect(errors).toEqual([expect.stringContaining('active 2, candidate 1')]);

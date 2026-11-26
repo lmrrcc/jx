@@ -15,7 +15,7 @@ final class HotViewBindings {
         if (view instanceof View.Text || view instanceof View.Empty)
             return React.prepareDescription(tree, view, position, container, replacementKey);
         JSObject root = HotReload.bindingRoot();
-        JSObject slot = slot(root, view, HotReload.bindingOwner(), position, container, replacementKey);
+        JSObject slot = slot(root, view, HotReload.bindingOwner(), position, container, replacementKey, tree.bindingPlans());
         if (ready(slot)) return tree.value(value(slot));
         Integer pending = tree.prepared(slot);
         if (pending != null) return pending;
@@ -45,7 +45,7 @@ final class HotViewBindings {
         return retained;
     }
 
-    @JSBody(params = {"root", "view", "owner", "position", "container", "key"}, script = """
+    @JSBody(params = {"root", "view", "owner", "position", "container", "key", "pending"}, script = """
         var hot = globalThis.__JX_HOT__;
         if (!root || root.closed || hot.roots.get(root.id) !== root || !(root.bindings instanceof WeakMap))
             throw new Error('Hot View binding requires an active JX root');
@@ -54,13 +54,18 @@ final class HotViewBindings {
         var positions = root.bindings.get(view);
         if (!positions) { positions = new Map(); root.bindings.set(view, positions); }
         var slot = positions.get(identity);
+        if (slot) return slot;
+        var proposed = pending.get(positions);
+        if (!proposed) { proposed = new Map(); pending.set(positions, proposed); }
+        slot = proposed.get(identity);
         if (!slot) {
-            if (positions.size >= 4096) throw new Error('Hot View binding exceeds 4096 positions for one retained View/root');
-            slot = {ready: false, value: null}; positions.set(identity, slot);
+            if (positions.size + proposed.size >= 4096) throw new Error('Hot View binding exceeds 4096 positions for one retained View/root');
+            slot = {ready: false, value: null, bindingRoot: root, positions: positions, identity: identity};
+            proposed.set(identity, slot);
         }
         return slot;
         """)
-    private static native JSObject slot(JSObject root, Object view, String owner, String position, String container, String key);
+    private static native JSObject slot(JSObject root, Object view, String owner, String position, String container, String key, JSObject pending);
     @JSBody(params = "slot", script = "return slot.ready;") private static native boolean ready(JSObject slot);
     @JSBody(params = "slot", script = "return slot.value;") private static native JSObject value(JSObject slot);
 }

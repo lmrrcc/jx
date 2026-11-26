@@ -18,7 +18,10 @@ export function assertHotRuntime(hotRuntimeVersion) {
   const active = globalThis.__JX_HOT__;
   if (active?.version && active.version !== hotRuntimeVersion)
     throw new Error(`Incompatible JX hot runtime (active ${active.version}, candidate ${hotRuntimeVersion}); load a fresh development page`);
-  if (active?.version === 2 && (!(active.classOwners instanceof Map)
+  if (active?.version >= 2 && (!(active.classOwners instanceof Map)
       || !(active.incomingClasses instanceof Map) || !active.classRootContext))
     throw new Error('Incomplete JX hot runtime; load a fresh development page');
+  if (active?.version >= 3 && (!(active.roots instanceof Map)
+      || [...active.roots.values()].some(root => root.closed || !(root.bindings instanceof WeakMap))))
+    throw new Error('Incomplete JX hot View binding runtime; load a fresh development page');
 }

@@ -12,6 +12,8 @@ import org.teavm.jso.JSObject;
 final class NativeTree {
     static final JSObject MATERIALIZE = materializer(portalFactory());
     private final JSObject instructions = instructions();
+    private final JSObject bindingPlans = newBindingPlans();
+    JSObject bindingPlans() { return bindingPlans; }
     private final IdentityHashMap<Object,Integer> prepared = new IdentityHashMap<>();
     Integer prepared(Object identity) { return prepared.get(identity); }
     void prepared(Object identity, int index) { prepared.put(identity, index); }
@@ -49,6 +51,7 @@ final class NativeTree {
     static JSObject materialize(JSObject plan) { return invoke(MATERIALIZE, plan); }
 
     @JSBody(script = "return [];") private static native JSObject instructions();
+    @JSBody(script = "return new WeakMap();") private static native JSObject newBindingPlans();
     @JSBody(script = "return Object.create(null);") private static native JSObject emptySlot();
     @JSBody(params = "slot", script = "return slot.value === undefined ? null : slot.value;")
     private static native JSObject retained(JSObject slot);
@@ -120,6 +123,18 @@ final class NativeTree {
                         break;
                     case 5:
                         values[i] = prior(step.original, i);
+                        if (step.slot.bindingRoot) {
+                            var root = step.slot.bindingRoot, positions = step.slot.positions;
+                            if (root.closed || globalThis.__JX_HOT__.roots.get(root.id) !== root)
+                                throw new Error('Hot View root closed during native construction');
+                            var retained = positions.get(step.slot.identity);
+                            if (retained) values[i] = retained.value;
+                            else {
+                                if (positions.size >= 4096) throw new Error('Hot View binding exceeds 4096 positions for one retained View/root');
+                                positions.set(step.slot.identity, step.slot);
+                            }
+                            step.slot.bindingRoot = null; step.slot.positions = null; step.slot.identity = null;
+                        }
                         step.slot.value = values[i]; step.slot.ready = true;
                         // Native cloning has finished; do not retain the Java chain of
                         // earlier descriptions solely for construction provenance.
@@ -143,8 +158,6 @@ final class NativeTree {
                         } else if (step.category === 2) {
                             props.__jxPath = bound.props.__jxPath;
                             props.__jxRootToken = step.root;
-                        } else if (step.category === 3) {
-                            props.path = bound.props.path;
                         } else {
                             if (Object.prototype.hasOwnProperty.call(bound.props, 'children')) props.children = bound.props.children;
                             if (Object.prototype.hasOwnProperty.call(bound.props, 'fallback')) props.fallback = bound.props.fallback;
