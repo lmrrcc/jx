@@ -34,7 +34,9 @@ public final class HotReload {
     }
     static boolean enabled() { return ENABLED; }
     static void classStateReset(String path) { if (ENABLED) classStateResetNative(path); }
-    static JSObject begin(String path, String signature, boolean root) { return ENABLED ? beginNative(path, signature, root) : null; }
+    static JSObject begin(String path, String signature, boolean root, JSObject token) { return ENABLED ? beginNative(path, signature, root, token) : null; }
+    static JSObject bindingRoot() { return ENABLED ? bindingRootNative() : null; }
+    static String bindingOwner() { return ENABLED ? bindingOwnerNative() : ""; }
     static void end(JSObject frame) { if (frame != null) endNative(frame); }
     static void commit(JSObject frame) { if (frame != null) commitNative(frame); }
     static JSObject slot(String kind) { return ENABLED ? slotNative(kind) : null; }
@@ -155,14 +157,18 @@ public final class HotReload {
         };
         return true;
         """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native boolean setup(int expectedVersion);
-    @JSBody(params = {"path", "signature", "root"}, script = """
+    @JSBody(params = {"path", "signature", "root", "token"}, script = """
         var hot = globalThis.__JX_HOT__;
         var previous = hot.current;
         var saved = hot.incomingComponents.get(path);
         if (saved && (!signature || saved.signature !== signature)) { hot.notice('State reset: component signature changed for ' + path); saved = null; }
-        var frame = {path: path, signature: signature, root: root, previous: previous, hooks: [], views: 0, saved: saved};
+        var frame = {path: path, signature: signature, root: root, token: token, previous: previous, hooks: [], views: 0, saved: saved};
         hot.current = frame; return frame;
-        """) private static native JSObject beginNative(String path, String signature, boolean root);
+        """) private static native JSObject beginNative(String path, String signature, boolean root, JSObject token);
+    @JSBody(script = "var frame = globalThis.__JX_HOT__.current; return frame ? frame.token : null;")
+    private static native JSObject bindingRootNative();
+    @JSBody(script = "var frame = globalThis.__JX_HOT__.current; return frame ? frame.path : '';")
+    private static native String bindingOwnerNative();
     @JSBody(params = "frame", script = "globalThis.__JX_HOT__.current = frame.previous;") private static native void endNative(JSObject frame);
     @JSBody(params = "frame", script = """
         React.useLayoutEffect(function() {
@@ -200,11 +206,11 @@ public final class HotReload {
     @JSBody(params = {"name", "key", "position", "container"}, script = "var frame = globalThis.__JX_HOT__.current; return (frame ? frame.path : 'external') + '/' + (key === null ? position : container + '/key:' + encodeURIComponent(key)) + '/component:' + encodeURIComponent(name);") private static native String childPathNative(String name, String key, String position, String container);
     @JSBody(params = {"container", "key"}, script = "return container + '/key:' + encodeURIComponent(key);") private static native String keyedPositionNative(String container, String key);
     @JSBody(params = {"root", "name"}, script = "return 'root:' + encodeURIComponent(root) + '/component:' + encodeURIComponent(name);") private static native String rootPathNative(String root, String name);
-    @JSBody(params = "id", script = "return {id: id, stop: null};") private static native JSObject rootTokenNative(String id);
+    @JSBody(params = "id", script = "return {id: id, stop: null, bindings: new WeakMap(), closed: false};") private static native JSObject rootTokenNative(String id);
     @JSBody(params = {"tree", "token"}, script = "return React.createElement(globalThis.__JX_HOT__.classRootContext.Provider, {value: token}, tree);",
             imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject ownedTreeNative(JSObject tree, JSObject token);
     @JSBody(params = {"id", "stop", "token"}, script = "var hot = globalThis.__JX_HOT__; if (hot.roots.has(id)) throw new Error('Duplicate JX hot root: ' + id); token.stop = stop; hot.roots.set(id, token);") private static native void rootNative(String id, Stop stop, JSObject token);
-    @JSBody(params = "id", script = "globalThis.__JX_HOT__.roots.delete(id);") private static native void forgetRootNative(String id);
+    @JSBody(params = "id", script = "var roots = globalThis.__JX_HOT__.roots, token = roots.get(id); if (token) { token.closed = true; token.bindings = null; } roots.delete(id);") private static native void forgetRootNative(String id);
     @JSBody(params = {"id", "signature", "schema"}, script = "var hot = globalThis.__JX_HOT__; var value = hot.incomingStores.get(id); hot.incomingStores.delete(id); if (!value) return null; if (value.signature !== signature || value.schema !== schema || typeof value.payload !== 'string') { hot.notice('Store reset: schema/signature changed for ' + id); return null; } return value.payload;") private static native String storePayload(String id, String signature, String schema);
     @JSBody(params = {"id", "signature", "schema", "encode", "stop"}, script = "var hot = globalThis.__JX_HOT__; if (hot.stores.size >= 128 || hot.stores.has(id)) throw new Error('Duplicate or excessive JX hot stores'); var token = {signature: signature, schema: schema, encode: encode, stop: stop}; hot.stores.set(id, token); return token;") private static native JSObject trackStoreNative(String id, String signature, String schema, Encoder encode, Stop stop);
     @JSBody(params = {"id", "token"}, script = "var stores = globalThis.__JX_HOT__.stores; if (stores.get(id) === token) stores.delete(id);") private static native void untrackStore(String id, JSObject token);

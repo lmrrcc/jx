@@ -45,6 +45,7 @@ public final class React {
             imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom"))
     private static native Object batchedNative(Batch action);
     @JSFunctor interface Render extends JSObject { JSObject render(JSObject props); }
+    @JSFunctor interface ScopedRender extends JSObject { JSObject render(JSObject props, JSObject root); }
     @JSFunctor interface Handler extends JSObject { void handle(JSObject event); }
     @JSFunctor interface FailureView extends JSObject { JSObject render(JSObject error); }
     @JSFunctor interface Detach extends JSObject { void run(); }
@@ -341,14 +342,16 @@ public final class React {
     }
     static int prepare(NativeTree tree, View view, String position, String container, String replacementKey) {
         if (view == null) return tree.value(null);
-        // Keep established checkpoint path construction until recursive hot binding
-        // of retained native subtrees has its own independent-generation proof.
-        if (HotReload.enabled()) return prepareDescription(tree, view, position, container, replacementKey);
+        if (HotReload.enabled() && !ReactCreations.neutral()) {
+            if (HotReload.bindingRoot() != null)
+                return HotViewBindings.prepare(tree, view, position, container, replacementKey);
+            return prepareDescription(tree, view, position, container, replacementKey);
+        }
         if (replacementKey != null)
             return withKey(tree, prepare(tree, view, position, container, null), replacementKey);
         return ReactCreations.prepare(tree, view, () -> prepareDescription(tree, view, position, container, null));
     }
-    private static int prepareDescription(NativeTree tree, View view, String position, String container, String replacementKey) {
+    static int prepareDescription(NativeTree tree, View view, String position, String container, String replacementKey) {
         String key = replacementKey == null ? Views.key(view) : replacementKey;
         // A keyed wrapper owns the same descendant checkpoint paths after reordering.
         // This is metadata only: never introduce an extra native Fragment boundary.
@@ -361,11 +364,11 @@ public final class React {
                     tree.value(org.teavm.jso.core.JSString.valueOf(text.value())));
             case View.Fragment fragment -> withKey(tree, tree.element(reactType("Fragment"), null,
                     children(tree, fragment.children(), keyedPosition + "/fragment")), replacementKey);
-            case View.ComponentView<?> component -> component(tree, component, HotReload.childPath(component.component().name(), key, position, container), false, key);
+            case View.ComponentView<?> component -> component(tree, component, childPath(component.component().name(), key, position, container), false, key);
             case View.ClassComponentView<?,?,?> component -> ReactClasses.prepare(tree, component,
-                    HotReload.childPath(component.component().name(), key, position, container), key);
+                    childPath(component.component().name(), key, position, container), key);
             case View.ClassPropsView<?,?,?> component -> ReactClasses.prepare(tree, component,
-                    HotReload.childPath(component.component().name(), key, position, container), key);
+                    childPath(component.component().name(), key, position, container), key);
             case View.Provider<?> provider -> withKey(tree, provider(tree, provider, keyedPosition), replacementKey);
             case View.Empty empty -> tree.value(null);
             // A real array, so React gives the collection one position and matches its items by key.
@@ -374,6 +377,9 @@ public final class React {
                 if (extension instanceof NativeDescription description) yield withKey(tree, description.build().build(tree, keyedPosition), replacementKey);
                 if (extension instanceof NativeElement nativeElement) yield withKey(tree, tree.value(nativeElement.element()), replacementKey);
                 if (extension instanceof NativePortal portal) {
+                    if (HotReload.enabled() && !ReactCreations.neutral() && HotReload.bindingRoot() != null)
+                        yield tree.portal(prepare(tree, portal.child(), position + "/portal", position + "/portal", null),
+                                portal.target(), new NativeTree.PortalSlot());
                     JSObject retained = portal.slot().value();
                     if (retained != null) yield tree.value(retained);
                     yield tree.portal(prepare(tree, portal.child(), portal.path(), portal.path(), null),
@@ -382,6 +388,10 @@ public final class React {
                 throw new IllegalArgumentException("Unsupported React view extension: " + extension.getClass().getName());
             }
         };
+    }
+    static boolean opaqueElement(View view) { return view instanceof NativeElement; }
+    private static String childPath(String name, String key, String position, String container) {
+        return ReactCreations.neutral() ? "" : HotReload.childPath(name, key, position, container);
     }
     private static int[] children(NativeTree tree, List<View> views, String container) {
         int[] children = new int[views.size()];
@@ -417,8 +427,8 @@ public final class React {
     }
     private static <P> int component(NativeTree tree, View.ComponentView<P> view, String path, boolean root, String key) {
         ComponentType<P> descriptor = view.component();
-        Render render = props -> {
-            JSObject frame = HotReload.begin(readPath(props), descriptor.stateSignature(), readRoot(props));
+        ScopedRender render = (props, rootToken) -> {
+            JSObject frame = HotReload.begin(readPath(props), descriptor.stateSignature(), readRoot(props), rootToken);
             try {
                 JSObject result = ReactCreations.render(() -> descriptor.render(Interop.value(readProps(props))));
                 HotReload.commit(frame);
@@ -427,7 +437,7 @@ public final class React {
         };
         var propsEqual = descriptor.propsEqual();
         Compare compare = propsEqual == null ? null : (previous, next) -> propsEqual.test(Interop.value(previous), Interop.value(next));
-        return tree.element(function(COMPONENTS, descriptor, render, compare, descriptor.name(), NativeTree.MATERIALIZE),
+        return tree.element(function(COMPONENTS, descriptor, render, compare, descriptor.name(), NativeTree.MATERIALIZE, HotReload.enabled()),
                 componentProps(view.props(), key, path, root));
     }
     private static <T> int provider(NativeTree tree, View.Provider<T> provider, String path) {
@@ -435,7 +445,7 @@ public final class React {
                 providerProps(provider.value(), Interop.scalar(provider.value())),
                 children(tree, provider.children(), path + "/provider"));
     }
-    private static int withKey(NativeTree tree, int element, String key) {
+    static int withKey(NativeTree tree, int element, String key) {
         return key == null ? element : tree.copy(element, keyProps(key));
     }
     static JSObject context(Context<?> context) { return cachedContext(CONTEXTS, context, context.defaultValue()); }
@@ -554,7 +564,7 @@ public final class React {
     @JSBody(params = {"object", "name", "handler"}, script = "object[name] = handler;") private static native void setHandler(JSObject object, String name, Handler handler);
     // A memoized descriptor becomes React.memo. The comparison also requires the same hot-reload
     // position, which is part of the native props but not of the component's own props.
-    @JSBody(params = {"cache", "descriptor", "render", "compare", "name", "materialize"}, script = "var fn = cache.get(descriptor); if (!fn) { fn = function(props) { return materialize(render(props)); }; Object.defineProperty(fn, 'name', {value: name, configurable: true}); fn.displayName = name; if (compare) fn = React.memo(fn, function(previous, next) { return previous.jxPath === next.jxPath && previous.jxRoot === next.jxRoot && compare(previous.value, next.value); }); cache.set(descriptor, fn); } return fn;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject function(JSObject cache, Object descriptor, Render render, Compare compare, String name, JSObject materialize);
+    @JSBody(params = {"cache", "descriptor", "render", "compare", "name", "materialize", "hot"}, script = "var fn = cache.get(descriptor); if (!fn) { fn = function(props) { var root = hot ? React.useContext(globalThis.__JX_HOT__.classRootContext) : null; return materialize(render(props, root)); }; Object.defineProperty(fn, 'name', {value: name, configurable: true}); fn.displayName = name; if (compare) fn = React.memo(fn, function(previous, next) { return previous.jxPath === next.jxPath && previous.jxRoot === next.jxRoot && compare(previous.value, next.value); }); cache.set(descriptor, fn); } return fn;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject function(JSObject cache, Object descriptor, ScopedRender render, Compare compare, String name, JSObject materialize, boolean hot);
     @JSBody(params = {"cache", "descriptor", "value"}, script = "var context = cache.get(descriptor); if (!context) { context = React.createContext(value); context.jxProvider = function(props) { var stable = React.useMemo(function() { return props.value; }, [props.identity]); return React.createElement(context.Provider, {value: stable}, props.children); }; cache.set(descriptor, context); } return context;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject cachedContext(JSObject cache, Object descriptor, Object value);
     @JSBody(params = {"props", "key", "path", "root"}, script = "var values = {value: props, jxPath: path, jxRoot: root}; if (key !== null) values.key = key; return values;") private static native JSObject componentProps(Object props, String key, String path, boolean root);
     @JSBody(params = "props", script = "return props.value;") private static native Object readProps(JSObject props);

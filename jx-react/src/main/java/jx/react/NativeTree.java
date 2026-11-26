@@ -2,7 +2,6 @@ package jx.react;
 
 import java.util.Objects;
 import java.util.IdentityHashMap;
-import jx.View;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSBodyImport;
 import org.teavm.jso.JSObject;
@@ -13,9 +12,9 @@ import org.teavm.jso.JSObject;
 final class NativeTree {
     static final JSObject MATERIALIZE = materializer(portalFactory());
     private final JSObject instructions = instructions();
-    private final IdentityHashMap<View,Integer> prepared = new IdentityHashMap<>();
-    Integer prepared(View view) { return prepared.get(view); }
-    void prepared(View view, int index) { prepared.put(view, index); }
+    private final IdentityHashMap<Object,Integer> prepared = new IdentityHashMap<>();
+    Integer prepared(Object identity) { return prepared.get(identity); }
+    void prepared(Object identity, int index) { prepared.put(identity, index); }
 
     /** Owned by one Java portal description. Only a completed native portal is retained;
      * instruction sequences remain invocation-local and cannot enter this slot. */
@@ -36,6 +35,12 @@ final class NativeTree {
     int retain(int original, JSObject slot) { return retain(instructions, original, slot); }
     int copyDescription(int original, int description, boolean replaceRef) {
         return copyDescription(instructions, original, description, replaceRef);
+    }
+    int bindDescription(int original, int description, int category, JSObject root) {
+        return bindDescription(instructions, original, description, category, root);
+    }
+    int classOwner(int original, JSObject type, String path) {
+        return classOwner(instructions, original, type, path);
     }
     int portal(int child, JSObject target, PortalSlot slot) {
         return portal(instructions, child, target, Objects.requireNonNull(slot).state);
@@ -59,6 +64,10 @@ final class NativeTree {
     private static native int retain(JSObject steps, int original, JSObject slot);
     @JSBody(params = {"steps", "original", "description", "replaceRef"}, script = "return steps.push({kind: 6, original: original, description: description, replaceRef: replaceRef}) - 1;")
     private static native int copyDescription(JSObject steps, int original, int description, boolean replaceRef);
+    @JSBody(params = {"steps", "original", "description", "category", "root"}, script = "return steps.push({kind: 7, original: original, description: description, category: category, root: root}) - 1;")
+    private static native int bindDescription(JSObject steps, int original, int description, int category, JSObject root);
+    @JSBody(params = {"steps", "original", "type", "path"}, script = "return steps.push({kind: 8, original: original, type: type, path: path}) - 1;")
+    private static native int classOwner(JSObject steps, int original, JSObject type, String path);
     @JSBody(params = {"steps", "child", "target", "slot"}, script = "return steps.push({kind: 4, child: child, target: target, slot: slot}) - 1;")
     private static native int portal(JSObject steps, int child, JSObject target, JSObject slot);
     @JSBody(params = {"steps", "root"}, script = "return {steps: steps, root: root};")
@@ -124,6 +133,31 @@ final class NativeTree {
                         else if (!Object.prototype.hasOwnProperty.call(props, 'ref')) props.ref = null;
                         if (description.key !== null) props.key = description.key;
                         values[i] = React.cloneElement(prior(step.original, i), props);
+                        break;
+                    case 7:
+                        var base = prior(step.original, i), bound = prior(step.description, i);
+                        props = {};
+                        if (step.category === 1) {
+                            props.jxPath = bound.props.jxPath;
+                            props.jxRoot = bound.props.jxRoot;
+                        } else if (step.category === 2) {
+                            props.__jxPath = bound.props.__jxPath;
+                            props.__jxRootToken = step.root;
+                        } else if (step.category === 3) {
+                            props.path = bound.props.path;
+                        } else {
+                            if (Object.prototype.hasOwnProperty.call(bound.props, 'children')) props.children = bound.props.children;
+                            if (Object.prototype.hasOwnProperty.call(bound.props, 'fallback')) props.fallback = bound.props.fallback;
+                        }
+                        if (bound.key !== null) props.key = bound.key;
+                        // Rebind only framework metadata/children. User props/defaults/refs
+                        // retain the snapshot of the original native creation.
+                        values[i] = React.cloneElement(base, props);
+                        break;
+                    case 8:
+                        var original = prior(step.original, i);
+                        values[i] = React.createElement(step.type, {element: original, path: step.path,
+                            key: original.key === null ? undefined : original.key});
                         break;
                     default: throw new Error('Unknown JX native instruction');
                 }

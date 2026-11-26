@@ -159,7 +159,7 @@ final class ReactClasses {
         }
         JSObject ref = javaRef == null ? null : ref(REFS, javaRef, instance ->
                 javaRef.attach(instance == null ? null : peer(instance)));
-        if (checkpoint) return ClassCheckpoints.prepare(tree, constructor, encodedProps, key, path, ref, overrides);
+        if (checkpoint && !ReactCreations.neutral()) return ClassCheckpoints.prepare(tree, constructor, encodedProps, key, path, ref, overrides);
         int original = tree.element(constructor, elementProps(encodedProps, key, path, ref));
         return overrides == null ? original : tree.copy(original, overrides);
     }
@@ -189,7 +189,7 @@ final class ReactClasses {
             // advanced in the explicit shouldUpdate callback below.
             propsValue.read(propsOf(instance));
             stateValue.read(stateOf(instance));
-            JSObject frame = HotReload.begin(pathOf(propsOf(instance)), "", false);
+            JSObject frame = HotReload.begin(pathOf(propsOf(instance)), "", false, rootOf(propsOf(instance)));
             try { return ReactCreations.render(peer::render); }
             finally { HotReload.end(frame); }
         };
@@ -329,6 +329,7 @@ final class ReactClasses {
     @JSBody(params = "instance", script = "return instance.context;") private static native Object contextOf(JSObject instance);
     @JSBody(params = "instance", script = "return instance.__jx.peer;") private static native Object peer(JSObject instance);
     @JSBody(params = "props", script = "return props.__jxPath;") private static native String pathOf(JSObject props);
+    @JSBody(params = "props", script = "return props.__jxRootToken || null;") private static native JSObject rootOf(JSObject props);
     @JSBody(params = {"instance", "updater", "committed"}, script = "instance.setState(function(state, props) { return updater(state, props); }, committed === null ? undefined : function() { committed(); });") private static native void updateNative(JSObject instance, Update updater, Done committed);
     @JSBody(params = {"instance", "committed"}, script = "instance.forceUpdate(committed === null ? undefined : function() { committed(); });") private static native void forceNative(JSObject instance, Done committed);
     @JSBody(params = {"peer", "initial", "render", "mount", "update", "unmount", "snapshot", "should", "caught", "legacy"}, script = "return {peer: peer, initial: initial, render: render, mount: mount, update: update, unmount: unmount, snapshot: snapshot, should: should, caught: caught, legacy: legacy};")

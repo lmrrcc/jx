@@ -14,10 +14,22 @@ final class ReactCreations {
     private static final JSObject VALUES = weakMap();
     private static final int MAX_CREATED_PER_RENDER = 65536;
     private static ArrayList<View> current;
+    private static boolean neutral;
     private ReactCreations() {}
+    static boolean neutral() { return neutral; }
+    static int base(NativeTree tree, View view) {
+        boolean previous = neutral;
+        neutral = true;
+        try { return React.prepare(tree, view, "", "", null); }
+        finally { neutral = previous; }
+    }
+    private static void materializeBase(View view) {
+        NativeTree tree = new NativeTree();
+        NativeTree.materialize(tree.finish(base(tree, view)));
+    }
 
     static void created(View view) {
-        if (HotReload.enabled() || view instanceof View.Text || view instanceof View.Empty) return;
+        if (view instanceof View.Text || view instanceof View.Empty) return;
         slot(VALUES, view);
         if (current != null) {
             if (current.size() >= MAX_CREATED_PER_RENDER)
@@ -26,21 +38,19 @@ final class ReactCreations {
         } else {
             // This includes application/static construction before mount. Service
             // discovery precedes this callback, so it needs no exported installer.
-            NativeTree.materialize(React.prepare(view));
+            materializeBase(view);
         }
     }
 
     static void copied(View copy, View original, boolean refReplaced) {
-        if (HotReload.enabled()) return;
         markCopy(slot(VALUES, copy), original, refReplaced);
-        if (current == null) NativeTree.materialize(React.prepare(copy));
+        if (current == null) materializeBase(copy);
     }
 
     static JSObject render(Supplier<View> renderer) {
         return render(renderer, HotReload.viewPath(), HotReload.viewPath());
     }
     static JSObject render(Supplier<View> renderer, String position, String container) {
-        if (HotReload.enabled()) return React.prepare(renderer.get(), position, container);
         var previous = current;
         var created = new ArrayList<View>();
         current = created;
@@ -49,7 +59,7 @@ final class ReactCreations {
             current = previous;
             NativeTree tree = new NativeTree();
             // Include Views carried in opaque props; never inspect application records.
-            for (View value : created) React.prepare(tree, value, position, container, null);
+            for (View value : created) base(tree, value);
             return tree.finish(React.prepare(tree, result, position, container, null));
         } finally {
             current = previous;
@@ -58,7 +68,7 @@ final class ReactCreations {
     }
 
     static int prepare(NativeTree tree, View view, IntSupplier build) {
-        if (HotReload.enabled() || view instanceof View.Text || view instanceof View.Empty) return build.getAsInt();
+        if (view instanceof View.Text || view instanceof View.Empty) return build.getAsInt();
         JSObject saved = slot(VALUES, view);
         if (ready(saved)) return tree.value(value(saved));
         Integer pending = tree.prepared(view);
