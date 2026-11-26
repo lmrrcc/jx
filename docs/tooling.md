@@ -300,6 +300,10 @@ The [hierarchy follow-up](evidence/native-jx-inheritors.md) adds original JX
 descendants to native queries and named class/interface gutters, including actual
 navigation and module visibility. Its 100-component measurements separate warm
 queries from cache rebuilding; they are not an IDE latency budget.
+The [incremental maintenance follow-up](evidence/native-hierarchy-incremental.md)
+qualifies one declaration-tree scan per edited JX file and none for an unrelated
+Java edit, with current native relationship checks. Whole-query latency and the
+compiler's module projection remain separate optimization work.
 Other categories, including inferred annotations and functional-expression
 markers, remain open. Native Java inspections and quick fixes remain enabled,
 and the host JX Run gutter remains available. The class acceptance test executes

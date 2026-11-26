@@ -6,6 +6,11 @@ adds authored JX children to the native Java hierarchy queries and maps named
 class/interface inheritance gutters to the original source. It is not complete
 Java IDE parity.
 
+This records the original `398db36` slice. The subsequent
+[incremental maintenance evidence](native-hierarchy-incremental.md) replaces
+its whole-PSI-invalidated pointer cache with per-file lexical summaries and
+current original-PSI resolution. The measurements below remain historical.
+
 ## Reproduction and boundary
 
 The unchanged method-gutter implementation passed the ordinary Java controls,
