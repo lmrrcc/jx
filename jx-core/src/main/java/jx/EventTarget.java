@@ -5,6 +5,11 @@ import java.util.List;
 /**
  * A borrowed view of an element involved in an {@link Event}. Use it inside the
  * handler; it is not a general DOM handle and offers no mutation.
+ * The built-in React adapter preserves reference identity for the same native
+ * node, across target/currentTarget/relatedTarget and handlers in one TeaVM
+ * generation. A replacement node has a new identity even if its HTML id is
+ * unchanged. A retained Java reference retains that node; release it when its
+ * owner is disposed, and never pass it through a hot-reload checkpoint.
  */
 public interface EventTarget {
     /** The upper-case tag name for HTML elements, for example {@code INPUT}. */

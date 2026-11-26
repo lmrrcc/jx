@@ -477,8 +477,19 @@ public final class React {
     }
 
     private static final class BrowserTarget implements EventTarget {
+        // Native nodes are weak keys; neither the cache nor a rebuilt TeaVM
+        // generation owns the application's DOM lifetime.
+        private static final JSObject TARGETS = weakMap();
         private final JSObject element;
         BrowserTarget(JSObject element) { this.element = element; }
+        static BrowserTarget of(JSObject element) {
+            Object existing = lookup(TARGETS, element);
+            if (existing instanceof BrowserTarget target) return target;
+            if (existing != null) throw new IllegalStateException("Invalid native event target mapping");
+            BrowserTarget target = new BrowserTarget(element);
+            remember(TARGETS, element, target);
+            return target;
+        }
         @Override public String tagName() { return text(element, "tagName"); }
         @Override public String id() { return text(element, "id"); }
         @Override public String value() { return text(element, "value"); }
@@ -495,6 +506,10 @@ public final class React {
             catch (error) { if (error instanceof TypeError) return null; throw error; }
             """)
         private static native JSObject selectedFiles(JSObject element);
+        @JSBody(params = {"cache", "element"}, script = "return cache.get(element) || null;")
+        private static native Object lookup(JSObject cache, JSObject element);
+        @JSBody(params = {"cache", "element", "target"}, script = "cache.set(element, target);")
+        private static native void remember(JSObject cache, JSObject element, Object target);
     }
 
     private static final class BrowserEvent implements Event {
@@ -548,7 +563,7 @@ public final class React {
         @Override public boolean isPropagationStopped() { return isPropagationStopped(event); }
         private EventTarget target(String name) {
             JSObject element = member(event, name);
-            return element == null ? null : new BrowserTarget(element);
+            return element == null ? null : BrowserTarget.of(element);
         }
         private java.util.List<Touch> touches(String name) {
             int count = touchCount(event, name);
