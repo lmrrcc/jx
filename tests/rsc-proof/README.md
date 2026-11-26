@@ -10,12 +10,20 @@ adds native no-JavaScript POST, permalink, Node/Web Stream HTML and hydration of
 the exact submission through a separate normal-React SSR worker. It is a bounded,
 buffered fixed-tree proof. The original read-only Flight proof below remains separate.
 
-`test:server-functions` now runs 42 production checks, then eight checks against
+`test:server-functions` now runs six Node checks, 54 production Chrome checks,
+then 18 checks against
 actual development React via `test:server-functions:strict`. The second target
 verifies StrictMode effect reconnects without replaying native submissions; the
 compiled proof assets are left in development mode. The mode applies consistently
 to the client, Flight process, SSR worker and test decoder. Automatic path identity
 and explicit permalinks both have observable hydration witnesses.
+
+The [suspended-hydration replay proof](../../docs/evidence/server-form-progressive-replay.md)
+adds four checks in each React build. Two client-action submissions wait behind
+a public Suspense/use boundary, preserve their captured form fields, then invoke
+the real typed server action in order. DOM identity survives and no mutation is
+duplicated. Passing a Server Function directly retains native POST metadata and
+has a distinct pre-hydration path; the proof does not claim it queues identically.
 
 This fixture compiles `ServerPage.jx` and `Counter.jx` into **separate TeaVM
 programs**. The server runs under Node's `react-server` condition. The official

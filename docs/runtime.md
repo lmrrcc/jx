@@ -633,10 +633,19 @@ fresh verified invocation context and validates all client-owned inputs. A funct
 ID, previous UI state or hidden field never establishes authorization.
 
 This first protocol carries bounded codec strings and native text FormData through
-actual React Server Functions. It has no permalink or SSR postback/hydration API
-yet, and does not claim general Flight serialization, production authentication,
-HTTP uploads or G0 Spring integration. See the [consumer, boundaries and evidence](evidence/server-functions.md)
+actual React Server Functions. It does not claim general Flight serialization,
+production authentication, HTTP uploads or G0 Spring integration. See the [consumer, boundaries and evidence](evidence/server-functions.md)
 and the [implementation plan](evidence/server-functions-plan.md).
+
+The subsequent [postback boundary](evidence/server-form-postback.md) carries the
+native Server Function unchanged through `useActionState(action, initial, permalink)`
+and passes React's formState to matching SSR/hydration. It can submit through a
+native POST before hydration. A client callback instead uses
+`useActionStateAsync(action::call, initial)`; React can queue its form events while
+hydration is suspended, then invoke the server with captured FormData and the
+preceding result. The [replay consumer](evidence/server-form-progressive-replay.md)
+proves that distinct path. A client callback does not inherit the native server
+function's no-JavaScript POST/permalink metadata.
 
 ## Typed Promise client props
 

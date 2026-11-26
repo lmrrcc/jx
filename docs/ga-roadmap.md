@@ -331,6 +331,14 @@ qualification remain open.
 Server data loading, typed HTTP mutations, SSR and hydration alone do not complete
 R-30. Re-estimate capacity and dates at the gates as its feasibility becomes known.
 
+The [suspended-hydration replay follow-up](evidence/server-form-progressive-replay.md)
+locally passes 185 JVM/TeaVM, six Node, 54 production Chrome and 18 actual
+development React checks. A Java client action calling a typed Server Function
+preserves queued form snapshots and chained previous state through hydration;
+native POST/permalink remains a separate exercised path. No runtime replacement
+or new pair credit is introduced. Main integration, mutation/gate/Verify and the
+remaining R-30 owner, protocol and transport work remain open.
+
 On 26 November, the locally qualified
 [R-30-04c2b3 Promise-props slice](evidence/flight-promise-props.md) extends the
 shared native-props contract with an explicit bounded result codec. The full RSC
