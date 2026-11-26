@@ -481,10 +481,40 @@ are typed. Event strings are rejected. A handler receives one `jx.Event`, whose
 accessors cover every event family: type and targets, modifier keys, keyboard,
 mouse and pointer, wheel, touch lists, composition text, clipboard and drag data,
 animation and transition names. An accessor that does not apply to the event
-returns an empty value and never throws; read values inside the handler. Capture
+returns an empty value; file snapshots additionally enforce an explicit count
+budget. Read values inside the handler. Capture
 handlers use React's names, such as `onClickCapture`. Other attribute values must be scalar or
 an explicitly supported typed value. These runtime checks do not constitute a
 complete static HTML attribute schema.
+
+### Files selected, dropped or pasted
+
+Capture file membership while the handler is running:
+
+```java
+List<FormData.File> selected = event.target().files(8);
+List<FormData.File> transferred = event.transferFiles(8);
+```
+
+Each method returns an immutable ordered snapshot, without loading file bytes.
+A negative count budget or a selection exceeding it throws
+`IllegalArgumentException`; the selection is never silently truncated. Empty or
+unrelated browser sources return an empty list. A form control named `files`
+does not turn its parent form into a file input. Browser protected-transfer rules
+still apply; capture from the drop or paste handler, not from a later event.
+
+The snapshot survives input/transfer-list changes. Its `FormData.File` handles
+share the same native identity cache as form submissions and belong to the current
+TeaVM generation. Read bytes explicitly with `file.readBytes(maxBytes)`; retain
+only the handles the application needs, and do not place them in portable hot
+checkpoints. Names and MIME types remain untrusted metadata. Existing custom
+`Event`/`EventTarget` adapters remain source-compatible; the new default methods
+throw `UnsupportedOperationException` until those adapters implement file support.
+
+The [Java-only consumer](../tests/conformance/src/main/jx/jx/conformance/cases/EventFiles.jx)
+and its [ownership helper](../tests/conformance/src/main/java/jx/conformance/FileEventSession.java)
+show deferred reads and stale-result/disposal guards. Qualification and remaining
+limits are recorded in [the evidence](evidence/event-file-snapshots.md).
 
 ## Hooks and source diagnostics
 
@@ -661,8 +691,9 @@ or a memo. A failed promise reaches the nearest `React.boundary`.
 ### Form actions
 
 A form's `action` and a submit button's `formAction` take a function in place of a
-URL. It receives the submitted fields as `FormData` (`get`, `getAll`, `has`; file
-fields are not offered), runs inside a transition, and React resets the form's
+URL. It receives the submitted fields as `FormData` (`get`, `getAll`, `has` for
+text, plus `getValue`, `getAllValues` and `entries` for typed text/file values),
+runs inside a transition, and React resets the form's
 uncontrolled fields afterwards:
 
 ```java
