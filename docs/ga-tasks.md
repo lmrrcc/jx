@@ -848,7 +848,7 @@ as a test, with a recorded decision.
 | M1-23 | 06 | Chosen boundary (shared runtime or serialized ABI) with chunk-failure and retry tests; ADR 0005 | `npm run test:lazy` | ✅ done |
 | M1-24 | 07 | Node host renders a JX component to HTML with React's server renderer | `npm run test:ssr` | ✅ done |
 | M1-25 | 07 | Browser hydrates that HTML without replacing the tree | `npm run test:ssr` | ✅ done |
-| M1-26 | 07 | Protected data route: two simultaneous identities, immutable snapshot, abort, no second fetch | `npm run test:ssr` | ⬜ planned |
+| M1-26 | 07 | Protected data route: two simultaneous identities, immutable snapshot, abort, no second fetch | `npm run test:ssr-protected` | 🟡 locally verified on 7c2c0aa: 171 JVM checks, independent server/client TeaVM modules and 3 Chrome proofs; real session-owned data, reverse request completion, immutable snapshots, retained hydration DOM, no browser refetch and disconnect cleanup. [Evidence](evidence/protected-ssr.md); 18-step alignment passes, publication gate/Verify pending; progressive/private production streaming remains separate |
 | M1-27 | 37 | Packaged MV3 extension renders a JX popup under its CSP and calls a WASM function; popup close and reopen | `npm run test:extension` | ⬜ planned |
 | M1-28 | 08 | 100-component scale fixture and an editor latency benchmark in the IntelliJ tests | `./gradlew test` in `tooling/intellij` | ⬜ planned |
 | M1-29 | 08 | Source-preserving structural edit proof (component rename across closed files), or the recorded limit | `./gradlew test` in `tooling/intellij` | ⬜ planned |
