@@ -16,6 +16,7 @@ import { DomRefFocus } from './cases/dom-ref-focus.jsx';
 import { ContextNested } from './cases/context-nested.jsx';
 import { MemoRecompute } from './cases/memo-recompute.jsx';
 import { CallbackIdentity } from './cases/callback-identity.jsx';
+import { FunctionalHookInteractions } from './cases/functional-hook-interactions.jsx';
 import { UseId } from './cases/use-id.jsx';
 import { ExternalStoreCase } from './cases/external-store.jsx';
 import { ErrorBoundaryCase } from './cases/error-boundary.jsx';
@@ -208,6 +209,7 @@ export const cases = {
   'is-valid-element': IsValidElement,
   'child-slots': ChildSlots,
   'memo-skip': MemoSkip,
+  'functional-hook-interactions': FunctionalHookInteractions,
   'transition-pending': TransitionPending,
   'start-transition': StartTransition,
   'deferred-value': DeferredValue,
