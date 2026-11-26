@@ -2,6 +2,8 @@
 
 Status: implemented locally for R-30-04c1 at `304af18`; focused qualification
 passed on 26 November 2026. Integration, mutation, gate and Verify are pending.
+The typed-companion follow-up R-30-04c2a is locally qualified at `4e4bd92`, with
+its separate [execution record](../evidence/reference-java-factories.md).
 
 The Flight and Server Functions proofs used manually repeated module IDs, export
 names and codec versions. A reusable JAR needs to publish those declarations
@@ -17,7 +19,10 @@ values and contract/codecs use shared Java constants. The class-file scanner
 checks the actual field descriptor and concrete generic signature, not a
 class-name string supplied by a descriptor. It does not load classes.
 
-The Maven `references` goal runs at `process-classes`. A producer writes a
+The original local slice ran `references` at `process-classes`; the typed-companion
+follow-up moves it to `compile` after default javac, before downstream consumer
+source generation. This ordering is verified by the reactor package; a separate
+clean compile-only plugin bootstrap is not claimed. A producer writes a
 canonical, versioned, bounded index to `META-INF/jx/references-v1.tsv`, which the
 ordinary JAR goal packages. A consumer verifies each imported index against the
 declaring class bytes, including all declarations on each indexed owner. It
@@ -75,8 +80,9 @@ Generated local variables and export aliases avoid collisions with names such as
 
 ## Limits and next slice
 
-R-30-04c2 owns generated typed Java proxies, reusable bridge bootstrap and a broader
-Flight value schema. Application handlers and request-context injection remain
+R-30-04c2a generates and exercises typed native function/form factories from
+producer JARs. R-30-04c2b retains client props/codec ownership, client proxies,
+reusable bridge bootstrap and broader Flight values. Application handlers and request-context injection remain
 explicit Java; small framework adapters still expose their runtime functions.
 Generated metadata is not a substitute for Spring authentication, authorization,
 tenant isolation, file policy, production streaming, deployment compatibility or
