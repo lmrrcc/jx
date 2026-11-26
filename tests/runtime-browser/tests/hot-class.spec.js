@@ -27,7 +27,7 @@ const captured = page => page.evaluate(() => {
   catch (error) { return {error: error.message}; }
 });
 
-test('Pure checkpoints strict null state and invalid metadata reject before touching the live root', async ({page}) => {
+test('strict null props and state and invalid metadata reject before touching the live root', async ({page}) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await open(page);
@@ -42,12 +42,12 @@ test('Pure checkpoints strict null state and invalid metadata reject before touc
     try {
       return {calls, strictNull: globalThis.hotClassAdmission('strict-null'),
         metadata: globalThis.hotClassAdmission('invalid-metadata'),
-        pure: globalThis.hotClassAdmission('pure-state')};
+        props: globalThis.hotClassAdmission('null-props')};
     } finally { hot.capture = capture; hot.dispose = dispose; }
   });
   expect(attempts.strictNull).toContain('non-null');
   expect(attempts.metadata).toContain('signature');
-  expect(attempts.pure).toContain('Pure');
+  expect(attempts.props).toContain('non-null');
   expect(attempts.calls).toEqual([]);
   expect(await page.locator('#class-value').evaluate((node, old) => node === old, original)).toBe(true);
   await original.dispose();

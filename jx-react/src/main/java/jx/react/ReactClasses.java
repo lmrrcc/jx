@@ -134,7 +134,8 @@ final class ReactClasses {
                 type.lifecycle(ClassComponentType.Lifecycle.WILL_UPDATE), type.lifecycle(ClassComponentType.Lifecycle.UNSAFE_WILL_UPDATE));
         JSObject ref = javaRef == null ? null : ref(REFS, javaRef, instance ->
                 javaRef.attach(instance == null ? null : peer(instance)));
-        return checkpoint ? ClassCheckpoints.element(constructor, encodedProps, key, path, ref, overrides)
+        boolean trackSkipped = !type.pure() || type.lifecycle(ClassComponentType.Lifecycle.SHOULD_UPDATE);
+        return checkpoint ? ClassCheckpoints.element(constructor, encodedProps, key, path, ref, overrides, trackSkipped)
                 : element(constructor, encodedProps, key, path, ref, overrides);
     }
 

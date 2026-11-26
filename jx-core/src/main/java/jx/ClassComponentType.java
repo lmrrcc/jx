@@ -210,7 +210,12 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      * prevent replacement until this owner is removed. Restored owners must commit in the initial
      * tree; missing or delayed owners fail readiness and cannot restore into a later insertion.
      * This is not complete class hot reload.
-     * Pure classes remain unqualified and are rejected when configuring the descriptor.
+     * Native Pure classes retain their shallow comparison. Checkpointing does not add a
+     * custom should-update policy or changing framework prop to their default comparison.
+     * A declared custom Pure policy keeps native dispatch and React's development warning.
+     * State and values reachable from it must remain immutable: the codec encodes declared
+     * state values, not identity or mutable ambient state. A default Pure bailout with
+     * unchanged shallow fields therefore retains the same committed payload.
      * For nullable aggregate state and optional fields, the explicit codec must preserve
      * null, absence, own undefined and each present value independently. Every decoded
      * non-null state still validates against this descriptor's exact state schema; a null
@@ -222,11 +227,10 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      * The current loader invokes the new decoder after disposing the old root. A decoder
      * exception or schema-invalid result fails readiness rather than silently resetting;
      * this API does not preflight candidate codecs or arbitrary startup code before teardown.
-     * @throws IllegalArgumentException if this descriptor is Pure or checkpoint metadata is invalid
+     * @throws IllegalArgumentException if checkpoint metadata is invalid
      */
     public ClassComponentType<P,S,C> withStateCheckpoint(String signature, StateCodec<S> codec) {
-        if (pure) throw new IllegalArgumentException("Pure class checkpoints are not qualified");
-        return new ClassComponentType<>(name, props, state, factory, context, false, lifecycles,
+        return new ClassComponentType<>(name, props, state, factory, context, pure, lifecycles,
                 derivedState, derivedError, contextUpdate, nullableState, new Checkpoint<>(signature, codec), defaultProps, legacy);
     }
     /** Renderer metadata, or null when this descriptor has not opted in. */

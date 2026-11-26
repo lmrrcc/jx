@@ -35,8 +35,8 @@ final class ClassCheckpoints<S> {
         return restored;
     }
 
-    static JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides) {
-        return element(OWNER, constructor, props, key, path, ref, overrides);
+    static JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides, boolean trackSkipped) {
+        return element(OWNER, constructor, props, key, path, ref, overrides, trackSkipped);
     }
     @JSBody(script = """
         return function ClassCheckpointOwner(input) {
@@ -64,13 +64,17 @@ final class ClassCheckpoints<S> {
             }, [owner, input.path, root]);
             // A native class may receive a props copy for ref/default resolution.
             // The attempt token survives that public operation; props identity need not.
-            var attempt = {};
+            // Default native Pure must see stable framework props. Its own commits
+            // observe changes; a same-fields bailout keeps the immutable payload.
+            var attempt = input.trackSkipped ? {} : null;
             var childProps = Object.assign({}, input.values, {__jxPath: input.path,
-                __jxCheckpointOwner: owner, __jxCheckpointAttempt: attempt});
+                __jxCheckpointOwner: owner});
+            if (attempt !== null) childProps.__jxCheckpointAttempt = attempt;
             if (input.forwardedRef !== null) childProps.ref = input.forwardedRef;
             var element = React.createElement(input.type, childProps);
             if (input.overrides !== null) element = React.cloneElement(element, input.overrides);
             React.useInsertionEffect(function() {
+                if (attempt === null) return;
                 if (hot.classOwners.get(owner.path) !== owner
                     || !owner.root || hot.roots.get(owner.root.id) !== owner.root) return;
                 var journal = owner.journal;
@@ -92,11 +96,12 @@ final class ClassCheckpoints<S> {
         };
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
     private static native JSObject ownerType();
-    @JSBody(params = {"owner", "constructor", "props", "key", "path", "ref", "overrides"}, script = """
+    @JSBody(params = {"owner", "constructor", "props", "key", "path", "ref", "overrides", "trackSkipped"}, script = """
         return React.createElement(owner, {type: constructor, values: props,
-            key: key === null ? undefined : key, path: path, forwardedRef: ref, overrides: overrides});
+            key: key === null ? undefined : key, path: path, forwardedRef: ref, overrides: overrides,
+            trackSkipped: trackSkipped});
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject element(JSObject owner, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides);
+    private static native JSObject element(JSObject owner, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides, boolean trackSkipped);
 
     @JSBody(params = {"props", "signature", "schema"}, script = """
         var hot = globalThis.__JX_HOT__, saved = hot.incomingClasses.get(props.__jxPath);

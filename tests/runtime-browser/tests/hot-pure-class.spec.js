@@ -104,3 +104,24 @@ test('a hidden Pure own update remains unqualified and deleting its owner cannot
   await expect(page.locator('#pure-value')).toHaveText('0:light');
   expect((await capture(page)).snapshot.classes[0].payload).toBe('0');
 });
+
+test('default Pure without attempt metadata still rejects an external React root before disposal', async ({page}) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await open(page);
+  await page.evaluate(() => globalThis.hotPureExternalMount());
+  await expect(page.locator('#external-pure-root #pure-value')).toHaveText('0:light');
+  const owned = await page.locator('#root #pure-value').elementHandle();
+  const external = await page.locator('#external-pure-root #pure-value').elementHandle();
+  expect((await capture(page)).error).toContain('outside a JX-owned root');
+  await expect(replace(page)).rejects.toThrow('Class checkpoint capture unqualified');
+  expect(await page.locator('#root #pure-value').evaluate((node, old) => node === old, owned)).toBe(true);
+  expect(await page.locator('#external-pure-root #pure-value').evaluate((node, old) => node === old, external)).toBe(true);
+  await page.locator('#pure-triple').click();
+  await expect(page.locator('#root #pure-value')).toHaveText('3:light');
+  await page.evaluate(() => globalThis.hotPureExternalUnmount());
+  await expect(page.locator('#external-pure-root')).toHaveCount(0);
+  expect(await capture(page)).toMatchObject({snapshot: {classes: [{payload: '3'}]}});
+  await owned.dispose(); await external.dispose();
+  expect(errors).toEqual([]);
+});
