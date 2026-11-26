@@ -98,6 +98,38 @@ class ReferenceRegistryTest {
         assertThrows(IllegalArgumentException.class, () -> generator.generate("invalid/build", root, output, List.of(binding), List.of(server)));
     }
 
+    @Test void compiledClientBootstrapIsBoundedOwnedAndAttestedInBothEnvironments() throws Exception {
+        Path root = project();
+        var producer = source(root, "shared:client-props:1", ReferenceDescriptor.Kind.CLIENT_PROPS, "fixture.ui", List.of("Panel"));
+        Path compiled = root.resolve("target/browser/application.js");
+        Files.createDirectories(compiled.getParent());
+        Files.writeString(compiled, "export function clientReferences() { throw new Error('Only invoked at runtime'); }\n");
+        var binding = new ReferenceModule(); binding.setId("fixture.ui");
+        binding.setBrowserEntry("target/browser/application.js"); binding.setSsrEntry("target/browser/application.js");
+        Path output = root.resolve("target/generated");
+        generator.generate("build-one", root, output, List.of(binding), List.of(producer));
+        String browser = Files.readString(output.resolve("client/fixture.ui.mjs"));
+        String ssr = Files.readString(output.resolve("ssr/fixture.ui.mjs"));
+        assertTrue(browser.startsWith("'use client';"));
+        assertFalse(ssr.contains("'use client'"));
+        for (String module : List.of(browser, ssr)) {
+            assertTrue(module.contains("clientReferences as __jxBootstrap"));
+            assertTrue(module.contains("__jxModule.describe(__jxRef0)"));
+            assertTrue(module.contains("\"fixture.ui.ref0\""));
+            assertTrue(module.contains(".schema !== \"text-v1\""));
+        }
+        assertTrue(Files.readString(output.resolve("inputs.json")).contains(ReferenceScanner.hash(Files.readAllBytes(compiled))));
+        assertThrows(IOException.class, () -> generator.generate("build-one", root, output,
+                List.of(clientModule("fixture.ui")), List.of(producer)));
+        binding.setBrowserBridge("bridges/browser.mjs");
+        assertThrows(IOException.class, () -> generator.generate("build-one", root, output, List.of(binding), List.of(producer)));
+        binding.setBrowserBridge(null); binding.setSsrEntry("target/missing.js");
+        assertThrows(IOException.class, () -> generator.generate("build-one", root, output, List.of(binding), List.of(producer)));
+        binding.setSsrEntry("target/browser/application.js");
+        Files.write(compiled, new byte[16 * 1024 * 1024 + 1]);
+        assertThrows(IOException.class, () -> generator.generate("build-one", root, output, List.of(binding), List.of(producer)));
+    }
+
     @Test void invalidExternalOutputIsRejectedBeforeCreatingDirectories() throws Exception {
         Path root = project();
         Path outside = temporary.resolve("outside/not-created");
@@ -149,9 +181,10 @@ class ReferenceRegistryTest {
         String inputHash = ReferenceScanner.hash(Files.readAllBytes(input));
         var entries = new ArrayList<ReferenceDescriptor>();
         for (int i = 0; i < exports.size(); i++) entries.add(new ReferenceDescriptor(kind, module, exports.get(i),
-                module + ".ref" + i, "text-v1", kind == ReferenceDescriptor.Kind.CLIENT ? "" : "text-v1", "fixture.References",
+                module + ".ref" + i, "text-v1", kind.client() ? "" : "text-v1", "fixture.References",
                 kind == ReferenceDescriptor.Kind.CLIENT ? "JX" : "READ" + i,
                 kind == ReferenceDescriptor.Kind.CLIENT ? "Ljx/ComponentType<Ljava/lang/String;>;"
+                        : kind == ReferenceDescriptor.Kind.CLIENT_PROPS ? "Ljx/ClientPropsContract<Ljava/lang/String;>;"
                         : "Ljx/ServerFunction$Contract<Ljava/lang/String;Ljava/lang/String;>;", inputHash));
         var index = new ReferenceIndex(entries);
         return new ReferenceArchives.Loaded(artifact, ReferenceScanner.hash(index.bytes()), index,

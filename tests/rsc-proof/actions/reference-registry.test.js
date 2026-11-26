@@ -16,7 +16,7 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 test('generated JAR contracts identify actual TeaVM native exports before invocation', async () => {
   const manifest = generated.verify();
-  const server = manifest.entries.filter(entry => entry.kind !== 'CLIENT');
+  const server = manifest.entries.filter(entry => entry.kind === 'FUNCTION' || entry.kind === 'FORM');
   assert.equal(server.length, 2);
   const exports = await import(pathToFileURL(join(directory, 'server/notes-server.mjs')));
   for (const entry of server) {

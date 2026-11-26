@@ -28,6 +28,14 @@ public final class ReferenceScanner {
         String hash = hash(bytes);
         List<ReferenceDescriptor> result = new ArrayList<>();
         for (FieldModel field : model.fields()) {
+            for (Annotation annotation : annotations(field)) if (annotation.className().stringValue().equals("Ljx/ClientReference;")) {
+                requirePublic(model); requireField(field);
+                var signature = signature(field, "Ljx/ClientPropsContract;", 1);
+                requireMembers(annotation, Set.of("module", "exportName", "id", "propsSchema"));
+                result.add(new ReferenceDescriptor(ReferenceDescriptor.Kind.CLIENT_PROPS, text(annotation, "module"),
+                        text(annotation, "exportName"), text(annotation, "id"), text(annotation, "propsSchema"), "", owner,
+                        field.fieldName().stringValue(), signature, hash));
+            }
             for (Annotation annotation : annotations(field)) if (annotation.className().stringValue().equals("Ljx/ServerReference;")) {
                 requirePublic(model); requireField(field);
                 String descriptor = field.fieldType().stringValue();

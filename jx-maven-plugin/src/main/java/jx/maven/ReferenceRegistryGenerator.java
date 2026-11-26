@@ -45,18 +45,29 @@ final class ReferenceRegistryGenerator {
         List<String> clients = new ArrayList<>(), servers = new ArrayList<>(), ssr = new ArrayList<>();
         for (var binding : modules.entrySet()) {
             var entries = index.entries().stream().filter(entry -> entry.module().equals(binding.getKey())).toList();
-            boolean client = entries.getFirst().kind() == ReferenceDescriptor.Kind.CLIENT;
-            if (entries.stream().anyMatch(entry -> (entry.kind() == ReferenceDescriptor.Kind.CLIENT) != client))
+            boolean client = entries.getFirst().kind().client();
+            if (entries.stream().anyMatch(entry -> entry.kind().client() != client))
                 throw new IOException("A logical module cannot mix client and server exports");
             var module = binding.getValue();
             if (client) {
                 if (module.getServerBridge() != null) throw new IOException("Client module has a server bridge");
                 String browser = "client/" + binding.getKey() + ".mjs", server = "ssr/" + binding.getKey() + ".mjs";
-                files.put(browser, bytes(clientBridge(entries, relative(output.resolve(browser), owned(root, module.getBrowserBridge(), inputs)), true)));
-                files.put(server, bytes(clientBridge(entries, relative(output.resolve(server), owned(root, module.getSsrBridge(), inputs)), false)));
+                boolean bootstrap = module.getBrowserEntry() != null || module.getSsrEntry() != null;
+                if (bootstrap) {
+                    if (module.getBrowserBridge() != null || module.getSsrBridge() != null ||
+                            entries.stream().anyMatch(entry -> entry.kind() != ReferenceDescriptor.Kind.CLIENT_PROPS))
+                        throw new IOException("Generated client bootstrap requires only shared props contracts and compiled entries");
+                    files.put(browser, bytes(clientBootstrap(entries, relative(output.resolve(browser), owned(root, module.getBrowserEntry(), inputs, 16 * 1024 * 1024)), true)));
+                    files.put(server, bytes(clientBootstrap(entries, relative(output.resolve(server), owned(root, module.getSsrEntry(), inputs, 16 * 1024 * 1024)), false)));
+                } else {
+                    if (entries.stream().anyMatch(entry -> entry.kind() == ReferenceDescriptor.Kind.CLIENT_PROPS))
+                        throw new IOException("Shared client props require generated bootstrap entries");
+                    files.put(browser, bytes(clientBridge(entries, relative(output.resolve(browser), owned(root, module.getBrowserBridge(), inputs)), true)));
+                    files.put(server, bytes(clientBridge(entries, relative(output.resolve(server), owned(root, module.getSsrBridge(), inputs)), false)));
+                }
                 clients.add(binding.getKey()); ssr.add(binding.getKey());
             } else {
-                if (module.getBrowserBridge() != null || module.getSsrBridge() != null) throw new IOException("Server module has a client/SSR bridge");
+                if (module.getBrowserBridge() != null || module.getSsrBridge() != null || module.getBrowserEntry() != null || module.getSsrEntry() != null) throw new IOException("Server module has a client/SSR bridge");
                 String name = "server/" + binding.getKey() + ".mjs";
                 files.put(name, bytes(serverBridge(entries, relative(output.resolve(name), owned(root, module.getServerBridge(), inputs)))));
                 servers.add(binding.getKey());
@@ -99,6 +110,22 @@ final class ReferenceRegistryGenerator {
             code.append("if (typeof runtime[").append(json(entry.exportName())).append("] !== 'function') throw new TypeError('Missing declared client component');\nconst __jxRef")
                     .append(i).append(" = runtime[").append(json(entry.exportName())).append("];\nexport {__jxRef")
                     .append(i).append(" as ").append(entry.exportName()).append("};\n");
+        }
+        return code.toString();
+    }
+    private static String clientBootstrap(List<ReferenceDescriptor> entries, String entrypoint, boolean browser) {
+        StringBuilder code = new StringBuilder(browser ? "'use client';\n" : "// Generated normal-React SSR bootstrap.\n");
+        code.append("import {clientReferences as __jxBootstrap} from ").append(json(entrypoint)).append(";\n")
+                .append("const __jxModule = __jxBootstrap();\nif (!__jxModule || !__jxModule.byId || typeof __jxModule.describe !== 'function') throw new TypeError('Invalid client reference bootstrap');\n")
+                .append("const __jxIds = ").append(jsonArray(entries.stream().map(ReferenceDescriptor::id).toList())).append(";\n")
+                .append("if (Reflect.ownKeys(__jxModule.byId).length !== __jxIds.length || __jxIds.some(id => !Object.hasOwn(__jxModule.byId, id))) throw new TypeError('Client bootstrap differs from manifest');\n");
+        for (int i = 0; i < entries.size(); i++) {
+            var entry = entries.get(i);
+            code.append("const __jxRef").append(i).append(" = __jxModule.byId[").append(json(entry.id())).append("];\n")
+                    .append("const __jxMeta").append(i).append(" = typeof __jxRef").append(i).append(" === 'function' ? __jxModule.describe(__jxRef").append(i).append(") : null;\n")
+                    .append("if (!__jxMeta").append(i).append(" || __jxMeta").append(i).append(".id !== ").append(json(entry.id()))
+                    .append(" || __jxMeta").append(i).append(".schema !== ").append(json(entry.inputSchema())).append(") throw new TypeError('Runtime client contract differs from generated registry');\n")
+                    .append("export {__jxRef").append(i).append(" as ").append(entry.exportName()).append("};\n");
         }
         return code.toString();
     }
@@ -183,12 +210,15 @@ final class ReferenceRegistryGenerator {
                 """.replace("EXPECTED", json(digest)).replace("INPUT_DIGEST", json(inputDigest)).replace("CLIENTS", jsonArray(clients)).replace("SERVERS", jsonArray(servers));
     }
     private static Path owned(Path root, String relative, List<ReferenceArchives.Input> inputs) throws IOException {
+        return owned(root, relative, inputs, 1024 * 1024);
+    }
+    private static Path owned(Path root, String relative, List<ReferenceArchives.Input> inputs, long maximum) throws IOException {
         if (relative == null || !relative.matches("[A-Za-z0-9_./-]+") || relative.startsWith("/")) throw new IOException("Expected portable canonical project-relative bridge path");
         Path path = Path.of(relative);
         if (path.isAbsolute() || !path.normalize().equals(path) || path.startsWith("..") ||
                 !path.toString().replace(java.io.File.separatorChar, '/').equals(relative)) throw new IOException("Noncanonical bridge path");
         Path file = root.resolve(path).toRealPath();
-        if (!file.startsWith(root) || !file.equals(root.resolve(path)) || !Files.isRegularFile(file) || Files.size(file) > 1024 * 1024) throw new IOException("Unowned or oversized reference bridge");
+        if (!file.startsWith(root) || !file.equals(root.resolve(path)) || !Files.isRegularFile(file) || Files.size(file) > maximum) throw new IOException("Unowned or oversized reference bridge/entry");
         byte[] bytes = Files.readAllBytes(file); inputs.add(new ReferenceArchives.Input(file, bytes.length, ReferenceScanner.hash(bytes)));
         return file;
     }

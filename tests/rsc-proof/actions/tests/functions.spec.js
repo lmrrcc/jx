@@ -103,7 +103,7 @@ test('HTTP authority, codec schema, export allowlist and nested server-reference
   for (const headers of [
     {'X-JX-CSRF': 'incorrect'}, {Origin: 'https://attacker.invalid'},
     {'X-JX-Build': 'stale'}, {'X-JX-Schema': 'wrong'}, {'X-JX-Action': 'notes.save.v1#preview'},
-    {'X-JX-Action': '__proto__'}, {'X-JX-Operation': '../module'}
+    {'X-JX-Action': '__proto__'}, {'X-JX-Action': 'counter.client.v1'}, {'X-JX-Operation': '../module'}
   ]) {
     const response = await post(context, side, csrf, 'notes.save.v1', args, headers);
     expect([400, 403]).toContain(response.status());

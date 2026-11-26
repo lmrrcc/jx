@@ -5,9 +5,13 @@ export function validateManifest(manifest, modules) {
     throw new Error('Invalid proof client manifest');
   }
   for (const module of modules) {
+    const root = new URL('.', import.meta.url).href;
+    if (typeof module !== 'string' || !module.startsWith(root)) throw new Error('Invalid proof module owner');
+    const relative = decodeURIComponent(module.slice(root.length));
+    if (!/^[a-zA-Z0-9_./-]+$/.test(relative) || relative.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('Invalid proof module path');
     const entry = manifest[module];
     if (!Object.hasOwn(manifest, module) || entry === null || typeof entry !== 'object' ||
-        entry.id !== './' + module.slice(module.lastIndexOf('/') + 1) || entry.name !== '*' ||
+        entry.id !== './' + relative || entry.name !== '*' ||
         !Array.isArray(entry.chunks) || entry.chunks.length < 2 || entry.chunks.length > 16 || entry.chunks.length % 2) {
       throw new Error('Invalid proof client reference');
     }

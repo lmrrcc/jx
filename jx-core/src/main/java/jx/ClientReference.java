@@ -9,9 +9,12 @@ import java.lang.annotation.Target;
  * client export. The class must expose its typed public static final JX descriptor.
  * This describes the explicit props transport schema; it does not generate a
  * codec or authorize arbitrary native values. The producer JAR retains the
- * declaration and the consuming build chooses browser/SSR bridge files. */
+ * declaration and the consuming build chooses browser/SSR bridge files.
+ * On a field, the declaration instead requires a public static final
+ * {@link ClientPropsContract}; generated consumers use that shared codec and
+ * validate its ID/schema before binding or exporting a component. */
 @Retention(RetentionPolicy.CLASS)
-@Target(ElementType.TYPE)
+@Target({ElementType.TYPE, ElementType.FIELD})
 public @interface ClientReference {
     String id();
     String module();

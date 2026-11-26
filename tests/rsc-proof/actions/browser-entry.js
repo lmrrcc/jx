@@ -2,7 +2,7 @@ import {createFromFetch, createFromReadableStream, encodeReply} from 'react-serv
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {createElement, useEffect, StrictMode} from 'react';
 import {manifest} from '../client/target/jx/references/public.mjs';
-const contracts = new Map(manifest.entries.filter(entry => entry.kind !== 'CLIENT').map(entry => [entry.id, entry]));
+const contracts = new Map(manifest.entries.filter(entry => entry.kind === 'FUNCTION' || entry.kind === 'FORM').map(entry => [entry.id, entry]));
 const side = new URL(location.href).searchParams.get('side');
 const csrf = document.querySelector('meta[name="csrf"]').content;
 async function callServer(id, args) {

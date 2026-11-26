@@ -39,7 +39,8 @@ import javax.tools.ToolProvider;
  *
  * <p>Generated bind/export methods validate the actual contract ID and codec schemas
  * before delegation, and retain the existing request-context/handler ownership rules.
- * Client component metadata is deliberately left to the separate props-codec boundary.
+ * Shared ClientPropsContract fields generate client bindings/exports. Legacy
+ * component-only metadata does not infer a codec from a component's Java fields.
  */
 public final class ReferenceJavaGenerator {
     private ReferenceJavaGenerator() {}
@@ -98,8 +99,12 @@ public final class ReferenceJavaGenerator {
                     throw invalid(entry, "Reference field is not public static final");
                 if (field.asType().getKind() != TypeKind.DECLARED || !(field.asType() instanceof DeclaredType contract) || !(contract.asElement() instanceof TypeElement contractType))
                     throw invalid(entry, "Reference field has no concrete contract type");
-                String expected = entry.kind() == ReferenceDescriptor.Kind.FORM ? "jx.ServerFormAction.Contract" : "jx.ServerFunction.Contract";
-                int arity = entry.kind() == ReferenceDescriptor.Kind.FORM ? 1 : 2;
+                String expected = switch (entry.kind()) {
+                    case FORM -> "jx.ServerFormAction.Contract";
+                    case CLIENT_PROPS -> "jx.ClientPropsContract";
+                    default -> "jx.ServerFunction.Contract";
+                };
+                int arity = entry.kind() == ReferenceDescriptor.Kind.FUNCTION ? 2 : 1;
                 if (!contractType.getQualifiedName().contentEquals(expected) || contract.getTypeArguments().size() != arity)
                     throw invalid(entry, "Reference field generic contract differs from its verified descriptor");
                 var types = new ArrayList<String>();
@@ -193,6 +198,9 @@ public final class ReferenceJavaGenerator {
         members = members.stream().sorted(Comparator.comparing(value -> value.descriptor().member())).toList();
         for (int i = 0; i < members.size(); i++) {
             var member = members.get(i); var entry = member.descriptor();
+            if (entry.kind() == ReferenceDescriptor.Kind.CLIENT_PROPS) {
+                clientSource(out, member, i); continue;
+            }
             String input = member.types().getFirst(), output = member.types().getLast();
             String contract = entry.kind() == ReferenceDescriptor.Kind.FORM ? "jx.ServerFormAction.Contract<" + input + ">"
                     : "jx.ServerFunction.Contract<" + input + ", " + output + ">";
@@ -218,6 +226,26 @@ public final class ReferenceJavaGenerator {
                     .append("(checked").append(i).append("(), verifiedContext, handler);\n    }\n");
         }
         return out.append("}\n").toString();
+    }
+    private static void clientSource(StringBuilder out, Member member, int index) {
+        var entry = member.descriptor(); String type = member.types().getFirst();
+        String contract = "jx.ClientPropsContract<" + type + ">";
+        String local = "__jxContract";
+        while (member.owner().equals(local) || member.owner().startsWith(local + ".")) local += "_";
+        out.append("    private static ").append(contract).append(" checked").append(index).append("() {\n        ")
+                .append(contract).append(' ').append(local).append(" = java.util.Objects.requireNonNull(").append(member.owner()).append('.').append(entry.member())
+                .append(", \"Client props contract is null\");\n        if (!").append(quote(entry.id())).append(".equals(").append(local).append(".id()) || !")
+                .append(quote(entry.inputSchema())).append(".equals(").append(local).append(".props().schema()))")
+                .append(" throw new java.lang.IllegalStateException(\"Runtime client contract differs from generated reference: ").append(entry.id()).append("\");\n        return ").append(local).append(";\n    }\n");
+        out.append("    /** Bind the native Flight client reference using the shared portable props codec. */\n    public static jx.ComponentType<")
+                .append(type).append("> bind").append(entry.member()).append("(org.teavm.jso.JSObject nativeReference) {\n        return jx.react.ReactClientReferences.bind(checked")
+                .append(index).append("(), nativeReference);\n    }\n");
+        String authored = "__JxAuthoredProps";
+        while (type.contains(authored)) authored += "_";
+        out.append("    /** Export a Java component through the shared codec, with a pure typed props adapter. */\n    public static <")
+                .append(authored).append("> jx.react.ReactClientReferences.Export export").append(entry.member())
+                .append("(jx.ComponentType<").append(authored).append("> component, java.util.function.Function<").append(type).append(", ").append(authored).append("> adapt) {\n        return jx.react.ReactClientReferences.export(checked")
+                .append(index).append("(), component, adapt);\n    }\n");
     }
     private static String quote(String value) {
         StringBuilder result = new StringBuilder("\"");

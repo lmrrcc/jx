@@ -6,7 +6,8 @@ import {dirname, resolve} from 'node:path';
 import {validateManifest} from './manifest.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const modules = ['jx', 'reference'].map(side => pathToFileURL(resolve(here, side + '-client.js')).href);
+const modules = ['client/target/jx/references/client/counter-client.mjs', 'reference-client.js']
+  .map(file => pathToFileURL(resolve(here, file)).href);
 const manifest = JSON.parse(await readFile(resolve(here, 'target/site/react-client-manifest.json'), 'utf8'));
 
 test('generated client references are bounded and every advertised chunk exists', async () => {
@@ -38,7 +39,7 @@ test('server application code and sources are absent from all browser chunks and
   let javaClient = false;
   for (const name of files) {
     const source = await readFile(resolve(here, 'target/site', name), 'utf8');
-    if (source.includes('__jxRscClient')) javaClient = true;
+    if (source.includes('counter-props-v1')) javaClient = true;
     for (const forbidden of ['ServerPage', 'ServerEntry', 'CacheProbe', 'AsyncContextProbe', 'ObserverErrorProbe', 'jx.fixture.rsc.server', '__jxRscProof', '/server/src/']) {
       assert.ok(!source.includes(forbidden), name + ' contains server code/source: ' + forbidden);
     }

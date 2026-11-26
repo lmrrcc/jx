@@ -9,7 +9,10 @@ import javax.lang.model.SourceVersion;
  * packaged class before an imported descriptor is admitted. */
 public record ReferenceDescriptor(Kind kind, String module, String exportName, String id,
         String inputSchema, String outputSchema, String owner, String member, String signature, String classHash) {
-    public enum Kind { FUNCTION, FORM, CLIENT }
+    public enum Kind {
+        FUNCTION, FORM, CLIENT, CLIENT_PROPS;
+        public boolean client() { return this == CLIENT || this == CLIENT_PROPS; }
+    }
     private static final Set<String> RESERVED = Set.of("default", "class", "function", "var", "let", "const",
             "export", "import", "return", "throw", "new", "delete", "typeof", "void", "instanceof", "in", "of",
             "await", "yield", "super", "this", "if", "else", "for", "while", "do", "switch", "case", "break",
@@ -21,8 +24,8 @@ public record ReferenceDescriptor(Kind kind, String module, String exportName, S
         if (!Objects.requireNonNull(exportName, "exportName").matches("[A-Za-z_$][A-Za-z0-9_$]{0,127}") || RESERVED.contains(exportName))
             throw new IllegalArgumentException("Invalid reference export: " + exportName);
         schema(inputSchema); Objects.requireNonNull(outputSchema, "outputSchema");
-        if (kind == Kind.CLIENT) {
-            if (!outputSchema.isEmpty() || !"JX".equals(member)) throw new IllegalArgumentException("Invalid client descriptor shape");
+        if (kind.client()) {
+            if (!outputSchema.isEmpty() || kind == Kind.CLIENT && !"JX".equals(member)) throw new IllegalArgumentException("Invalid client descriptor shape");
         } else {
             schema(outputSchema);
             if (kind == Kind.FORM && !inputSchema.equals(outputSchema)) throw new IllegalArgumentException("Form state schemas differ");

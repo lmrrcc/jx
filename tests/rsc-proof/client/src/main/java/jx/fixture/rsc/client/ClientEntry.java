@@ -1,20 +1,20 @@
 package jx.fixture.rsc.client;
 
-import jx.fixture.rsc.CounterProps;
-import jx.react.React;
-import org.teavm.jso.JSBody;
+import java.util.List;
+import jx.fixture.rsc.CounterPropsReferences;
+import jx.react.ReactClientReferences;
+import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
 
-/** Framework-owned typed decoder for the registered client component. */
+/** Java-only module entry. The shared JAR owns its props codec; Maven generates
+ * the browser/normal-React SSR bootstrap around this native export. */
 public final class ClientEntry {
     private ClientEntry() {}
-    public static void main(String[] arguments) {
-        register(React.exportComponent(Counter.JX, props -> new Counter.Props(new CounterProps(initial(props), label(props)))));
-    }
-    @JSBody(params = "counter", script = "globalThis.__jxRscClient = {Counter: counter};")
-    private static native void register(JSObject counter);
-    @JSBody(params = "props", script = "if (!Number.isInteger(props.initial) || props.initial < 0 || props.initial > 100) throw new Error('Invalid counter initial value'); return props.initial;")
-    private static native int initial(JSObject props);
-    @JSBody(params = "props", script = "if (typeof props.label !== 'string') throw new Error('Invalid counter label'); return props.label;")
-    private static native String label(JSObject props);
+    private static final JSObject MODULE = ReactClientReferences.module(List.of(
+            CounterPropsReferences.exportCONTRACT(Counter.JX, Counter.Props::new)));
+    public static void main(String[] arguments) {}
+    @JSExport public static JSObject clientReferences() { return MODULE; }
+    @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
+    @JSExport public static JSObject nullableClientElement(JSObject reference) { return ClientPropsProbe.element(reference); }
+    @JSExport public static boolean originalClientPropsFailure(JSObject error) { return ClientPropsProbe.originalFailure(error); }
 }

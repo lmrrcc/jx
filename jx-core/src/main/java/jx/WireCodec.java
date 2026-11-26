@@ -1,6 +1,6 @@
 package jx;
 
-/** Explicit portable schema for a typed server-function argument or result.
+/** Explicit portable schema for typed server-function values or client props.
  * A string is carried inside React's actual Flight protocol; Java objects never
  * cross runtime generations. This first transport supports at most 65,536 UTF-16
  * code units per encoded value, independently of the host's stricter byte limits.

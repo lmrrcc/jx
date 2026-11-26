@@ -41,6 +41,8 @@ class ReferenceJavaGeneratorTest {
                 @ServerReference(id="producer.save", module="producer.actions", exportName="save",
                         inputSchema="model-v1", outputSchema="model-v1")
                 public static final ServerFormAction.Contract<Model> SAVE = null;
+                @ClientReference(id="producer.panel", module="producer.client", exportName="Panel", propsSchema="model-v1")
+                public static final ClientPropsContract<Model> PANEL = null;
                 public static final class Nested {
                     @ServerReference(id="producer.nested", module="producer.actions", exportName="nested",
                             inputSchema="nested-v1", outputSchema="text-v1")
@@ -86,6 +88,12 @@ class ReferenceJavaGeneratorTest {
                     }
                     public static ServerFormAction<Actions.Model> form(JSObject reference) {
                         return ActionsReferences.bindSAVE(reference);
+                    }
+                    public static ComponentType<Actions.Model> client(JSObject reference) {
+                        return ActionsReferences.bindPANEL(reference);
+                    }
+                    public static jx.react.ReactClientReferences.Export exportClient(ComponentType<Actions.Model> component) {
+                        return ActionsReferences.exportPANEL(component, java.util.function.Function.identity());
                     }
                     public static ServerFunction<Actions.Box<String>.Nested<Actions.Request[]>,String> nested(JSObject reference) {
                         return Actions$NestedReferences.bindNESTED(reference);
@@ -201,6 +209,12 @@ class ReferenceJavaGeneratorTest {
                             "producer.fetch", codec(() -> inputSchema), codec(() -> outputSchema));
                     @ServerReference(id="producer.save", module="producer.actions", exportName="save", inputSchema="state-v1", outputSchema="state-v1")
                     public static final ServerFormAction.Contract<String> SAVE = new ServerFormAction.Contract<>("producer.save", codec(() -> stateSchema));
+                    @ClientReference(id="producer.panel", module="producer.client", exportName="Panel", propsSchema="state-v1")
+                    public static final ClientPropsContract<String> PANEL = new ClientPropsContract<>("producer.panel", codec(() -> stateSchema));
+                    @ClientReference(id="producer.bad-panel", module="producer.client", exportName="BadPanel", propsSchema="state-v1")
+                    public static final ClientPropsContract<String> BAD_PANEL = new ClientPropsContract<>("producer.different", codec(() -> stateSchema));
+                    @ClientReference(id="producer.null-panel", module="producer.client", exportName="NullPanel", propsSchema="state-v1")
+                    public static final ClientPropsContract<String> NULL_PANEL = null;
                     @ServerReference(id="producer.bad-id", module="producer.actions", exportName="badId", inputSchema="input-v1", outputSchema="output-v1")
                     public static final ServerFunction.Contract<String,String> BAD_ID = new ServerFunction.Contract<>(
                             "producer.different", codec(() -> inputSchema), codec(() -> outputSchema));
@@ -235,6 +249,16 @@ class ReferenceJavaGeneratorTest {
                         mismatch(() -> ValidationActionsReferences.bindBAD_ID(null), "producer.bad-id");
                         ValidationActions.stateSchema = "state-v2";
                         mismatch(() -> ValidationActionsReferences.bindSAVE(null), "producer.save");
+                        mismatch(() -> ValidationActionsReferences.bindPANEL(null), "producer.panel");
+                        mismatch(() -> ValidationActionsReferences.exportPANEL(null,
+                                value -> { contexts++; return value; }), "producer.panel");
+                        ValidationActions.stateSchema = "state-v1";
+                        mismatch(() -> ValidationActionsReferences.bindBAD_PANEL(null), "producer.bad-panel");
+                        try { ValidationActionsReferences.bindNULL_PANEL(null); throw new AssertionError("Accepted null client contract"); }
+                        catch (NullPointerException expected) {
+                            if (!"Client props contract is null".equals(expected.getMessage())) throw new AssertionError(expected);
+                        }
+                        ValidationActions.stateSchema = "state-v2";
                         mismatch(() -> ValidationActionsReferences.exportSAVE(
                                 () -> { contexts++; return "verified"; },
                                 (context, previous, fields) -> jx.Promise.resolved(previous)), "producer.save");

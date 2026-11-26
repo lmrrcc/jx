@@ -24,7 +24,7 @@ const testKey = process.env.ACTIONS_TEST_KEY;
 if (!/^[a-zA-Z0-9-]{32,80}$/.test(testKey || '')) throw new Error('Explicit fixture test key required');
 const sides = new Map([['jx', java], ['reference', reference]]);
 const metadata = generated.payload;
-const allowed = new Map(metadata.entries.filter(entry => entry.kind !== 'CLIENT').map(entry => [entry.id,
+const allowed = new Map(metadata.entries.filter(entry => entry.kind === 'FUNCTION' || entry.kind === 'FORM').map(entry => [entry.id,
   {entry, schema: entry.kind === 'FORM' ? entry.input : entry.input + '/' + entry.output, arity: entry.kind === 'FORM' ? 2 : 1}]));
 function exported(side, id) {
   const entry = allowed.get(id)?.entry;
@@ -108,7 +108,7 @@ function argumentsFor(action, args) {
   return args;
 }
 async function start() {
-  const components = metadata.entries.filter(entry => entry.kind === 'CLIENT');
+  const components = metadata.entries.filter(entry => entry.kind === 'CLIENT' || entry.kind === 'CLIENT_PROPS');
   const javaModules = new Map([...new Set(components.map(entry => entry.module))].map(module =>
     [module, pathToFileURL(resolve(here, '../client/target/jx/references/client', module + '.mjs')).href]));
   const referenceModule = pathToFileURL(resolve(here, 'reference-client.js')).href;

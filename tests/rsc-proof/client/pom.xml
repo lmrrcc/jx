@@ -13,12 +13,14 @@
         <execution><id>jx-reference-sources</id><goals><goal>reference-sources</goal></goals></execution>
         <execution><id>jx-main</id><goals><goal>generate</goal></goals></execution>
         <execution><id>jx-check</id><goals><goal>check</goal></goals></execution>
-        <execution><id>jx-references</id><goals><goal>references</goal></goals>
+        <execution><id>jx-reference-index</id><goals><goal>references</goal></goals></execution>
+        <execution><id>jx-references</id><phase>prepare-package</phase><goals><goal>references</goal></goals>
           <configuration>
             <referenceBuild>notes-proof-v1</referenceBuild>
             <referenceModules>
               <referenceModule><id>notes-server</id><serverBridge>tests/rsc-proof/actions/jx-actions.js</serverBridge></referenceModule>
               <referenceModule><id>notes-client</id><browserBridge>tests/rsc-proof/actions/jx-client.js</browserBridge><ssrBridge>tests/rsc-proof/actions/jx-ssr-client.js</ssrBridge></referenceModule>
+              <referenceModule><id>counter-client</id><browserEntry>tests/rsc-proof/client/target/browser/application.js</browserEntry><ssrEntry>tests/rsc-proof/client/target/browser/application.js</ssrEntry></referenceModule>
             </referenceModules>
           </configuration>
         </execution>

@@ -14,7 +14,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, 'target/site');
 const port = Number(process.env.RSC_PORT || 59182);
 const origin = 'http://127.0.0.1:' + port;
-const modules = ['jx', 'reference'].map(side => pathToFileURL(resolve(here, side + '-client.js')).href);
+const modules = ['client/target/jx/references/client/counter-client.mjs', 'reference-client.js']
+  .map(file => pathToFileURL(resolve(here, file)).href);
 const manifestPath = resolve(site, 'react-client-manifest.json');
 if ((await stat(manifestPath)).size > 65536) throw new Error('Oversized proof client manifest');
 const manifest = validateManifest(JSON.parse(await readFile(manifestPath, 'utf8')), modules);

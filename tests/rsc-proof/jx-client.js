@@ -1,5 +1,3 @@
-'use client';
-// Framework-generated shape: the server sees a client reference, never this Java runtime.
-import {main} from './client/target/browser/application.js';
-main([]);
-export const Counter = globalThis.__jxRscClient.Counter;
+// Compatibility import for tools referring to the original proof path. The actual
+// Flight registry and browser build use the generated client module directly.
+export {Counter} from './client/target/jx/references/client/counter-client.mjs';
