@@ -88,11 +88,13 @@ initializer, without relying on the position of the generated `JX` field.
 Keys retain their existing nullable `String` contract. Class refs expose the Java
 peer after commit and clear on unmount; use a checked decoder when constructing one.
 
-The generated schema supports `int`, `long`, `float`, `double`, `boolean`, their
+The generated schema supports `byte`, `short`, `char`, `int`, `long`, `float`, `double`, `boolean`, their
 boxed forms, `String`, and reifiable named/array reference types. References are
 nullable and preserve identity. Primitive fields reject null; the runtime's exact
-JavaScript-number policy still applies to `long`. Scalar `byte`/`short`/`char`,
-general parameterized fields, generic classes/records and indirect component inheritance
+JavaScript-number policy still applies to `long`. Small integer ranges are checked
+before native decoding; `char` maps to exactly one UTF-16 code unit. See the
+[small scalar contract and qualification](evidence/class-small-scalars.md).
+General parameterized fields, generic classes/records and indirect component inheritance
 are outside this slice. Primitive arrays remain reference values. The explicit
 state-only Presence form below is a separate supported schema shape.
 

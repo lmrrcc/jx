@@ -153,6 +153,10 @@ authoring limits. The lower-level descriptor API is still available for schemas
 outside this generated subset. Reserved framework field and generated member
 names are rejected at source locations.
 
+The later [small scalar extension](../evidence/class-small-scalars.md) adds
+byte/short/char and their boxed/sparse forms with exact native bounds and UTF-16
+validation. Parameterized fields and general class inheritance remain separate.
+
 Fluent setters use `with` followed by an uppercased first field character, leaving
 the remaining spelling unchanged. This avoids Object-method signature collisions;
 two state fields mapping to the same setter name are rejected before generation.
