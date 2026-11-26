@@ -20,6 +20,14 @@ default refresh behavior, not a runtime-parity exemption. The remaining React
 runtime parity and G0 order is unchanged. This supersedes the earlier request to
 block starter/autoreload on complete class-state preservation.
 
+Functional reload safety follow-up: [atomic checkpoint validation](evidence/functional-checkpoint-validation.md)
+is implemented locally on the published protocol with 104 JVM checks, three new
+Chrome cases and 29 existing hot regressions passing. Malformed hook/store input
+and overlong captured paths reject before pending-state changes or teardown;
+valid state still crosses independent TeaVM generations. Full Verify/publication
+remain pending. This is current-loop correctness, not HR-01–HR-10 completion or
+new advanced-class checkpoint qualification.
+
 Plan amendment, 24 November 2026: add a React-style welcome example, a Maven
 generator for a complete Java/.jx and Spring application, and a persistent fast
 development service integrated with the editors. The
