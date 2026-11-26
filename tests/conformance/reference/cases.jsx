@@ -124,6 +124,7 @@ import { ClassPurePolicy } from './cases/class-pure-policy.jsx';
 import { ClassLegacy, ClassLegacySuppression, ClassLegacyInterrupted } from './cases/class-legacy.jsx';
 import { ClassLegacyAuthoring } from './cases/class-legacy-authoring.jsx';
 import { ClassSparseAuthoring } from './cases/class-sparse-authoring.jsx';
+import { ClassNullConfig } from './cases/class-null-config.jsx';
 
 export const cases = {
   'runtime-utilities': RuntimeUtilities,
@@ -157,6 +158,7 @@ export const cases = {
   'class-legacy-interrupted': ClassLegacyInterrupted,
   'class-legacy-authoring': ClassLegacyAuthoring,
   'class-sparse-authoring': ClassSparseAuthoring,
+  'class-null-config': ClassNullConfig,
   'state-counter': StateCounter,
   'state-lazy-init': StateLazyInit,
   'callable-state': CallableState,

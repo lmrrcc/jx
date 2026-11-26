@@ -619,7 +619,7 @@ to the seven-mutant candidate whose full bench passed 931 checks/181 skipped.
 
 | Option | Status and next evidence |
 | --- | --- |
-| Null initial props/state | Nullable state has explicit runtime admission in R-28-03h1; direct authoring R-28-03h4 passes five compiler and eight focused checks, integration/publication pending. Null initial props remain open; required props are not relaxed |
+| Null initial props/state | Nullable state has explicit runtime admission in R-28-03h1; direct authoring R-28-03h4 passes five compiler and eight focused checks, integration/publication pending. React's null element configuration is normalized to an object; R-28-03h5 prepares the native differential proof against existing typed empty input, execution pending. Required resolved props are not relaxed; this is not an accepted feature exclusion |
 | PureComponent with a custom should-update policy | R-28-03g below: locally implemented and focused-tested; integrated qualification pending |
 | `componentWillMount`, `componentWillReceiveProps`, `componentWillUpdate`, and their `UNSAFE_` forms | R-28-03h2a explicit runtime descriptors pass 26 focused native checks including modern suppression, interrupted mounting and server traces; R-28-03h2b direct declarations pass8/8 projects plus real-core javac/editor checks with defaults and typed-context precedence; full qualification/publication and native IDE support remain open; see [evidence](../evidence/class-legacy-lifecycles.md) |
 | Class `defaultProps` | Open: define absent versus explicit null props before compiler/runtime support |
@@ -720,6 +720,8 @@ See [the consumer and qualification record](../evidence/class-nullable-state.md)
 Native `.jx` sparse-record authoring passes five compiler and eight focused
 checks in [R-28-03h4](../evidence/class-sparse-authoring.md), with full integration
 and publication qualification pending.
-Nullable initial props, general dynamic object state and presence-aware hot codecs
+The separate [null-configuration contract proof](../evidence/class-null-config.md)
+distinguishes absent element input from a null rendered props aggregate; its
+execution is pending. General dynamic object state and presence-aware hot codecs
 remain open. In particular, this slice does not resolve R-28-04's hidden/SCU-false
 commit-proof requirement or permit opaque values to cross TeaVM generations.
