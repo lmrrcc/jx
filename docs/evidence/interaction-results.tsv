@@ -3,7 +3,10 @@ action-queue-async	pass	pass	pass	pass	n/a	n/a	pass	pass
 action-queue-error	pass	pass	pass	pass	n/a	n/a	pass	pass
 action-queue-form	pass	pass	pass	pass	n/a	n/a	pass	pass
 action-queue-status	pass	pass	pass	pass	n/a	n/a	pass	pass
+activity-class-context	pass	pass	pass	pass	n/a	n/a	pass	pass
+activity-class-ref	pass	pass	pass	pass	n/a	n/a	pass	pass
 activity-effects	pass	pass	pass	pass	n/a	n/a	pass	pass
+activity-pure-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 activity-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 activity-store	pass	pass	pass	pass	n/a	n/a	pass	pass
 async-effect-disposal	pass	pass	pass	pass	n/a	n/a	pass	pass
@@ -15,6 +18,8 @@ children-list	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-prop	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 children-values	pass	pass	pass	pass	n/a	n/a	pass	pass
+class-context-bailout	pass	pass	pass	pass	n/a	n/a	pass	pass
+class-strict-lifecycle	pass	pass	pass	pass	n/a	n/a	pass	pass
 clone-class-ref	pass	pass	pass	pass	n/a	n/a	pass	pass
 clone-component-state	pass	pass	pass	pass	n/a	n/a	pass	pass
 context-effect	pass	pass	pass	pass	n/a	n/a	pass	pass
@@ -52,8 +57,10 @@ portal-layout	pass	pass	pass	pass	n/a	n/a	pass	pass
 portal-payload	pass	pass	pass	pass	n/a	n/a	pass	pass
 portal-propagation	pass	pass	pass	pass	n/a	n/a	pass	pass
 props-imperative-handle	pass	pass	pass	pass	n/a	n/a	pass	pass
+pure-context-bailout	pass	pass	pass	pass	n/a	n/a	pass	pass
 pure-instance-ref	pass	pass	pass	pass	n/a	n/a	pass	pass
 pure-keyed	pass	pass	pass	pass	n/a	n/a	pass	pass
+pure-strict-lifecycle	pass	pass	pass	pass	n/a	n/a	pass	pass
 refprop-imperative-handle	pass	pass	pass	pass	n/a	n/a	pass	pass
 ssr-preload-dedupe	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 stream-context-isolation	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
