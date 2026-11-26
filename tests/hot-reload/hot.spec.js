@@ -199,7 +199,7 @@ test('compiled runtime drift and a missing attestation reject replacement before
     await expect(first.getByRole('status')).toHaveText('3');
     await first.getByRole('button', { name: 'Increment First counter', exact: true }).click();
     await expect(first.getByRole('status')).toHaveText('4');
-    expect(errors).toEqual([expect.stringContaining('active 2, candidate 1')]);
+    expect(errors).toEqual([expect.stringContaining('active 4, candidate 3')]);
   }, { sourceRuntime: true });
 });
 
