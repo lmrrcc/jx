@@ -1,8 +1,8 @@
 feature	area	jx	cases	jx-api	task	note
-react:useState	hook	supported	state-counter,state-lazy-init,callable-state,batched-updates,combined-keyed-context,combined-activity-store,combined-children-map,component-clones	Hooks.useState, Hooks.useStateLazy		Also exercised with keyed identity, context updates, mapped children and Activity
+react:useState	hook	supported	state-counter,state-lazy-init,callable-state,batched-updates,combined-keyed-context,combined-activity-store,combined-children-map,component-clones,combined-portal-suspense	Hooks.useState, Hooks.useStateLazy		Also exercised with keyed identity, context updates, mapped children and Activity
 react:useReducer	hook	supported	reducer-batch,reducer-lazy-init	Hooks.useReducer, Hooks.useReducerLazy		
 react:useEffect	hook	supported	effect-cleanup,effect-dependencies,combined-keyed-context,combined-activity-store,layout-effect-order,combined-transition-cancel	Hooks.useEffect		Also exercised with keyed removal, context changes, Activity cleanup and disposal of fixture-owned async consumers
-react:useLayoutEffect	hook	supported	layout-effect-order,layout-effect-dependencies,dom-ref-focus,combined-keyed-refs,combined-portal-lifecycle	Hooks.useLayoutEffect		Layout reads callback ref attachment in combined scenarios
+react:useLayoutEffect	hook	supported	layout-effect-order,layout-effect-dependencies,dom-ref-focus,combined-keyed-refs,combined-portal-lifecycle,combined-portal-suspense	Hooks.useLayoutEffect		Layout reads callback ref attachment in combined scenarios
 react:useInsertionEffect	hook	supported	insertion-effect	Hooks.useInsertionEffect		
 react:useEffectEvent	hook	supported	effect-event	Hooks.useEffectEvent		Typed for Runnable and Consumer callbacks
 react:useRef	hook	supported	ref-persist,dom-ref-focus,combined-transition-cancel	Hooks.useRef, Hooks.useDomRef		A ref retains the fixture-local operation owner across urgent and transition renders
@@ -13,7 +13,7 @@ react:useMemo	hook	supported	memo-recompute,memoized-portal	Hooks.useMemo		Retai
 react:useCallback	hook	supported	callback-identity,combined-keyed-refs	Hooks.useCallback		Memoized callback refs replace attachments only when dependencies change
 react:useId	hook	supported	use-id,hydrate-server	Hooks.useId		Server and client identifiers compared across hydration
 react:useSyncExternalStore	hook	supported	external-store,hydrate-server,combined-activity-store,combined-optimistic-store	Hooks.useSyncExternalStore, ExternalStore.serverSnapshot		Activity hides subscriptions and restores the latest snapshot
-react:useTransition	hook	supported	transition-pending,transition-promise,combined-optimistic-store,combined-transition-cancel	Hooks.useTransition, TransitionState		An async action returns a jx.Promise, usually from Async.run, or takes a completion callback; cancellation and late-result ownership in the combined fixture are application-local
+react:useTransition	hook	supported	transition-pending,transition-promise,combined-optimistic-store,combined-transition-cancel,combined-portal-suspense	Hooks.useTransition, TransitionState		An async action returns a jx.Promise, usually from Async.run, or takes a completion callback; cancellation and late-result ownership in the combined fixture are application-local
 react:startTransition	api	supported	start-transition,transition-pending	React.startTransition		
 react:useDeferredValue	hook	supported	deferred-value	Hooks.useDeferredValue		Equal scalars compare by value
 react:useOptimistic	hook	supported	optimistic,combined-optimistic-store	Hooks.useOptimistic		Returns a State, or a ReducerState with an update function
@@ -22,7 +22,7 @@ react:use	hook	supported	use-promise,combined-server-stream	Hooks.use		Takes a j
 react:useDebugValue	hook	supported	debug-value	Hooks.useDebugValue		The DevTools label itself is not asserted
 react:Fragment	component	supported	fragment,combined-children-contract	<>...</>, Views.fragment		Explicit fragments are opaque to Children traversal
 react:StrictMode	component	supported	effect-cleanup,state-lazy-init,memo-recompute,strict-nested,combined-keyed-refs,class-context	React.mountStrict, React.strictMode		Nested use is a view factory, not a markup tag
-react:Suspense	component	supported	use-promise,lazy-component,server-stream-suspense	React.suspense		
+react:Suspense	component	supported	use-promise,lazy-component,server-stream-suspense,combined-portal-suspense	React.suspense		Urgent and transition resuspension are compared with native React while portal state DOM refs and layout effects remain owned by the mounted instance
 react:Activity	component	supported	activity,combined-activity-store,class-context	React.activity		A view factory with a visible flag
 react:Profiler	component	supported	profiler	React.profiler		A view factory, not a markup tag
 react:ViewTransition	component	supported	view-transition,view-transition-lifecycle,view-transition-shared,view-transition-errors	React.viewTransition		Typed callback/options extension under qualification; WAAPI bindings expose the documented time-based subset
@@ -46,7 +46,7 @@ react:version	constant	supported	runtime-utilities,server-runtime-versions,runti
 react/jsx-runtime:jsx	compiler	equivalent	attributes	Markup lowering		JX lowers markup to Views calls, not to the JSX runtime
 react/jsx-runtime:jsxs	compiler	equivalent	children-prop	Markup lowering		
 react/jsx-runtime:Fragment	compiler	equivalent	fragment	<>...</>		
-react-dom:createPortal	api	supported	portal,combined-portal-lifecycle,memoized-portal	React.portal, React.documentBody		A view factory; the target is a DomElement
+react-dom:createPortal	api	supported	portal,combined-portal-lifecycle,memoized-portal,combined-portal-suspense	React.portal, React.documentBody		A view factory; the target is a DomElement
 react-dom:flushSync	api	supported	flush-sync	React.flushSync		
 react-dom:useFormStatus	hook	supported	form-status,combined-action-queue,form-files	Hooks.useFormStatus, FormStatus		Typed action identity and separate actionUrl for URL submissions; primary/override/dispatcher/native replay and URL paths pass focused modes; typed files and stable handles pass focused modes; integration/full bench pending
 react-dom:requestFormReset	api	supported	form-reset	React.requestFormReset		
@@ -93,7 +93,7 @@ jsx:ref-as-prop	markup	supported	ref-as-prop,combined-imperative-handles	ref as 
 jsx:ref-callback	markup	supported	ref-callback,combined-keyed-refs	RefCallback, Attributes.ref		The returned cleanup runs on removal
 jsx:namespace-components	markup	equivalent	namespace-components	Fully qualified component class name		Java has no component namespace objects; the dotted form is a qualified class name
 jsx:async-functions	markup	equivalent	async-function,transition-promise,combined-action-queue,combined-optimistic-store,combined-transition-cancel	Async.run, Async.await, Promise		JavaScript async functions and promises; await works only in code called from Async.run; the combined transition fixture settles local consumers on effect cleanup without cancelling transport
-dom:ref-on-element	dom	supported	dom-ref-focus,combined-portal-lifecycle	ref with Hooks.useDomRef		DomElement exposes focus and value only
+dom:ref-on-element	dom	supported	dom-ref-focus,combined-portal-lifecycle,combined-portal-suspense	ref with Hooks.useDomRef		DomElement exposes focus and value only
 dom:attributes	dom	supported	attributes,dom-attributes	Markup attributes		Every name in React DOM table rendered on an HTML and an SVG element and compared with React; 16 names are covered by dedicated cases
 dom:style	dom	supported	attributes	Style		
 dom:svg	dom	supported	svg,dom-elements	svg		Every SVG element compared with React

@@ -1,4 +1,10 @@
 id	feature-a	feature-b	case	modes	behavior
+suspense-portal-hide	react-dom:createPortal	react:Suspense	combined-portal-suspense	client,hydrate,lazy	Urgent resuspension hides already committed portal DOM without detaching it and restores the same nodes after explicit resolution
+suspense-portal-layout	react:Suspense	react:useLayoutEffect	combined-portal-suspense	client,hydrate,lazy	Urgent resuspension cleans the visible portal layout effect and reestablishes it only after the new content commits
+suspense-portal-ref	dom:ref-on-element	react:Suspense	combined-portal-suspense	client,hydrate,lazy	A retained portal input ref clears while its suspended content is hidden and reattaches to the same node after resolution
+suspense-retained-state	react:Suspense	react:useState	combined-portal-suspense	client,hydrate,lazy	A previously mounted hook counter keeps queued state across urgent suspension while its uncontrolled input and DOM retain identity
+transition-portal-live	react-dom:createPortal	react:useTransition	combined-portal-suspense	client,hydrate,lazy	A pending transition leaves committed portal content interactive and preserves its urgent counter and draft edits when the replacement commits
+transition-suspense-retain	react:Suspense	react:useTransition	combined-portal-suspense	client,hydrate,lazy	A transition that resuspends already revealed content retains the visible tree and effects until its explicitly gated replacement commits
 class-strict-lifecycle	react:Component	react:StrictMode	class-context	client,hydrate,lazy	An actual normal class receives the development mount-cleanup-remount sequence before interaction
 pure-strict-lifecycle	react:PureComponent	react:StrictMode	class-context	client,hydrate,lazy	An actual Pure class receives the development mount-cleanup-remount sequence before interaction
 class-context-bailout	react:Component	react:createContext	class-context	client,hydrate,lazy	An unchanged provider preserves a class bailout while a fresh equal context object reveals already committed skipped state without replacing DOM
