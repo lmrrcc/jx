@@ -106,7 +106,7 @@ zero survived/unusable. The final gate and Verify remain pending.
 | R-19 root options | ✅ Done | Error callbacks and identifier prefix, added on 23 November 2026. |
 | R-20 server rendering to a string | ✅ Done | `ReactServer.renderToString` and `renderToStaticMarkup` in a Node host (M1-24), added on 24 November 2026. |
 | R-21 hydration | ✅ Done | `React.hydrate` over Node-rendered HTML (M1-25), store server snapshots and matching `useId`, added on 24 November 2026. |
-| G0 foundation proofs | 🟡 Partial | Lazy-module boundary and basic SSR→hydration proofs delivered; component JAR, exact shared contract, authenticated packaged Spring and protected SSR data route remain. |
+| G0 foundation proofs | 🟡 Partial | Lazy-module boundary and basic SSR→hydration proofs delivered; component JAR has a local standalone Maven/Chrome proof awaiting integration/gate; exact shared contract, authenticated packaged Spring and protected SSR data route remain. |
 | Shared contracts and complete Spring integration | ⬜ To do | Generated clients/codecs, starter/BOM, one packaged UI/API and authenticated development. The existing todo API is the baseline. |
 | JX server rendering and hydration | 🟡 Partial | Node rendering, hydration, streaming/resume have bench evidence; request isolation, protected data and the RSC protocol track remain. |
 | IntelliJ and VS Code experience | 🟡 Partial | Existing packages work within documented limits; GA qualification, scale, remaining editing actions and browser debugging are open. |
@@ -247,8 +247,11 @@ and 133 inapplicable cells; revision `eb5a18a` passed
 [Verify](https://github.com/lmrrcc/jx/actions/runs/45372691183), completing R-26.
 See the [task and try-it command](ga-tasks.md#react-parity-track).
 M1-22/M1-23 proved the serialized lazy-module boundary; automatic chunk packaging
-in the Maven plugin is still open. G0 also needs component JARs, exact shared
-contracts, authenticated packaged Spring and the protected SSR data route (M1-26).
+in the Maven plugin is still open. Component JAR source `2545bf1` passes 178 scoped
+JVM checks, a separate source-independent Maven consumer and its Chrome journey;
+integration/gate/Verify remain pending ([evidence](evidence/component-library-jar.md)).
+G0 also needs exact shared contracts, authenticated packaged Spring and the
+protected SSR data route (M1-26).
 Milestone dates have not been advanced or declared complete
 because client React work reached features originally assigned to M2/M3.
 
@@ -373,8 +376,9 @@ GA certification run. See [status](status.md), [runtime](runtime.md),
 
 Concrete gaps that influence sequencing:
 
-- Component metadata is currently derived from the source batch; library JAR
-  consumption must work before building a reusable component ecosystem.
+- Versioned component-library metadata and a source-independent JAR consumer now
+  pass the focused local proof. Integration, gate and Verify remain prerequisites
+  before claiming the reusable-component G0 deliverable is complete.
 - The Todo DTO and its JSON field/URL knowledge are repeated on the browser and
   server. The current JSON API exposes exact `int` values, not a certified general
   numeric wire model.
