@@ -10,6 +10,7 @@ import {createElement} from 'react';
 import {renderToPipeableStream, registerClientReference} from 'react-server-dom-webpack/server.node';
 import {server as java} from './target/server.cjs';
 import {validateManifest} from './manifest.js';
+import {createRequest} from './request-reference.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, 'target/site');
@@ -29,6 +30,7 @@ const deferred = Object.fromEntries(['jx', 'reference'].map((side, index) => [si
 // Test-owned gates are request-local and expire with the bounded Flight stream.
 // They exercise real native Promise transport; they are not an application API.
 const controls = new Map();
+const audits = new Map();
 function ReferencePage({request}) {
   return createElement('main', null, createElement('h1', null, 'Java Server Component'),
     createElement('p', {role: 'status'}, request), createElement(references.reference, {initial: 5, label: request}));
@@ -41,6 +43,14 @@ const http = createServer(async (request, response) => {
       response.writeHead(400).end('Invalid request'); return;
     }
     const url = new URL(request.url, origin);
+    if (request.method === 'GET' && url.pathname === '/stream-state') {
+      const token = url.searchParams.get('token');
+      const audit = audits.get(token);
+      if (!audit) { response.writeHead(404).end(); return; }
+      response.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'});
+      response.end(JSON.stringify({...audit.snapshot(), controlActive: controls.has(token), releasedByProducer: audit.releases()}));
+      return;
+    }
     if (request.method === 'POST' && url.pathname === '/control') {
       if (request.headers.origin !== origin || request.headers['content-type'] !== 'application/json') {
         response.writeHead(403).end(); return;
@@ -83,17 +93,19 @@ const http = createServer(async (request, response) => {
     const label = url.searchParams.get('request');
     const mode = url.searchParams.get('mode') || 'counter';
     if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
-        !['counter', 'promise'].includes(mode)) {
+        !['counter', 'promise', 'stream'].includes(mode)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
-    if (active >= 8) { response.writeHead(503).end('Proof is busy'); return; }
+    if (active >= 8 || mode === 'stream' && audits.size >= 32) { response.writeHead(503).end('Proof is busy'); return; }
     active++;
     let bytes = 0;
     let closed = false;
     let stream;
     let token;
     let settle;
-    const pending = mode === 'promise' ? new Promise((resolve, reject) => {
+    let owner;
+    let releases = 0;
+    const pending = mode !== 'counter' ? new Promise((resolve, reject) => {
       token = randomUUID(); settle = resolve; controls.set(token, {resolve, reject});
     }) : null;
     const output = new Transform({transform(chunk, encoding, complete) {
@@ -106,6 +118,7 @@ const http = createServer(async (request, response) => {
       clearTimeout(deadline);
       active--;
       stream?.abort();
+      owner?.close();
       output.destroy();
       if (token) controls.delete(token);
       settle?.(null);
@@ -115,7 +128,15 @@ const http = createServer(async (request, response) => {
     response.once('error', cleanup);
     output.once('error', error => response.destroy(error));
     try {
-      const tree = mode === 'promise'
+      if (mode === 'stream') {
+        owner = side === 'jx' ? java.stream(label, deferred.jx, pending, () => { releases++; })
+          : createRequest(label, pending, () => { releases++; });
+        if (side === 'reference') owner.element = owner.render(deferred.reference);
+        audits.set(token, {snapshot: owner.snapshot, releases: () => releases});
+        // Bounded test-only receipt; never a session or production request store.
+        setTimeout(() => audits.delete(token), 10000).unref();
+      }
+      const tree = mode === 'stream' ? owner.element : mode === 'promise'
         ? side === 'jx' ? java.promise(label, deferred.jx, pending)
           : createElement(deferred.reference, {request: label, message: pending})
         : side === 'jx' ? java.render(label, references.jx, null) : createElement(ReferencePage, {request: label});

@@ -25,6 +25,7 @@ public final class ServerEntry {
     @JSFunctor interface AsyncShared extends JSObject { JSObject create(JSObject data); }
     @JSFunctor interface Note extends JSObject { void accept(String event); }
     @JSFunctor interface ObserverError extends JSObject { JSObject create(Note note); }
+    @JSFunctor interface StreamRender extends JSObject { JSObject render(String label, JSObject client, JSObject source, Action release); }
     public static void main(String[] arguments) {
         register((request, counter, data) -> {
             ComponentType<CounterProps> component = counter == null ? null : CounterPropsReferences.bindCONTRACT(counter);
@@ -43,6 +44,14 @@ public final class ServerEntry {
         registerPromise((request, component, data) -> ReactServerComponents.element(Views.component(
                 DeferredPropsReferences.bindCONTRACT(component), new DeferredProps(request,
                         React.promise(data).map(ServerEntry::message)))));
+        registerStream((label, client, source, release) -> {
+            var owned = new StreamRequest(React.promise(source).map(ServerEntry::message), release::run);
+            try {
+                var props = new CancellablePage.Props(label, DeferredPropsReferences.bindCONTRACT(client), owned);
+                return streamHandle(ReactServerComponents.element(Views.component(CancellablePage.JX, props)),
+                        owned::close, owned::snapshot);
+            } catch (RuntimeException | Error failure) { owned.close(); throw failure; }
+        });
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -55,4 +64,8 @@ public final class ServerEntry {
     private static native String message(JSObject value);
     @JSBody(params = "render", script = "globalThis.__jxRscProof.promise = render;")
     private static native void registerPromise(Render render);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.stream = render;")
+    private static native void registerStream(StreamRender render);
+    @JSBody(params = {"element", "close", "snapshot"}, script = "return {element, close, snapshot};")
+    private static native JSObject streamHandle(JSObject element, Action close, Snapshot snapshot);
 }

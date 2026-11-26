@@ -5,17 +5,22 @@ import {createFromFetch} from 'react-server-dom-webpack/client.browser';
 const parameters = new URLSearchParams(location.search);
 const query = new URLSearchParams({side: parameters.get('side') || 'jx', request: parameters.get('request') || 'alpha'});
 if (parameters.has('mode')) query.set('mode', parameters.get('mode'));
-const model = createFromFetch(fetch('/flight?' + query));
+const request = new AbortController();
+const model = createFromFetch(fetch('/flight?' + query, {signal: request.signal}));
 function Page() {
   const tree = use(model);
   const [pulse, setPulse] = useState(0);
-  if (parameters.get('mode') !== 'promise') return tree;
+  if (!['promise', 'stream'].includes(parameters.get('mode'))) return tree;
   // Reconstruct only the native props wrapper, preserving the exact Flight
   // promise. This forces the generated adapter to decode again, unlike a child
   // state update that React may handle without reinvoking its parent adapter.
   return createElement(Fragment, null,
     createElement('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender Flight props'),
-    createElement('output', {'data-testid': 'flight-props-pulse'}, pulse), cloneElement(tree));
+    parameters.get('mode') === 'stream' ? createElement('button', {onClick: () => request.abort()}, 'Cancel Flight request') : null,
+    createElement('output', {'data-testid': 'flight-props-pulse'}, pulse),
+    // Server-component output may be a deferred opaque node. Only the earlier
+    // direct-client Promise fixture deliberately returns a clonable element.
+    parameters.get('mode') === 'promise' ? cloneElement(tree) : tree);
 }
 globalThis.__rscCaught = [];
 createRoot(document.getElementById('app'), {onCaughtError(error) {
