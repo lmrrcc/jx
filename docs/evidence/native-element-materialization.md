@@ -57,9 +57,12 @@ Logs: `/private/tmp/jx-owner-stack-red-focused.log`,
 ## Open work
 
 Source review identified a separate memoized-portal identity regression: delaying
-construction currently recreates a reused portal's child elements. A focused
-regression and retained-native-slot correction are prepared separately, unrun.
-The existing full pass does not establish that untested behavior.
+construction recreated a reused portal's child elements. The regression was
+reproduced in all three JX interactive modes while the native React reference
+passed. Source `6c5e03c` preserves the completed native portal; eight differential
+projects and all 32 runtime checks now pass. See the
+[portal evidence](memoized-portal.md). This correction still needs the integrated
+full comparison and its scoped mutation; the earlier full pass predates it.
 
 Seven existing mutant anchors moved with construction code; their old results do
 not qualify the new anchors. Those and the new owner-depth mutant remain unrun.

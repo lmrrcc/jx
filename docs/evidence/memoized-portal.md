@@ -1,8 +1,10 @@
 # Memoized portal identity after native materialization
 
-Status: source prepared on 26 November 2026; reproduction, compilation and browser
-qualification have not run. This is a proposed correction to the native element
-materialization candidate, not accepted parity evidence.
+26 November 2026. The regression is reproduced against old production at
+`1f73610`: all four native React projects pass, while JX client, hydration and
+lazy fail because a parent pulse renders children and repeats their layout effects.
+Static HTML passes on both sides (**3 failed, 5 passed**, 19.6 seconds).
+After source `6c5e03c`, all **8/8 differential projects pass** in 18.2 seconds.
 
 The previous adapter retained the actual native portal returned by React DOM.
 The first `NativeTree` implementation instead retained a Java child description
@@ -32,6 +34,15 @@ before retry. This probe does not weaken production `DomElement` validation.
 The curated `portal-cache-dropped` mutation removes publication to the retained
 slot while keeping native portal creation intact. It is registered but unrun.
 No full bench, pair count, mutation result or capability result is updated here.
+
+The selected `tests/conformance,tests/runtime-browser` Maven reactor passes
+**180 JVM tests** (82 core, 17 React, 7 Elm, 59 compiler, 15 plugin) and builds
+the actual TeaVM consumers in 38.505 seconds. The complete runtime browser suite
+passes **32/32 checks** in 12.1 seconds, including logical portal root ownership
+and independent-generation class-state restoration. Browser, server, lazy and
+runtime bundles build. Build logs are `/private/tmp/jx-owner-portal-red-build.log`
+and `/private/tmp/jx-owner-portal-green-build.log`. Publication gates, Verify and
+the targeted mutant remain pending.
 
 General creator ownership for Java views passed through arbitrary opaque props
 remains open in [ADR 0008](../decisions/0008-native-element-materialization.md).
