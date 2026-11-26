@@ -33,6 +33,8 @@ public final class HotReload {
         if (Objects.requireNonNull(value).isBlank() || value.length() > 1024) throw new IllegalArgumentException("Invalid hot-state identifier/schema");
     }
     static boolean enabled() { return ENABLED; }
+    /** Caller-owned native instances cannot be assigned a stable Java ownership path implicitly. */
+    static void exportedOwner() { if (ENABLED) exportedOwnerNative(); }
     static void classStateReset(String path) { if (ENABLED) classStateResetNative(path); }
     static JSObject begin(String path, String signature, boolean root, JSObject token) { return ENABLED ? beginNative(path, signature, root, token) : null; }
     static JSObject bindingRoot() { return ENABLED ? bindingRootNative() : null; }
@@ -68,12 +70,14 @@ public final class HotReload {
         if (!hot || !hot.enabled) return false;
         if (hot.version && hot.version !== expectedVersion) throw new Error('Incompatible JX hot runtime; load a fresh development page');
         if (hot.version) {
-            if (!(hot.classOwners instanceof Map) || !(hot.incomingClasses instanceof Map) || !hot.classRootContext)
+            if (!(hot.classOwners instanceof Map) || !(hot.incomingClasses instanceof Map)
+                || !(hot.exportedOwners instanceof Set) || !hot.classRootContext)
                 throw new Error('Incomplete JX hot runtime; load a fresh development page');
             return true;
         }
         hot.version = expectedVersion;
         hot.components = new Map(); hot.stores = new Map(); hot.roots = new Map();
+        hot.exportedOwners = new Set();
         hot.classRootContext = React.createContext(null);
         hot.classOwners = new Map(); hot.incomingClasses = new Map(); hot.classRestoreClosed = false;
         hot.incomingComponents = new Map(); hot.incomingStores = new Map(); hot.current = null;
@@ -82,6 +86,10 @@ public final class HotReload {
         hot.resetReady = function() { hot.failure = null; hot.readyPromise = new Promise(function(resolve, reject) { hot.resolveReady = resolve; hot.rejectReady = reject; }); };
         hot.fail = function(error) { hot.failure = String(error); hot.rejectReady(new Error(hot.failure)); };
         hot.resetReady(); hot.ready = function() { return hot.readyPromise; };
+        function requireOwnedExports() {
+            if (hot.exportedOwners.size)
+                throw new Error('Exported React component has no qualified checkpoint owner (including external roots); unmount it before hot replacement');
+        }
         function encoded(encode) {
             var value = encode();
             if (typeof value !== 'string' || value.length > 1048576) throw new Error('Invalid or oversized state checkpoint');
@@ -104,6 +112,7 @@ public final class HotReload {
                 checkpoint.classes.push({path: owner.path, signature: journal.signature,
                     schema: journal.schema, payload: journal.payload});
             });
+            requireOwnedExports();
             var componentPaths = new Set(checkpoint.classes.map(function(value) { return value.path; }));
             hot.components.forEach(function(owner) {
                 if (!owner.root || owner.root.closed || hot.roots.get(owner.root.id) !== owner.root)
@@ -134,6 +143,7 @@ public final class HotReload {
             return checkpoint;
         };
         hot.dispose = function() {
+            requireOwnedExports();
             Array.from(hot.roots.values()).forEach(function(root) { root.stop(); });
             Array.from(hot.stores.values()).forEach(function(store) { store.stop(); });
             hot.components.clear(); hot.stores.clear(); hot.roots.clear(); hot.current = null;
@@ -141,6 +151,7 @@ public final class HotReload {
             hot.resetReady();
         };
         hot.restore = function(checkpoint) {
+            requireOwnedExports();
             var text = JSON.stringify(checkpoint);
             if (new TextEncoder().encode(text).length > 8388608) throw new Error('JX checkpoint exceeds eight MiB');
             var copy = JSON.parse(text);
@@ -166,6 +177,17 @@ public final class HotReload {
         };
         return true;
         """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native boolean setup(int expectedVersion);
+    @JSBody(script = """
+        var identity = React.useRef(null);
+        if (identity.current === null) identity.current = {};
+        var owner = identity.current;
+        React.useInsertionEffect(function() {
+            var owners = globalThis.__JX_HOT__.exportedOwners;
+            if (owners.size >= 4096 && !owners.has(owner)) throw new Error('JX exported component capacity exceeded');
+            owners.add(owner);
+            return function() { owners.delete(owner); };
+        }, []);
+        """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void exportedOwnerNative();
     @JSBody(params = {"path", "signature", "root", "token"}, script = """
         var hot = globalThis.__JX_HOT__;
         var previous = hot.current;

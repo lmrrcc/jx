@@ -12,6 +12,7 @@ import org.teavm.jso.JSObject;
 public final class HotBoundaryApplication {
     private HotBoundaryApplication() {}
     private static React.Root root;
+    private static ComponentType<String> embeddedExport;
     private static final ComponentType<String> COUNTER = new ComponentType<>("hot.BoundaryCounter", "state:1", id -> {
         State<Integer> count = Hooks.useState(0);
         return Views.element("button", Attributes.create().attr("data-counter", id)
@@ -42,9 +43,10 @@ public final class HotBoundaryApplication {
         return Views.element("button", Attributes.create().attr("data-counter", id)
                 .on("onClick", event -> count.update(value -> value + 1)), id + ":" + count.value());
     });
-    private static final ComponentType<Void> APP = new ComponentType<>("hot.BoundaryApplication", "state,state:1", ignored -> {
+    private static final ComponentType<Void> APP = new ComponentType<>("hot.BoundaryApplication", "state,state,state:1", ignored -> {
         State<Integer> pulse = Hooks.useState(0);
         State<Boolean> reverse = Hooks.useState(false);
+        State<Boolean> embedded = Hooks.useState(false);
         View left = Views.component(HOLDER, "left", "left");
         View right = Views.component(HOLDER, "right", "right");
         return Views.element("main", Attributes.create(),
@@ -53,17 +55,23 @@ public final class HotBoundaryApplication {
                         .on("onClick", event -> pulse.update(value -> value + 1)), "Pulse owners"),
                 Views.element("button", Attributes.create().attr("id", "boundary-reverse")
                         .on("onClick", event -> reverse.update(value -> !value)), "Reverse owners"),
+                Views.element("button", Attributes.create().attr("id", "toggle-export")
+                        .on("onClick", event -> embedded.update(value -> !value)), "Toggle export"),
+                embedded.value() ? Views.component(embeddedExport, "embedded") : null,
                 reverse.value() ? List.of(right, left) : List.of(left, right));
     });
     public static void main() {
+        JSObject exported = React.exportComponent(directExport() ? DIRECT_EXPORTED : EXPORTED, HotBoundaryApplication::id);
+        embeddedExport = React.binding("hot.EmbeddedExport", exported, HotBoundaryApplication::props);
         root = React.mountStrict("root", APP, null, React.RootOptions.defaults()
                 .withCaughtError(error -> caught(error.error().getMessage())));
-        install(React.exportComponent(directExport() ? DIRECT_EXPORTED : EXPORTED, HotBoundaryApplication::id),
-                nativeReact(), nativeCreateRoot(), () -> root.close());
+        install(exported, nativeReact(), nativeCreateRoot(), () -> root.close());
     }
     @JSFunctor private interface Close extends JSObject { void close(); }
     @JSBody(params = "props", script = "if (typeof props.id !== 'string') throw new Error('Expected fixture id'); return props.id;")
     private static native String id(JSObject props);
+    @JSBody(params = "id", script = "return {id: id};")
+    private static native JSObject props(String id);
     @JSBody(script = "return new URLSearchParams(location.search).get('portal') === 'true';")
     private static native boolean portal();
     @JSBody(script = "return new URLSearchParams(location.search).get('direct-export') === 'true';")
@@ -109,8 +117,10 @@ public final class HotBoundaryApplication {
                     owner.root.unmount(); owner.host.remove(); roots.delete(id);
                 } else throw new Error('Unknown fixture action');
             }); } catch (error) { globalThis.IS_REACT_ACT_ENVIRONMENT = previous; throw error; }
-            return outcome.then(function(value) { globalThis.IS_REACT_ACT_ENVIRONMENT = previous; return value; },
-                function(error) { globalThis.IS_REACT_ACT_ENVIRONMENT = previous; throw error; });
+            return new Promise(function(resolve, reject) {
+                outcome.then(function(value) { globalThis.IS_REACT_ACT_ENVIRONMENT = previous; resolve(value); },
+                    function(error) { globalThis.IS_REACT_ACT_ENVIRONMENT = previous; reject(error); });
+            });
         };
         """)
     private static native void install(JSObject component, JSObject runtime, JSObject createRoot, Close closeOwned);

@@ -29,6 +29,11 @@ test('direct exported hooks block incomplete capture until both real instances u
   const first = await counter(page, 'first').elementHandle();
   const owned = await counter(page, 'left').elementHandle();
   rejected(await capture(page));
+  const refusedOperations = await page.evaluate(() => ['dispose', 'restore'].map(operation => {
+    try { globalThis.__JX_HOT__[operation]({version: 1, components: [], stores: [], classes: []}); return 'accepted'; }
+    catch (error) { return error.message; }
+  }));
+  expect(refusedOperations).toEqual([expect.stringMatching(/Exported React/), expect.stringMatching(/Exported React/)]);
   await operation(page, 'unmount', 'second');
   rejected(await capture(page));
   await operation(page, 'hide', 'first');
@@ -63,6 +68,22 @@ test('an exported component returning null still owns hooks and survives closure
   rejected(await capture(page));
   await operation(page, 'unmount', 'empty');
   expect((await capture(page)).snapshot.components).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('placing a native export inside a JX root does not invent a transferable ownership path', async ({page}) => {
+  const errors = await open(page);
+  await page.locator('#toggle-export').click();
+  await expect(counter(page, 'embedded')).toHaveText('embedded:0');
+  await counter(page, 'embedded').click();
+  await expect(counter(page, 'embedded')).toHaveText('embedded:1');
+  expect(await counter(page, 'embedded').evaluate(node => document.getElementById('root').contains(node))).toBe(true);
+  rejected(await capture(page));
+  await page.locator('#toggle-export').click();
+  await expect(counter(page, 'embedded')).toHaveCount(0);
+  expect((await capture(page)).error).toBeUndefined();
+  await counter(page, 'left').click();
+  await expect(counter(page, 'left')).toHaveText('left:1');
   expect(errors).toEqual([]);
 });
 
