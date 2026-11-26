@@ -858,7 +858,7 @@ as a test, with a recorded decision.
 | M1-27 | 37 | Packaged MV3 extension renders a JX popup under its CSP and calls a WASM function; popup close and reopen | `npm run test:extension` | ⬜ planned |
 | M1-28 | 08 | 100-component scale fixture and an editor latency benchmark in the IntelliJ tests | `./gradlew test` in `tooling/intellij` | ⬜ planned |
 | M1-29 | 08 | Source-preserving structural edit proof (component rename across closed files), or the recorded limit | `./gradlew test` in `tooling/intellij` | ⬜ planned |
-| M1-30 | 09 | Artifacts installed to a file repository; an outside consumer builds with only that repository | `npm run test:consumer` | ⬜ planned |
+| M1-30 | 09 | Artifacts installed to a file repository; an outside consumer builds with only that repository | `npm run test:consumer` | 🟡 local proof: external authored consumer, empty Maven cache, file-only mirror for all 429 resolved artifacts/plugins, missing-plugin negative control, offline clean rebuild and Chrome 1/1 pass; independent locked npm remains online; [receipt and boundary](evidence/artifact-consumer.md); publication gate/Verify pending |
 | M1-31 | — | G0 review: ledger updated, go/change/stop recorded per proof, M2–M3 re-cut | read the review record | ⬜ planned |
 
 ## M2 — G1: shared application skeleton (19 Dec–18 Jan)
