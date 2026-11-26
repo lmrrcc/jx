@@ -56,9 +56,10 @@ that assertion pass.
 
 ## Remaining qualification
 
-The optional React provider, TeaVM service discovery and platform selection must
-be exercised in a compiled browser/Node consumer. The first renderer slice is
-intended for ordinary React construction with hot reload disabled. Compatible
-hot subtree rebinding, complete native owner provenance, and the existing class
-checkpoint limitations remain separate obligations. No full conformance, gate,
-mutation campaign or browser result is claimed by this core-only evidence.
+The subsequent [React construction implementation](forwarded-view-creation.md)
+now exercises TeaVM service discovery and platform selection through actual
+browser/Node consumers. That evidence records its 198 JVM, 1,081 conformance and
+34 runtime passes separately from this original core-only check. The ordinary
+construction path still bypasses hot reload. Compatible hot subtree rebinding,
+complete native provenance and remaining class checkpoint limits are separate
+obligations; no mutation or publication-gate result is claimed for this SPI.

@@ -1,7 +1,9 @@
 # Proposed native ownership for Java View creation
 
-26 November 2026. **Design and acceptance plan only.** No implementation or
-passing evidence is claimed here. The current direct-owner materializer and its
+26 November 2026. **Acceptance plan with a partial implementation.** The ordinary
+runtime construction SPI and native identity cache now have
+[focused execution evidence](evidence/forwarded-view-creation.md). Hot binding
+and the remaining criteria below are unfinished. The direct-owner materializer and its
 remaining limits are described in [ADR 0008](decisions/0008-native-element-materialization.md).
 This work belongs to the existing React diagnostics/lifecycle parity tasks; it
 does not start the separate development compiler service or reduce the GA scope.

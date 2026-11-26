@@ -63,6 +63,8 @@ does not by itself record where the application originally constructed it. That
 gap must have an explicit differential regression and cannot be hidden by adding
 a forwarding component's name to a fabricated stack.
 
-The [creation-ownership follow-up plan](../native-view-creation-plan.md) records a
-proposed construction boundary, clone provenance, hot subtree path binding and
-observable acceptance criteria. It is source-only design, not a delivered fix.
+The [creation-ownership follow-up plan](../native-view-creation-plan.md) records
+construction, clone provenance, hot subtree binding and acceptance criteria.
+The ordinary runtime SPI and native identity cache now have
+[focused evidence](../evidence/forwarded-view-creation.md); recursive hot binding
+and authored call sites remain unfinished. This does not establish full R-29 parity.
