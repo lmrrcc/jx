@@ -703,3 +703,21 @@ The slot declares `{date: Date|null}` because pinned Flight loses Invalid Date t
 null. The receiving native Date or invalid envelope determines handle identity;
 no alias identity is invented across requests or generations. See the actual
 [native oracle, consumer and local qualification](evidence/flight-date-handles.md).
+
+## Owned temporary references
+
+`ReactTemporaryReferences<T>` owns one browser-thread exchange outside rendering.
+It retains exact non-null Java values behind opaque typed handles; only native
+temporary placeholders cross Flight. Register values, encode once, and send the
+body with the owner's correlation ID, schema and signal to a fixed permitted
+host. Receive the native Response once and close on disposal. The native set is
+private; another owner's handle or response fails. Results expose the original
+Java identities only after the entire response reaches EOF.
+
+Capacity is 1–32 values, deadline 1–10,000 ms and each payload at most 64 KiB.
+Schema IDs match `[a-z][a-z0-9.-]{0,127}`. A decoded-root observer reports progress
+without exposing values; its failure rejects and closes the exchange. Success,
+failure and explicit close release ownership and stream readers. Correlation
+does not authorize a server operation. The current
+[Java consumer and native control](evidence/temporary-reference-design.md) use a
+read-only proof host; authenticated Server Function integration remains open.

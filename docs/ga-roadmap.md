@@ -381,6 +381,14 @@ envelope recovers invalid values without claiming raw native preservation.
 Temporary-reference ownership and R-30 integration/release qualification remain
 open. No pair credit or automatic scope exclusion is added.
 
+The [R-30-04c2b8 temporary-reference slice](evidence/temporary-reference-design.md)
+now has a bounded Java owner and real read-only Flight forwarding consumer.
+Local qualification passes 181 JVM checks plus independent TeaVM entries,
+65 Node checks and 42 Chrome checks, including eight new native/JX checks for
+exact identity, concurrent isolation, EOF gating, disposal and observer-error
+cleanup. The authenticated Server Function
+host and generated action contracts remain open, with no new pair credit.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real

@@ -86,6 +86,14 @@ it does not claim raw Flight behavior that the oracle disproves. Valid/invalid
 browser journeys, alias mutation and exact setter rejection are compared with
 real native React.
 
+The [temporary-reference owner](../../docs/evidence/temporary-reference-design.md)
+keeps a private native set per Java exchange and resolves only its own registered
+identities after EOF. Its independent native control and Java consumer exercise
+overlap, wrong-set responses, deadlines, disposal, observer errors and reader-lock
+cleanup through real HTTP/Flight. The slow-body Node regression proves an early
+release cannot consume an undecoded request. This is a read-only forwarding proof;
+the authenticated Server Function host remains a separate integration task.
+
 The tests establish:
 
 - Actual Flight bytes and a browser round trip; no substitution with HTML SSR.
