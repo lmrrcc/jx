@@ -701,6 +701,14 @@ restoration and external-root rejection. Hidden updates and unmatched discarded
 attempts remain conservatively rejected. Mutation, full integration and release
 verification are pending; candidate decoder preflight is still separate.
 
+A [native hidden-commit investigation](evidence/hidden-class-commit-signals.md)
+passes three focused Chrome controls. A suspended class can expose speculative
+state 99 while its retained descendant commits DOM state 2; both enclosing
+Profilers then fire and observe 99. Hidden skipped own updates provide neither
+an owner insertion effect nor a class commit callback. These probes establish
+why subtree profiling and live state sampling cannot qualify those checkpoints;
+hidden support remains open and capture still rejects unproved updates.
+
 ## Runtime metadata and test scopes
 
 The R-29 APIs below have compiling consumers and differential evidence:
