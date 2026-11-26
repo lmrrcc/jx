@@ -127,6 +127,9 @@ final class ClassDescriptorSource {
 
     private static String boxed(String type) {
         return switch (type) {
+            case "byte" -> "java.lang.Byte";
+            case "short" -> "java.lang.Short";
+            case "char" -> "java.lang.Character";
             case "int" -> "java.lang.Integer";
             case "long" -> "java.lang.Long";
             case "double" -> "java.lang.Double";
@@ -138,6 +141,9 @@ final class ClassDescriptorSource {
 
     private static String codec(String type) {
         String scalar = switch (type) {
+            case "byte", "Byte", "java.lang.Byte" -> "BYTE";
+            case "short", "Short", "java.lang.Short" -> "SHORT";
+            case "char", "Character", "java.lang.Character" -> "CHARACTER";
             case "int", "Integer", "java.lang.Integer" -> "INTEGER";
             case "long", "Long", "java.lang.Long" -> "LONG";
             case "double", "Double", "java.lang.Double" -> "DOUBLE";
@@ -147,7 +153,7 @@ final class ClassDescriptorSource {
             default -> null;
         };
         if (scalar != null) {
-            boolean primitive = List.of("int", "long", "double", "float", "boolean").contains(type);
+            boolean primitive = List.of("byte", "short", "char", "int", "long", "double", "float", "boolean").contains(type);
             return "jx.ClassSchema." + scalar + (primitive ? "" : ".nullable()");
         }
         if (type.equals("Object") || type.equals("java.lang.Object"))
