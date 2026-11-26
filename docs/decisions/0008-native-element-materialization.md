@@ -1,6 +1,8 @@
 # Native element materialization after Java rendering
 
-Status: proposed implementation, unqualified.
+Status: implemented locally at `d2c7497`, partial qualification. Direct-owner
+diagnostics pass; general creation ownership and authored locations remain open.
+See [execution evidence](../evidence/native-element-materialization.md).
 
 ## Problem
 
