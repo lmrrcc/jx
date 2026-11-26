@@ -14,7 +14,8 @@ preserve the original relationship between a view and its backing buffer. The
 Node decoder can place a received view inside a pooled transport buffer. JX must
 therefore neither expose unrelated backing bytes nor invent a shared backing
 relationship between independently decoded values. Only the declared view span
-is readable or writable through this API.
+is readable or writable through this API. Retaining that view can retain a larger
+backing buffer; the span ceiling is not a retained-memory quota.
 
 Acceptance requires actual server Java factories, Flight transport, independent
 client TeaVM and native React controls: exact unsigned bytes, repeated aliases,

@@ -2,7 +2,8 @@ package jx;
 
 /** A borrowed native binary identity within one JavaScript generation. Repeated
  * adaptation of the same native object returns the same handle; distinct objects
- * remain distinct. Retaining the handle retains the native object. The API exposes
+ * remain distinct. Retaining a view also retains its backing buffer, which may
+ * be larger than the exposed span. The API exposes
  * only the object's byte span, never a view's possibly pooled backing buffer.
  * Use on the JavaScript runtime thread. This is not portable checkpoint data. */
 public interface BinaryValue {
