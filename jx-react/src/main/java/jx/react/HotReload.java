@@ -104,7 +104,16 @@ public final class HotReload {
                 checkpoint.classes.push({path: owner.path, signature: journal.signature,
                     schema: journal.schema, payload: journal.payload});
             });
-            hot.components.forEach(function(frame) {
+            var componentPaths = new Set(checkpoint.classes.map(function(value) { return value.path; }));
+            hot.components.forEach(function(owner) {
+                if (!owner.root || owner.root.closed || hot.roots.get(owner.root.id) !== owner.root)
+                    throw new Error('Functional checkpoint capture unqualified: component owner is outside a JX-owned root');
+                var frame = owner.frame;
+                if (!owner.connected || !frame)
+                    throw new Error('Functional checkpoint capture unqualified: component owner is disconnected');
+                if (typeof frame.path !== 'string' || !frame.path || frame.path.length > 32768 || componentPaths.has(frame.path))
+                    throw new Error('Functional checkpoint capture unqualified: invalid or duplicate owner path');
+                componentPaths.add(frame.path);
                 if (!frame.signature) { hot.notice('State reset: missing component signature for ' + frame.path); return; }
                 try {
                     var hooks = frame.hooks.map(function(slot) {
@@ -171,10 +180,20 @@ public final class HotReload {
     private static native String bindingOwnerNative();
     @JSBody(params = "frame", script = "globalThis.__JX_HOT__.current = frame.previous;") private static native void endNative(JSObject frame);
     @JSBody(params = "frame", script = """
+        var identity = React.useRef(null);
+        if (identity.current === null) identity.current = {root: null, frame: null, connected: false};
+        var owner = identity.current;
+        React.useInsertionEffect(function() {
+            var hot = globalThis.__JX_HOT__;
+            if (hot.components.size >= 4096 && !hot.components.has(owner)) throw new Error('JX hot component capacity exceeded');
+            owner.root = frame.token;
+            hot.components.set(owner, owner);
+            return function() { hot.components.delete(owner); owner.connected = false; owner.frame = null; };
+        }, [frame.token]);
         React.useLayoutEffect(function() {
             var hot = globalThis.__JX_HOT__;
-            if (hot.components.size >= 4096 && !hot.components.has(frame.path)) throw new Error('JX hot component capacity exceeded');
-            hot.components.set(frame.path, frame); hot.incomingComponents.delete(frame.path);
+            owner.frame = frame; owner.connected = true;
+            hot.incomingComponents.delete(frame.path);
             if (frame.root) {
                 hot.classRestoreClosed = true;
                 Array.from(hot.incomingComponents.keys()).forEach(function(path) { if (path.indexOf(frame.path + '/') === 0) hot.incomingComponents.delete(path); });
@@ -182,7 +201,7 @@ public final class HotReload {
                 if (hot.incomingClasses.size) hot.fail(new Error('Class checkpoint restore unqualified: incoming owners did not commit in the initial tree'));
                 else requestAnimationFrame(function() { requestAnimationFrame(function() { ready(); }); });
             }
-            return function() { if (hot.components.get(frame.path) === frame) hot.components.delete(frame.path); };
+            return function() { if (owner.frame === frame) owner.connected = false; };
         });
         """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void commitNative(JSObject frame);
     @JSBody(params = "kind", script = """

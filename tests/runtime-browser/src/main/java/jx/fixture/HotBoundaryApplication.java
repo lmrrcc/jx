@@ -70,8 +70,15 @@ public final class HotBoundaryApplication {
                     if (roots.has(id)) throw new Error('Duplicate fixture root');
                     var host = document.createElement('div'); host.dataset.externalRoot = id;
                     document.body.appendChild(host);
-                    var root = createRoot(host); roots.set(id, {root: root, host: host});
-                    root.render(runtime.createElement(component, {id: id}));
+                    var root = createRoot(host);
+                    var child = runtime.createElement(component, {id: id});
+                    roots.set(id, {root: root, host: host, child: child});
+                    root.render(runtime.createElement(runtime.Activity, {mode: 'visible'}, child));
+                } else if (action === 'hide' || action === 'show') {
+                    var owner = roots.get(id);
+                    if (!owner) throw new Error('Missing fixture root');
+                    owner.root.render(runtime.createElement(runtime.Activity,
+                        {mode: action === 'hide' ? 'hidden' : 'visible'}, owner.child));
                 } else if (action === 'unmount') {
                     var owner = roots.get(id);
                     if (!owner) throw new Error('Missing fixture root');

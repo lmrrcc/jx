@@ -254,14 +254,14 @@ test('reading a candidate runtime attestation does not initialize its applicatio
     return {before, after: globalThis.runtimeApplicationInitializations,
       protocol: candidate.hotRuntimeVersion, independent: candidate.main !== globalThis.hotFixtureModule.main};
   });
-  expect(result).toEqual({before: 1, after: 1, protocol: 4, independent: true});
+  expect(result).toEqual({before: 1, after: 1, protocol: 5, independent: true});
   expect(await page.locator('#class-value').evaluate((node, old) => node === old, original)).toBe(true);
   await original.dispose();
   await page.locator('#class-add').click();
   await expect(page.locator('#class-value')).toHaveText('1');
 });
 
-for (const obsolete of [1, 3]) test('active protocol ' + obsolete + ' rejects the new candidate during evaluation before touching its DOM', async ({page}) => {
+for (const obsolete of [1, 3, 4]) test('active protocol ' + obsolete + ' rejects the new candidate during evaluation before touching its DOM', async ({page}) => {
   await open(page);
   await page.locator('#class-add').click();
   const original = await page.locator('#class-value').elementHandle();

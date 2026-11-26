@@ -19,7 +19,7 @@ public final class React {
     // The react-server condition omits client class components. Initialize this
     // adapter only when a client boundary is actually composed, not for every view.
     private static final class ErrorBoundaryType {
-        private static final JSObject TYPE = boundaryType(NativeTree.MATERIALIZE);
+        private static final JSObject TYPE = boundaryType(NativeTree.MATERIALIZE, HotReload.enabled());
     }
     private React() {}
     /** The version exported by the loaded {@code react} runtime, not a JX build constant. */
@@ -47,7 +47,7 @@ public final class React {
     @JSFunctor interface Render extends JSObject { JSObject render(JSObject props); }
     @JSFunctor interface ScopedRender extends JSObject { JSObject render(JSObject props, JSObject root); }
     @JSFunctor interface Handler extends JSObject { void handle(JSObject event); }
-    @JSFunctor interface FailureView extends JSObject { JSObject render(JSObject error); }
+    @JSFunctor interface FailureView extends JSObject { JSObject render(JSObject error, JSObject root); }
     @JSFunctor interface Detach extends JSObject { void run(); }
     @JSFunctor interface Attach extends JSObject { Detach attach(JSObject node); }
     @JSFunctor interface Compare extends JSObject { boolean same(Object previous, Object next); }
@@ -81,12 +81,19 @@ public final class React {
      * Like React itself, this does not catch event callbacks or asynchronous work. */
     public static View boundary(View child, Function<Throwable, View> fallback) {
         Objects.requireNonNull(fallback);
-        return new NativeDescription((tree, path) -> tree.element(ErrorBoundaryType.TYPE,
-                boundaryProps(error -> {
-            Throwable javaError = JSExceptions.getJavaException(error);
-            return ReactCreations.render(() -> fallback.apply(javaError == null ? new IllegalStateException(errorMessage(error)) : javaError),
-                    path + "/fallback", path + "/fallback");
-        }), prepare(tree, child, path + "/content", path + "/content", null)));
+        return new NativeDescription((tree, path) -> {
+            String owner = HotReload.bindingOwner();
+            return tree.element(ErrorBoundaryType.TYPE, boundaryProps((error, root) -> {
+                Throwable javaError = JSExceptions.getJavaException(error);
+                // A native class invokes this callback later. Enter only a conversion
+                // scope; hooks/commits belong to the returned child components.
+                JSObject frame = HotReload.begin(owner + "/" + path + "/fallback", "", false, root);
+                try {
+                    return ReactCreations.render(() -> fallback.apply(javaError == null
+                            ? new IllegalStateException(errorMessage(error)) : javaError));
+                } finally { HotReload.end(frame); }
+            }), prepare(tree, child, path + "/content", path + "/content", null));
+        });
     }
     /** One commit measured by {@link #profiler}: React's {@code onRender} arguments. {@code phase}
      * is {@code mount}, {@code update} or {@code nested-update}; times are milliseconds. */
@@ -549,8 +556,8 @@ public final class React {
     @JSBody(params = {"cache", "ref", "attach"}, script = "var fn = cache.get(ref); if (!fn) { fn = function(node) { var cleanup = attach(node); return cleanup === null ? undefined : cleanup; }; cache.set(ref, fn); } return fn;") private static native JSObject refFunction(JSObject cache, Object ref, Attach attach);
     @JSBody(params = {"render", "materialize", "name"}, script = "var fn = function(props) { return materialize(render(props)); }; Object.defineProperty(fn, 'name', {value: name, configurable: true}); fn.displayName = name; return fn;")
     private static native JSObject nativeFunction(Render render, JSObject materialize, String name);
-    @JSBody(params = "materialize", script = "function Boundary(props) { React.Component.call(this, props); this.state = {error: null}; } Boundary.prototype = Object.create(React.Component.prototype); Boundary.prototype.constructor = Boundary; Boundary.getDerivedStateFromError = function(error) { return {error: error}; }; Boundary.prototype.render = function() { return this.state.error === null ? this.props.children : materialize(this.props.fallback(this.state.error)); }; return Boundary;", imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject boundaryType(JSObject materialize);
+    @JSBody(params = {"materialize", "hot"}, script = "function Boundary(props) { React.Component.call(this, props); this.state = {error: null}; } Boundary.prototype = Object.create(React.Component.prototype); Boundary.prototype.constructor = Boundary; if (hot) Boundary.contextType = globalThis.__JX_HOT__.classRootContext; Boundary.getDerivedStateFromError = function(error) { return {error: error}; }; Boundary.prototype.render = function() { return this.state.error === null ? this.props.children : materialize(this.props.fallback(this.state.error, hot ? this.context : null)); }; return Boundary;", imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    private static native JSObject boundaryType(JSObject materialize, boolean hot);
     @JSBody(params = "fallback", script = "return {fallback: fallback};") private static native JSObject boundaryProps(FailureView fallback);
     @JSBody(params = {"id", "onRender"}, script = "return {id: id, onRender: function(id, phase, actual, base, start, commit) { onRender(id, phase, actual, base, start, commit); }};") private static native JSObject profilerProps(String id, OnRender onRender);
     @JSBody(params = "action", script = "React.startTransition(function() { action(); });", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void startTransitionNative(Detach action);

@@ -79,6 +79,12 @@ test('functional owners in external roots reject capture until every external ow
   await counter(page, 'external-a').click(); await counter(page, 'left').click();
   await expect(counter(page, 'external-a')).toHaveText('external-a:2');
   await expect(counter(page, 'left')).toHaveText('left:1');
+  await page.evaluate(() => globalThis.hotBoundaryExternal('hide', 'external-a'));
+  await expect(counter(page, 'external-a')).toBeHidden();
+  expect((await capture(page)).error).toMatch(/outside.*JX.*root|external.*root/i);
+  await page.evaluate(() => globalThis.hotBoundaryExternal('show', 'external-a'));
+  await expect(counter(page, 'external-a')).toHaveText('external-a:2');
+  expect(await counter(page, 'external-a').evaluate((node, old) => node === old, oldA)).toBe(true);
   await page.evaluate(() => globalThis.hotBoundaryExternal('close-owned'));
   expect((await capture(page)).error).toMatch(/outside.*JX.*root|external.*root/i);
   await page.evaluate(() => globalThis.hotBoundaryExternal('unmount', 'external-a'));
