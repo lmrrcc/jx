@@ -487,6 +487,19 @@ handlers use React's names, such as `onClickCapture`. Other attribute values mus
 an explicitly supported typed value. These runtime checks do not constitute a
 complete static HTML attribute schema.
 
+`Event.bubbles()`, `cancelable()`, `eventPhase()` and `isTrusted()` expose React's
+dispatch metadata. `isDefaultPrevented()` and `isPropagationStopped()` query
+React's own dispatch object; stopping propagation does not cancel a default
+action. React records a `preventDefault()` call even for a noncancelable native
+event, so a true predicate alone does not prove that the browser canceled its
+action. Read these values inside the handler. Browser provenance is informational,
+not server authorization. Existing custom adapters inherit `isDefaultPrevented()`
+from their `defaultPrevented()` implementation; the other new methods throw
+`UnsupportedOperationException` until the adapter implements them.
+The [functional Java consumer](../tests/conformance/src/main/jx/jx/conformance/cases/EventDispatch.jx)
+and [differential evidence](evidence/event-dispatch.md) cover native capture/bubble
+ordering, synthetic versus trusted dispatch, and independent subsequent events.
+
 ### Files selected, dropped or pasted
 
 Capture file membership while the handler is running:

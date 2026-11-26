@@ -8,7 +8,8 @@ import java.util.List;
  * <p>One interface covers every event family. An accessor that does not apply to
  * the event at hand returns an empty string, zero, {@code false}, an empty list or,
  * for targets, {@code null}. File snapshots additionally validate their explicit
- * count limit and require adapter support. Values are read from the browser
+ * count limit. Additive methods with unsupported defaults require an adapter to
+ * implement that capability explicitly. Values are read from the browser
  * event when the accessor is called, so read what you need inside the handler and
  * keep the values, not the event.
  */
@@ -26,6 +27,30 @@ public interface Event {
     EventTarget relatedTarget();
     /** Milliseconds since the page's time origin. */
     double timeStamp();
+
+    /** Whether the underlying event bubbles through the DOM. React's delegated
+     * capture handlers can also observe events for which this is false. */
+    default boolean bubbles() {
+        throw new UnsupportedOperationException("This event adapter does not expose bubbling metadata");
+    }
+
+    /** Whether the native browser event's default action can be canceled.
+     * React may still record a preventDefault call when this is false. */
+    default boolean cancelable() {
+        throw new UnsupportedOperationException("This event adapter does not expose cancellation metadata");
+    }
+
+    /** React's numeric dispatch phase: 0 none, 1 capture, 2 target, 3 bubble.
+     * Read within the handler; do not infer the phase from currentTarget. */
+    default int eventPhase() {
+        throw new UnsupportedOperationException("This event adapter does not expose dispatch phase");
+    }
+
+    /** Browser-reported event provenance. Script-dispatched DOM events are
+     * untrusted; this metadata does not authorize server-owned operations. */
+    default boolean isTrusted() {
+        throw new UnsupportedOperationException("This event adapter does not expose event provenance");
+    }
 
     /** Shorthand for {@code target().value()}. */
     String targetValue();
@@ -99,4 +124,15 @@ public interface Event {
     void preventDefault();
     void stopPropagation();
     boolean defaultPrevented();
+
+    /** React's indication that preventDefault was called. This can be true even
+     * when a noncancelable native event still performs its default action.
+     * Existing adapters inherit their defaultPrevented contract. */
+    default boolean isDefaultPrevented() { return defaultPrevented(); }
+
+    /** Whether stopPropagation was called on this React dispatch object.
+     * Stopping propagation does not imply default prevention. */
+    default boolean isPropagationStopped() {
+        throw new UnsupportedOperationException("This event adapter does not expose propagation state");
+    }
 }

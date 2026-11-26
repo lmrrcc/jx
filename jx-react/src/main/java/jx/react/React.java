@@ -505,6 +505,10 @@ public final class React {
         @Override public EventTarget currentTarget() { return target("currentTarget"); }
         @Override public EventTarget relatedTarget() { return target("relatedTarget"); }
         @Override public double timeStamp() { return number(event, "timeStamp"); }
+        @Override public boolean bubbles() { return flag(event, "bubbles"); }
+        @Override public boolean cancelable() { return flag(event, "cancelable"); }
+        @Override public int eventPhase() { return (int) number(event, "eventPhase"); }
+        @Override public boolean isTrusted() { return flag(event, "isTrusted"); }
         @Override public String targetValue() { return targetValue(event); }
         @Override public boolean targetChecked() { return targetChecked(event); }
         @Override public boolean shiftKey() { return flag(event, "shiftKey"); }
@@ -540,6 +544,8 @@ public final class React {
         @Override public void preventDefault() { preventDefault(event); }
         @Override public void stopPropagation() { stopPropagation(event); }
         @Override public boolean defaultPrevented() { return flag(event, "defaultPrevented"); }
+        @Override public boolean isDefaultPrevented() { return isDefaultPrevented(event); }
+        @Override public boolean isPropagationStopped() { return isPropagationStopped(event); }
         private EventTarget target(String name) {
             JSObject element = member(event, name);
             return element == null ? null : new BrowserTarget(element);
@@ -564,6 +570,8 @@ public final class React {
         private static native JSObject transferFiles(JSObject event);
         @JSBody(params = "event", script = "event.preventDefault();") private static native void preventDefault(JSObject event);
         @JSBody(params = "event", script = "event.stopPropagation();") private static native void stopPropagation(JSObject event);
+        @JSBody(params = "event", script = "return event.isDefaultPrevented();") private static native boolean isDefaultPrevented(JSObject event);
+        @JSBody(params = "event", script = "return event.isPropagationStopped();") private static native boolean isPropagationStopped(JSObject event);
     }
     @JSBody(params = {"object", "name"}, script = "var value = object[name]; return value == null ? '' : String(value);") private static native String text(JSObject object, String name);
     @JSBody(params = {"object", "name"}, script = "var value = object[name]; return typeof value === 'number' && isFinite(value) ? value : 0;") private static native double number(JSObject object, String name);

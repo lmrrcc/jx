@@ -31,6 +31,8 @@ provider-children-as-array	jx-react/src/main/java/jx/react/React.java	children(t
 provider-ignores-value	jx-react/src/main/java/jx/react/React.java	React.createElement(context.Provider, {value: stable}, props.children)	React.createElement(context.Provider, {value: value}, props.children)	Providers supply the default value
 prevent-default-noop	jx-react/src/main/java/jx/react/React.java	script = "event.preventDefault();"	script = ""	preventDefault does nothing
 stop-propagation-noop	jx-react/src/main/java/jx/react/React.java	script = "event.stopPropagation();"	script = ""	stopPropagation does nothing
+event-prevented-native-only	jx-react/src/main/java/jx/react/React.java	return event.isDefaultPrevented();	return event.nativeEvent.defaultPrevented;	The Java predicate incorrectly reads native cancellation instead of React prevention for noncancelable events
+event-stopped-default-only	jx-react/src/main/java/jx/react/React.java	return event.isPropagationStopped();	return event.defaultPrevented;	The Java propagation predicate incorrectly reports prevention instead of React stopPropagation state
 current-target-is-target	jx-react/src/main/java/jx/react/React.java	public EventTarget currentTarget() { return target("currentTarget"); }	public EventTarget currentTarget() { return target("target"); }	currentTarget reports the event target
 checked-inverted	jx-react/src/main/java/jx/react/React.java	return !!(event.target && event.target.checked);	return !(event.target && event.target.checked);	The checked flag is inverted
 key-name-empty	jx-react/src/main/java/jx/react/React.java	public String key() { return text(event, "key"); }	public String key() { return ""; }	Keyboard events report no key
