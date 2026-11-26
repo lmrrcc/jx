@@ -1,0 +1,27 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+
+/** Render and layout traces are test instrumentation; application state remains in hooks. */
+@Component
+public final class MemoizedPortalChild {
+    public static View render() {
+        String theme = Hooks.useContext(MemoizedPortal.THEME);
+        State<Integer> count = Hooks.useState(0);
+        String snapshot = theme + ":" + count.value();
+        Bench.log("portal-render:" + snapshot);
+        Hooks.useLayoutEffect(() -> {
+            Bench.log("portal-layout:" + snapshot);
+            return () -> Bench.log("portal-cleanup:" + snapshot);
+        }, Dependencies.always());
+        return (
+            <button data-testid="memoized-portal-child"
+                    onClick={event -> count.update(value -> value + 1)}>{snapshot}</button>
+        );
+    }
+}

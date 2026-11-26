@@ -18,6 +18,7 @@ import jx.conformance.cases.CombinedChildrenContract;
 import jx.conformance.cases.CombinedKeyedRefs;
 import jx.conformance.cases.CombinedImperativeHandles;
 import jx.conformance.cases.CombinedPortalLifecycle;
+import jx.conformance.cases.MemoizedPortal;
 import jx.conformance.cases.CombinedActionQueue;
 import jx.conformance.cases.CombinedOptimisticStore;
 import jx.conformance.cases.CombinedTransitionCancel;
@@ -138,6 +139,7 @@ public final class Main {
         return switch (id) {
             case "runtime-utilities" -> RuntimeUtilities.JX;
             case "combined-portal-lifecycle" -> CombinedPortalLifecycle.JX;
+            case "memoized-portal" -> MemoizedPortal.JX;
             case "state-counter" -> StateCounter.JX;
             case "state-lazy-init" -> StateLazyInit.JX;
             case "callable-state" -> CallableState.JX;
