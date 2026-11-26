@@ -20,6 +20,8 @@ public final class RuntimeUtilities {
             <DiagnosticOwner id="owner-stack" />
             <DeepDiagnosticOwner />
             <ClassDiagnosticOwner id="class-owner-stack" />
+            <ForwardedDiagnosticOwner />
+            <ClassForwardedDiagnosticOwner id="class-forwarded-owner-stack" />
             {Views.component(OwnerStackInterop.COMPONENT, null)}
             <p role="status" data-testid="batch-result">{count.value() + ":" + result.value()}</p>
             <button onClick={event -> {

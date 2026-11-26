@@ -1,0 +1,14 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class ClassForwardedDiagnosticOwner extends ClassComponent<ClassForwardedDiagnosticOwner.Props,ClassForwardedDiagnosticOwner.Model,Void> {
+    public record Props(String id) {}
+    public record Model(int unused) {}
+    public ClassForwardedDiagnosticOwner(Props props) { super(props, new Model(0)); }
+    @Override public View render() {
+        View content = <DiagnosticOwner id={props().id()} />;
+        return <ClassOwnerForwarder box={new ForwardedDiagnosticOwner.Box(new ForwardedDiagnosticOwner.Packet(content))} />;
+    }
+}

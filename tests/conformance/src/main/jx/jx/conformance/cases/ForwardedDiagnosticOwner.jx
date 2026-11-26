@@ -1,0 +1,16 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class ForwardedDiagnosticOwner {
+    public record Packet(View content) {}
+    public record Box(Packet packet) {}
+
+    public static View render() {
+        View retained = Hooks.useMemo(() ->
+            new View.ComponentView<>(DiagnosticOwner.JX,
+                new DiagnosticOwner.Props("forwarded-owner-stack"), null), Dependencies.none());
+        return <OwnerForwarder box={new Box(new Packet(retained))} />;
+    }
+}
