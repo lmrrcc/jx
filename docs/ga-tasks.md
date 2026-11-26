@@ -212,6 +212,14 @@ fail with 13 passing controls. Restored source, TeaVM and bundles pass all 16
 again. Selected integration, gate and Verify remain pending.
 See [the ownership contract and evidence](evidence/event-target-identity.md).
 
+R-27 target interaction follow-up `99f1358`: 🟡 locally qualified. Named
+assertions relate event targets to functional `useRef` retention and actual
+keyed DOM replacement. Eight focused projects pass in 12.8 seconds; complete
+conformance passes 1,121 checks / 223 exclusions / 168 cases in 5.2 minutes.
+Exactly two interaction rows raise this combined source stack from 77 to 79
+witnessed pairs; all case results stay unchanged. Selected-main totals and
+publication gates remain separate. No production change or new mutation claim.
+
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented
 locally, integration pending. `ComponentType.render` now permits intentional null
 output while React retains the mounted hook/effect owner; thrown errors still

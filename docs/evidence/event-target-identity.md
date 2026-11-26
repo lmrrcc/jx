@@ -48,6 +48,17 @@ hydration 126, static HTML 132 and lazy 137 per side. The golden diff adds exact
 the `event-target-identity` row; all previous results and the existing **77/6,328**
 interaction witnesses remain unchanged on this combined source stack.
 
+The functional interaction follow-up `99f1358` wraps the existing observations in
+two named assertion steps: `dom:event-payload` with `react:useRef`, and with
+`jsx:key`. The first retains a target through distinct click/focus dispatches;
+the second proves actual keyed DOM replacement before comparing the next target
+against the previous one. This is more than co-occurrence in the fixture. The
+focused run passes **8/8 in 12.8 s**, then complete conformance passes **1,121
+checks / 223 exclusions / 168 cases in 5.2 minutes**, with **79/6,328** witnessed
+pairs on this source stack. The case table is unchanged and the interaction table
+adds exactly these two rows; static HTML earns no interaction credit. This
+follow-up changes no production code and adds no mutation claim.
+
 The selected `event-target-identity-recreated` mutant is killed on `3dd7920` in
 an isolated campaign. The unmodified target and dispatch cases pass **16/16 in
 19.8 s** first. Recreating a wrapper on a cache hit then builds through Java and
@@ -68,5 +79,7 @@ Logs: `/private/tmp/jx-event-target-identity-red-build.log`,
 `/private/tmp/jx-event-target-identity-green-build.log`,
 `/private/tmp/jx-event-target-identity-green.log`,
 `/private/tmp/jx-event-target-identity-full.log`, and the
+`/private/tmp/jx-event-target-identity-pairs.log` and
+`/private/tmp/jx-event-target-identity-pairs-full.log` follow-up logs, plus the
 `/private/tmp/jx-event-contract-mutants-{baseline,target-build,target-test,restore-build,restore-test}.log`
 campaign logs.
