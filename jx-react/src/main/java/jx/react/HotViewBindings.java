@@ -15,14 +15,15 @@ final class HotViewBindings {
         if (view instanceof View.Text || view instanceof View.Empty)
             return React.prepareDescription(tree, view, position, container, replacementKey);
         JSObject root = HotReload.bindingRoot();
-        JSObject slot = slot(root, view, HotReload.bindingOwner(), position, container, replacementKey, tree.bindingPlans());
+        String key = replacementKey == null ? Views.key(view) : replacementKey;
+        String identityPosition = key == null ? position : HotReload.keyedPosition(container, key);
+        JSObject slot = slot(root, view, HotReload.bindingOwner(), identityPosition, container, key, tree.bindingPlans());
         if (ready(slot)) return tree.value(value(slot));
         Integer pending = tree.prepared(slot);
         if (pending != null) return pending;
         int base = ReactCreations.base(tree, view);
         View underlying = view;
         while (underlying instanceof View.Keyed keyed) underlying = keyed.element();
-        String key = replacementKey == null ? Views.key(view) : replacementKey;
         ClassComponentType<?,?,?> descriptor = switch (underlying) {
             case View.ClassComponentView<?,?,?> component -> component.component();
             case View.ClassPropsView<?,?,?> component -> component.component();
