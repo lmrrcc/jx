@@ -11,7 +11,7 @@ import jx.WireCodec;
 /** One shared native file schema, independently compiled for server and browser. */
 public record FileProps(String label, FormData.File attachment) {
     public static final FileSlot<FileProps> ATTACHMENT = new FileSlot<>("attachment", 32, FileProps::attachment);
-    @ClientReference(id = "file.client.v1", module = "counter-client", exportName = "FileViewer")
+    @ClientReference(id = "file.client.v1", module = "counter-client", exportName = "FileViewer", propsSchema = "file-props.v1")
     public static final NativeClientPropsContract<FileProps,String> CONTRACT = new NativeClientPropsContract<>(
             "file.client.v1", "file-props.v1", new WireCodec<>() {
                 public String schema() { return "file-label.v1"; }
