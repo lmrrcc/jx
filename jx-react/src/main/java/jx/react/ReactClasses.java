@@ -122,6 +122,7 @@ final class ReactClasses {
                 type.deriveStateFromProps(decode(type.propsSchema(), props), decode(type.stateSchema(), state, type.nullableState())));
         DerivedError deriveError = !type.hasDerivedStateFromError() ? null : error ->
                 patch(type.stateSchema(), type.deriveStateFromError(ReactError.fromNative(error)));
+        JSObject previousConstructor = cachedConstructor(TYPES, type);
         JSObject constructor = constructor(TYPES, type, create, type.name(), type.pure(),
                 type.contextType() == null ? null : React.context(type.contextType()),
                 type.defaultProps() == null ? null : encode(type.defaultProps()),
@@ -132,6 +133,14 @@ final class ReactClasses {
                 type.lifecycle(ClassComponentType.Lifecycle.WILL_MOUNT), type.lifecycle(ClassComponentType.Lifecycle.UNSAFE_WILL_MOUNT),
                 type.lifecycle(ClassComponentType.Lifecycle.WILL_RECEIVE_PROPS), type.lifecycle(ClassComponentType.Lifecycle.UNSAFE_WILL_RECEIVE_PROPS),
                 type.lifecycle(ClassComponentType.Lifecycle.WILL_UPDATE), type.lifecycle(ClassComponentType.Lifecycle.UNSAFE_WILL_UPDATE));
+        if (previousConstructor == null) {
+            try {
+                type.bindDefaultsHost(defaults -> replaceDefaults(constructor, defaults == null ? null : encode(defaults)));
+            } catch (RuntimeException | Error failure) {
+                discardConstructor(TYPES, type, constructor);
+                throw failure;
+            }
+        }
         JSObject ref = javaRef == null ? null : ref(REFS, javaRef, instance ->
                 javaRef.attach(instance == null ? null : peer(instance)));
         return checkpoint ? ClassCheckpoints.element(constructor, encodedProps, key, path, ref, overrides)
@@ -308,6 +317,20 @@ final class ReactClasses {
     @JSBody(params = {"mount", "unsafeMount", "receive", "unsafeReceive", "update", "unsafeUpdate"}, script = "return {mount: mount, unsafeMount: unsafeMount, receive: receive, unsafeReceive: unsafeReceive, update: update, unsafeUpdate: unsafeUpdate};")
     private static native JSObject legacyCallbacks(Done mount, Done unsafeMount, ReceiveProps receive,
             ReceiveProps unsafeReceive, BeforeUpdate update, BeforeUpdate unsafeUpdate);
+    @JSBody(params = {"cache", "descriptor"}, script = "return cache.get(descriptor) || null;")
+    private static native JSObject cachedConstructor(JSObject cache, Object descriptor);
+    @JSBody(params = {"cache", "descriptor", "constructor"}, script = "if (cache.get(descriptor) === constructor) cache.delete(descriptor);")
+    private static native void discardConstructor(JSObject cache, Object descriptor, JSObject constructor);
+    @JSBody(params = {"constructor", "defaults"}, script = """
+        var property = Object.getOwnPropertyDescriptor(constructor, 'defaultProps');
+        if (property && (!Object.prototype.hasOwnProperty.call(property, 'value') || !property.writable))
+            throw new Error('Native class defaultProps is not a writable data property');
+        var replacement = property ? Object.assign({}, property, {value: defaults})
+            : {value: defaults, writable: true, configurable: true, enumerable: true};
+        if (!Reflect.defineProperty(constructor, 'defaultProps', replacement))
+            throw new Error('Native class defaultProps assignment failed');
+        """)
+    private static native void replaceDefaults(JSObject constructor, JSObject defaults);
     @JSBody(params = {"cache", "ref", "attach"}, script = "var fn = cache.get(ref); if (!fn) { fn = function(instance) { attach(instance); }; cache.set(ref, fn); } return fn;")
     private static native JSObject ref(JSObject cache, Object ref, Attach attach);
     @JSBody(params = {"constructor", "props", "key", "path", "ref", "overrides"}, script = "props.__jxPath = path; if (key !== null) props.key = key; if (ref !== null) props.ref = ref; var element = React.createElement(constructor, props); return overrides === null ? element : React.cloneElement(element, overrides);", imports = @JSBodyImport(alias = "React", fromModule = "react"))

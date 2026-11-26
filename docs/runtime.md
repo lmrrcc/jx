@@ -189,7 +189,7 @@ hot state remains separate work.
 props, state and third `nextContext` argument to a typed callback. The callback
 also receives the current Java peer, whose `props()`, `state()` and constructor
 context reader still expose the current instance values during this decision.
-Declare the returned immutable descriptor once to preserve component identity.
+Declare the returned descriptor once to preserve component identity.
 The context must be the same `Context<T>` instance declared by that descriptor;
 the pending value may be null.
 
@@ -225,7 +225,7 @@ For typed pending context, compose `withContextWillReceiveProps(context, variant
 callback)` or `withContextWillUpdate(context, variant, callback)`, choosing
 `LegacyVariant.DEPRECATED` or `UNSAFE`. The context must be the exact instance
 declared by the descriptor. A policy replaces only the selected peer callback;
-the other spelling and all descriptor settings survive. Keep the immutable
+the other spelling and all descriptor settings survive. Keep the returned
 descriptor stable across renders. Current props, state and context remain on
 the peer while callback arguments describe pending values.
 
@@ -243,10 +243,33 @@ separate [compiler evidence](evidence/class-legacy-lifecycles.md#direct-jx-autho
 including composition with defaults. Neither slice adds a checkpoint guarantee
 or establishes native IDE qualification.
 
+### Updating defaults on a class identity
+
+`descriptor.setDefaultProps(input)` updates the public native constructor defaults
+while keeping the descriptor and mounted class identities. Passing null removes
+defaults; a null property inside `ClassProps` remains an explicit property value.
+The call itself schedules no render. Use it on the renderer thread outside render
+and pure updater functions. This is type-wide configuration and must not contain
+per-request or per-user state in a shared server module.
+
+`withDefaultProps` and the other descriptor modifiers still produce new identities,
+copying the current defaults. Their subsequent mutations are independent. Existing
+element props are not rewritten: React decides whether unresolved inputs need the
+current defaults when it processes a later update. Its public constructor property
+is assigned before the Java metadata snapshot changes. An invalid schema, locked
+property or foreign accessor is rejected without changing that Java snapshot or
+invoking a foreign setter. The renderer does not retain mounted instances through
+the type's defaults adapter.
+
+This runtime slice and its compiling Java consumer are **prepared, unqualified**;
+see [live defaults evidence](evidence/class-live-defaults.md). It does not translate
+ordinary assignment to a `.jx` static field into a renderer update, and adds no
+checkpoint or browser-compatibility claim before qualification.
+
 ### State derived from class props
 
 `descriptor.withDerivedStateFromProps((nextProps, pendingState) -> patch)` adds
-React's native static `getDerivedStateFromProps`. It returns a new immutable
+React's native static `getDerivedStateFromProps`. It returns a distinct
 descriptor, so declare the result once to keep component identity stable.
 Existing context, factory, Pure and lifecycle settings are preserved.
 

@@ -6,9 +6,18 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Stable identity and checked schemas of a Java-authored React class. Declare once. This
- * explicit descriptor API also underlies compiler-generated native class markup. */
+/** Stable identity and checked schemas of a Java-authored React class. Declare once. The
+ * with-methods copy configuration into distinct identities; setDefaultProps explicitly
+ * updates type-wide defaults on this identity. This descriptor also underlies native markup. */
 public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
+    /** Renderer adapter for the public native class defaultProps property. One host belongs
+     * to a descriptor's lifetime, never to a mounted instance. On failure it must leave the
+     * native property unchanged. It must not invoke application components or schedule work. */
+    @FunctionalInterface
+    public interface DefaultsHost<P> {
+        /** Assigns the complete immutable input, or removes defaults when null. */
+        void set(ClassProps<P> defaults);
+    }
     /** Opt-in portable state for development replacement. The signature identifies compatible
      * class state semantics; the codec validates and reconstructs fresh-generation values. */
     public record Checkpoint<S>(String signature, StateCodec<S> codec) {
@@ -87,7 +96,8 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     private final ContextPolicy<P,S,C> contextUpdate;
     private final boolean nullableState;
     private final Checkpoint<S> checkpoint;
-    private final ClassProps<P> defaultProps;
+    private ClassProps<P> defaultProps;
+    private DefaultsHost<P> defaultsHost;
     private final LegacyPolicies<P,S,C> legacy;
     private ClassComponentType(String name, ClassSchema<P> props, ClassSchema<S> state,
             BiFunction<P,ContextAccess,C> factory, Context<?> context, boolean pure, Set<Lifecycle> lifecycles) {
@@ -176,7 +186,8 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      * <p>Use {@link Views#classPropsView(ClassComponentType, ClassProps)} for input that
      * intentionally omits required fields. The original descriptor remains unchanged;
      * factory, context, lifecycle, derivation and checkpoint settings are retained. This
-     * immutable contract does not expose native defaultProps mutation or reassignment.
+     * copy captures the current defaults; later changes to either descriptor are independent.
+     * Use {@link #setDefaultProps(ClassProps)} to update defaults on an existing identity.
      */
     public ClassComponentType<P,S,C> withDefaultProps(ClassProps<P> defaults) {
         return new ClassComponentType<>(name, props, state, factory, context, pure, lifecycles,
@@ -184,6 +195,40 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     }
     /** Native default-property input, or null when no defaults are declared. */
     public ClassProps<P> defaultProps() { return defaultProps; }
+    /** Replaces this class identity's defaults without remounting or scheduling a render,
+     * corresponding to assigning React's public static {@code defaultProps} property.
+     * Null removes the defaults. The immutable value must belong to this exact props schema.
+     * Missing/undefined inputs receive the current defaults when React resolves them;
+     * already resolved element properties and explicit null values remain unchanged.
+     *
+     * <p>Use the renderer thread, outside rendering and pure update functions. This is
+     * type-wide configuration, not per-instance or per-request state. Once a renderer has
+     * bound the native type, its assignment completes before this Java snapshot changes.
+     * An invalid schema or failed native assignment leaves the previous snapshot intact.
+     * Before binding, the next renderer receives the current defaults during initialization.
+     * This method invokes no component factory, lifecycle callback or state update.
+     * @throws IllegalArgumentException if defaults belong to another props schema
+     */
+    public void setDefaultProps(ClassProps<P> defaults) {
+        if (defaults != null && defaults.schema() != props)
+            throw new IllegalArgumentException("Default props belong to another class schema");
+        if (defaultsHost != null) defaultsHost.set(defaults);
+        defaultProps = defaults;
+    }
+    /** Renderer entry point: binds one type-lifetime native-property adapter. Binding first
+     * publishes the current defaults and succeeds only if that publication succeeds. The
+     * same host may be bound again; replacing it is an error. A derived descriptor starts
+     * unbound with a snapshot of this descriptor's defaults. No mounted instance or resource
+     * is owned by this binding; it is collected with the descriptor and native constructor.
+     * All binding and updates must occur on the same renderer thread.
+     */
+    public void bindDefaultsHost(DefaultsHost<P> host) {
+        Objects.requireNonNull(host, "host");
+        if (defaultsHost == host) return;
+        if (defaultsHost != null) throw new IllegalStateException("Class defaults already have a renderer host");
+        host.set(defaultProps);
+        defaultsHost = host;
+    }
     /** Returns a distinct descriptor permitting null aggregate state. Declare the result
      * once to keep native component identity stable. Props and the state schema itself
      * remain non-null contracts; non-null state objects still validate every declared field.
@@ -209,7 +254,7 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     public void validateState(S value) {
         if (value != null || !nullableState) state.validate(value);
     }
-    /** Returns an immutable descriptor opting into conservative development state checkpoints.
+    /** Returns a distinct descriptor opting into conservative development state checkpoints.
      * Declare the result once. Production rendering is unchanged. Only an actual native class
      * commit callback can publish state; pending updates or render candidates without a matching
      * callback make capture fail before replacement rather than restore possibly stale state.
