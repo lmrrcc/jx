@@ -78,12 +78,31 @@ The production implementation was unchanged by that correction. The first Maven
 attempt also hit sandbox socket restrictions in the existing development-server
 tests; the unchanged test suite passed when executed with loopback access.
 
-Two curated mutations are prepared: remove the native integer range check, and
-remove the one-code-unit check. They are not yet executed. The focused reporter
+Both curated mutations were executed separately after the passing baseline:
+
+| Mutant | Actual outcome |
+| --- | --- |
+| `class-small-integer-range-lost` removes the native range check | Killed: 3 JX interactive failures, 5 passes; 10.8 s |
+| `class-character-length-lost` removes the one-code-unit check | Killed: 3 JX interactive failures, 5 passes; 10.6 s |
+
+Each mutated Java source compiled successfully through TeaVM. The native-input
+assertions detected values incorrectly accepted without a root error; all four
+reference projects and JX initial static HTML continued passing. Neither test
+expectations nor production contracts were relaxed. Both mutations were removed,
+TeaVM and all browser/server/lazy bundles rebuilt, and the eight-project selection
+passed again in **11.1 s**. The worktree was clean and compiled outputs restored
+before releasing the exclusive test window. Result: **2 killed, 0 survived,
+0 unusable**. Intentional mutation builds used `-DskipTests`; the 213 JVM checks
+belong to the preceding unchanged baseline, not those packaging repeats.
+
+The focused reporter
 did not rewrite or compare the aggregate conformance result tables, and no
 interaction assertions were added. Logs use `/private/tmp/jx-class-small-scalars-`
 with `red.log`, `green.log`, `compiler-green.log`, `package-green.log`, and
-`browser.log`.
+`browser.log`. Mutation receipts use the same prefix with `mutant-integer.log`,
+`mutant-character.log`, their `-build.log` companions, `restored-build.log`, and
+`restored-browser.log`. The earlier unchanged browser/package logs are also
+retained as `baseline-browser.log` and `baseline-package.log`.
 
-No complete conformance run, mutation campaign, push gate, Verify or interaction
-pair credit is claimed by this local slice.
+No complete conformance run, full mutation campaign, push gate, Verify or
+interaction pair credit is claimed by this local slice.
