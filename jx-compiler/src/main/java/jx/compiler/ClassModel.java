@@ -355,7 +355,7 @@ final class ClassModel {
         if (name.equals(qualifiedName)) return true;
         int separator = qualifiedName.lastIndexOf('.');
         String simple = qualifiedName.substring(separator + 1);
-        if (unannotated(tree) instanceof MemberSelectTree member && member.getIdentifier().contentEquals(simple))
+        if (separator > 0 && unannotated(tree) instanceof MemberSelectTree member && member.getIdentifier().contentEquals(simple))
             return namedType(member.getExpression(), qualifiedName.substring(0, separator));
         if (!name.equals(simple)) return false;
         if (owner.getMembers().stream().anyMatch(member -> member instanceof ClassTree nested

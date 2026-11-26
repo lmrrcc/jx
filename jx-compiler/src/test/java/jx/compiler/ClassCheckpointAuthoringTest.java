@@ -71,6 +71,7 @@ class ClassCheckpointAuthoringTest {
                 "public final ClassComponentType.Checkpoint<Model> stateCheckpoint = null;",
                 "public static final ClassComponentType.Checkpoint<Props> stateCheckpoint = null;",
                 "public static final ClassComponentType.Checkpoint stateCheckpoint = null;",
+                "public static final foreign.jx.ClassComponentType.Checkpoint<Model> stateCheckpoint = null;",
                 "public static final Object stateCheckpoint = null;",
                 "public static ClassComponentType.Checkpoint<Model> stateCheckpoint() { return null; }")) {
             String text = PANEL.substring(0, PANEL.indexOf("    public static final")) + "    " + declaration + "\n"
