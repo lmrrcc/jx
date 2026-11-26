@@ -10,6 +10,8 @@ import java.util.Objects;
  * schema; it never instantiates a component or retains decoded state. All descriptors and their
  * codecs must be safe to initialize before application startup. Codecs must obey the pure,
  * deterministic {@link StateCodec} contract because normal restoration decodes again.
+ * Declare the same descriptor instances the candidate application renders; this explicit registry
+ * does not discover or prove coverage of a dynamically constructed application tree.
  * Unknown identities reject rather than silently resetting captured state. */
 public final class ClassCheckpointRegistry {
     private record Identity(String signature, String schema) {}
