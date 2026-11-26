@@ -1,5 +1,6 @@
 import * as React from 'react';
 export {mountNativeViewFixture} from './hot-view-reference.js';
+export {mountNativeRetainedLifecycleFixture} from './hot-retained-lifecycle-reference.js';
 import { createRoot } from 'react-dom/client';
 import { main, JxHotRuntime } from './target/browser/application.js';
 import {assertHotRuntime, compiledHotRuntimeVersion} from '../../jx-maven-plugin/src/main/resources/jx-hot-protocol.js';
