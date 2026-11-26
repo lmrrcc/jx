@@ -7,6 +7,15 @@ does not complete its planned GA qualification work. IDs are stable for future
 issues/PRs and evidence records.
 No GitHub issues, scheduled jobs, deployments or releases were created by this plan.
 
+Focused functional diagnostic work: source `9ab1344` preserves exact authored tag
+line/column, same-line sites and retained/forwarded creators. The selected reactor
+passes 205 JVM checks plus TeaVM; two cases pass all 16 mode cells, with separate
+38 utility/clone/default and 6 portal regressions and final 10 plugin/3 compiler
+checks. Only Maven browser output has a published final `.jx` map; lazy checks
+both genuine mapping stages. R-29-04 remains partial for lazy map publication,
+JAR debug metadata, hot attribution, mutation and integrated publication gates.
+No full-table or pair credit is added; see the [receipt](evidence/functional-source-sites.md).
+
 Latest local qualification, resource-header slice: **911 passed /193 skipped /
 138 cases**, with package 47 core/7 React/52 compiler/15 plugin. The full run adds
 eight executed header/resource witnesses, for **62/6328 pairs** (6266 active

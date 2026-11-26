@@ -1,8 +1,13 @@
 # Functional owner call-site reproduction
 
-26 November 2026. This is a failing R-29-04 probe on creator-ownership source
-`c6f3556`, not a qualified implementation or publication candidate. Production
-code is unchanged. Existing creator names and forwarding provenance still pass.
+The historical probes below led to the separately qualified
+[automatic functional source-site slice](functional-source-sites.md).
+Their failures, counts and original scope are preserved here.
+
+26 November 2026. This was a failing R-29-04 probe on creator-ownership source
+`c6f3556`, not a qualified implementation or publication candidate. At that
+checkpoint production code was unchanged; creator names and forwarding provenance
+still passed.
 
 `FunctionalOwnerCallSites.jx` creates the same diagnostic component at two distinct
 tags and retains a third tag through `useMemo` before passing it to a forwarder.

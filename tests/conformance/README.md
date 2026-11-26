@@ -57,6 +57,15 @@ uses a real native React owner creating the Java consumer.
 
 ## Rendering modes
 
+The `functional-owner-call-sites` and `native-factory-sites` probes add exact
+development creation-location checks. Client/hydrate require the actual composed
+map published by Maven, including original `.jx` content. Lazy mode explicitly
+composes the served Java map with the real compiler map after verifying snapshots;
+its bundler does not yet publish a final `.jx` map. Static mode proves only initial
+HTML. These focused checks add no interaction credit or full-bench receipt;
+[source-site evidence](../../docs/evidence/functional-source-sites.md) records the
+real REDs, the qualified boundary and remaining hot/JAR/lazy-publication work.
+
 | Mode | Playwright projects | Check |
 | --- | --- | --- |
 | Client | `reference`, `jx` | Mount the case in the browser and run its behavior spec |

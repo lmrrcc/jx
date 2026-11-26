@@ -55,6 +55,16 @@ merged in [PR #52](https://github.com/lmrrcc/jx/pull/52) as `8fdbed0` after the
 15-step local gate and both Verify checks passed on `f0b5a5b`.
 The `.jx` class-authoring PR #50 is merged as `3e1db97`.
 
+R-29-04 source `9ab1344` now qualifies exact automatic functional-tag locations,
+including same-line tags and retained/forwarded Views, through public TeaVM
+factories and real source maps. The selected 205-JVM/TeaVM build and 16 differential
+mode checks pass; targeted utility/clone/default and portal regressions pass.
+Maven's browser goal publishes original `.jx` coordinates/content. Lazy mode proves
+the two real mapping stages; its final-map publication, dependency-JAR debug
+metadata, hot attribution, fresh mutations and integrated gate/Verify remain open.
+This is a [focused source-site receipt](evidence/functional-source-sites.md), not
+a new full-matrix result or closure of R-29.
+
 Native class context (R-28-03a) now passes the integrated bench over `8fdbed0`:
 **855 checks, 169 skipped, 128 cases**, including eight context cells and all
 24 previous class cells. Pair evidence stays **54 / 6,328**, with no automatic
