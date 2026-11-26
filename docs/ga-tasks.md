@@ -194,8 +194,10 @@ provenance and prevention/propagation predicates. The real native reference pass
 before implementation; six missing-API diagnostics map to the original `.jx`.
 After implementation, 213 JVM checks, TeaVM, eight focused projects and the full
 1,113-check bench (223 mode exclusions, 167 cases, 5.3 minutes) pass. All 77
-existing interaction witnesses remain unchanged. Two scoped predicate mutations
-are registered but unrun; selected integration, gate and Verify remain pending.
+existing interaction witnesses remain unchanged. Both scoped predicate mutations
+are killed after a 16/16 passing baseline; each causes three interactive JX
+failures with 13 passing controls. Restored source, TeaVM and bundles pass all
+16 checks again. Selected integration, gate and Verify remain pending.
 See [the bounded event contract and evidence](evidence/event-dispatch.md).
 
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented

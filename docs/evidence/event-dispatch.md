@@ -52,12 +52,30 @@ and 164 JX; hydration 125, static HTML 131 and lazy 136 per side. The golden dif
 adds exactly one `event-dispatch` row, with all prior results and the existing
 **77/6,328** interaction witnesses unchanged on this combined source stack.
 
-Selected predicate mutants, publication integration, push gate and Verify remain
-pending. The two curated predicate mutations are registered; registration alone
-is not evidence that a test detects them.
+Both selected predicate mutants are killed in an isolated campaign on `3dd7920`,
+whose predicate helpers and consumer/spec are unchanged from this slice. The
+unmodified dispatch and target-identity cases first pass **16/16 in 19.8 s**.
+Each mutation is applied alone and rebuilt through Java, TeaVM and the server/lazy
+bundles before the same Chrome tests run:
+
+| Mutation | Observation | Build / browser time |
+| --- | --- | --- |
+| `event-prevented-native-only` | Three interactive JX failures: the noncancelable native flag is false while React's prevention predicate is true. All 13 controls pass. | 17.521 s / 22.0 s |
+| `event-stopped-default-only` | Three interactive JX failures: propagation reports false after stopPropagation without preventDefault. All 13 controls pass. | 29.786 s / 26.7 s |
+
+The campaign also exercises the separately documented target-identity mutation;
+this slice claims **two killed, zero surviving, zero unusable predicate mutants**.
+After every mutation is removed, the source diff is empty, the actual TeaVM
+package is rebuilt in **16.379 s**, the server/lazy bundles are rebuilt, and all
+**16/16** Chrome checks pass again in **19.4 s**. Mutation builds skip JVM tests;
+they add no new JVM-test claim. This
+is a selected campaign, not a rerun of the full catalog. Publication integration,
+push gate and Verify remain pending.
 
 Logs: `/private/tmp/jx-event-dispatch-red.log`,
 `/private/tmp/jx-event-dispatch-native.log`,
-`/private/tmp/jx-event-dispatch-package-final.log`, and
-`/private/tmp/jx-event-dispatch-focused.log`, and
-`/private/tmp/jx-event-dispatch-full.log`.
+`/private/tmp/jx-event-dispatch-package-final.log`,
+`/private/tmp/jx-event-dispatch-focused.log`,
+`/private/tmp/jx-event-dispatch-full.log`, and the
+`/private/tmp/jx-event-contract-mutants-{baseline,prevented-build,prevented-test,stopped-build,stopped-test,restore-build,restore-test}.log`
+campaign logs.
