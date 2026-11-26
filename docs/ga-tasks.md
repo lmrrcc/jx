@@ -174,18 +174,19 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-29-02b | M7 | Synchronous Runnable act scopes with immediate flush observation, awaited completion, original Java errors and production rejection before callback invocation | refines act | 🟡 implemented locally: package 40 core/48 compiler/15 plugin; four differential development/production checks pass with 12 inapplicable mode cells; existing async/nested/error paths retained; sync-to-async mutant killed after passing baseline in5/5 candidatee63ea76 campaign,0survived/unusable; integrated905pass175skip/135cases, five byte-identical act files; final gate/Verify pending |
 | R-29-03 | M8–M10 | `unstable_useCacheRefresh` with an exercised server cache owner and invalidation contract; depends on R-30 | 1 | ⬜ planned; cache/signal proof merged in PR51, but refresh ownership and invalidation still need implementation and evidence |
 | R-29-04 | M7 | Preserve useful development owner chains through deep Java/TeaVM element conversion without React-private stack mutation or global Error hooks; accepted limit or implementation required by R-31 | diagnostic depth | 🟡 partial source 8a736b2: creator SPI/cache, opaque-props forwarding, static construction and keyed DOM copies pass 198 JVM, 1,081 conformance and 34 runtime checks. Both recorded tables match; 64 interaction witnesses unchanged. Hot binding, authored locations, focused mutants and publication gates remain open; see [creator evidence](evidence/forwarded-view-creation.md) |
+| R-30 | M8–M10 | React Server Components: `cache`, `cacheSignal`, the client and server directives and the server-component protocol, behind a decision record after a feasibility proof | 4 | 🟡 partial — Flight PR49 and typed cache/signal/Java continuation context PR51 are merged with green local gates and both Verify checks; combined proof 28 Node + 4 Chrome. [ADR 0007](decisions/0007-react-server-components.md) tracks open directives, general references, server functions and production qualification |
+| R-31 | M10 | Parity gate: zero `unsupported`, zero `untested`, only approved exclusions, mutation survivors zero, every case green in every applicable mode; all option-level limits implemented or explicitly accepted | closes the track | ⬜ planned |
+| R-31-01 | M10 | Responsive image preload options with actual candidate requests, resource identity and referrer-policy evidence | closes an option-level gap | ✅ done: PR #59 merged as a805810; two JVM option tests and eight React/JX projects pass; integrated bench 903 checks/169 skipped/134 cases; both scoped mutants killed after a passing baseline; 15-step local gate passed in 436 seconds and both Verify checks passed on 4af20f2 |
 
 R-29-04 hot-binding follow-up: 🟡 partial local implementation. Root-owned
 construction caches, per-position portal binding and canonical keyed reuse pass
 116 JVM and 50 runtime checks, including hidden/abandoned renders and independent
-TeaVM generations. The prior ordinary-runtime conformance result does not qualify
-this newer source. Capacity/retry/remount evidence, opaque/export boundaries,
-nullable/Pure/preflight integration, full conformance, mutations and publication
-remain open. See [hot binding evidence](evidence/hot-view-binding.md). This does
-not advance the persistent compiler or fast-reload latency tasks to done.
-| R-30 | M8–M10 | React Server Components: `cache`, `cacheSignal`, the client and server directives and the server-component protocol, behind a decision record after a feasibility proof | 4 | 🟡 partial — Flight PR49 and typed cache/signal/Java continuation context PR51 are merged with green local gates and both Verify checks; combined proof 28 Node + 4 Chrome. [ADR 0007](decisions/0007-react-server-components.md) tracks open directives, general references, server functions and production qualification |
-| R-31 | M10 | Parity gate: zero `unsupported`, zero `untested`, only approved exclusions, mutation survivors zero, every case green in every applicable mode; all option-level limits implemented or explicitly accepted | closes the track | ⬜ planned |
-| R-31-01 | M10 | Responsive image preload options with actual candidate requests, resource identity and referrer-policy evidence | closes an option-level gap | ✅ done: PR #59 merged as a805810; two JVM option tests and eight React/JX projects pass; integrated bench 903 checks/169 skipped/134 cases; both scoped mutants killed after a passing baseline; 15-step local gate passed in 436 seconds and both Verify checks passed on 4af20f2 |
+TeaVM generations. Capacity/retry/remount adds two focused Chrome checks. Source
+`fba73c0` passes 191 JVM checks and full conformance: 1,081 passed, 223 declared
+inapplicable cells, unchanged result tables and 64 interaction witnesses.
+Opaque/export boundaries, nullable/Pure/preflight integration, mutations and
+publication remain open. See [hot binding evidence](evidence/hot-view-binding.md).
+This does not complete the persistent compiler or fast-reload latency tasks.
 
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented
 locally, integration pending. `ComponentType.render` now permits intentional null

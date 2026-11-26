@@ -86,20 +86,31 @@ key. The selected reactor passes all 116 JVM tests and TeaVM compilation in
 rebundling that exact output, **all 50 runtime checks pass in one run, 10.6
 seconds**. The direct keyed sibling regression is green alongside the previous
 hidden, abandoned, two-position, independent-generation and class journal checks.
-No full conformance run, mutation result or publication gate is claimed by this
-runtime qualification.
+The later source `fba73c0` also includes the capacity/retry/remount fixtures.
+The conformance reactor passes **191 JVM tests** (92 core, 17 React, 67 compiler,
+15 Maven) and TeaVM compilation in 33.203 seconds; log
+`/private/tmp/jx-hot-view-binding-conformance-build.log`.
+The complete bench then passes **1,081 checks**, with 223 declared inapplicable
+cells across 163 cases, in 4.2 minutes. Client totals are 161/161 React and
+160/160 JX; hydration 121/121, static HTML 127/127 and lazy 132/132 per side.
+Both evidence tables match unchanged; the 64/6,328 interaction witnesses gain
+no automatic credit. The first sandboxed invocation could not start its server
+and ran zero cases; the successful run used the same source outside that sandbox.
+This is local conformance evidence, not a mutation result or publication gate.
 
 ## Deliberate bounds and remaining work
 
 A retained View/root admits at most 4,096 distinct completed receiving positions;
 the encoded position identity is limited to 32,768 characters. No active or
 suspended position is evicted on an abandoned render. Weak View keys and root
-disposal provide retirement. The bounds require direct capacity/failure/retry and
-same-id-remount evidence before acceptance; no global exact live allocation count
-or performance claim is inferred from a WeakMap.
+disposal provide retirement. The independent capacity fixture `3d72ee1` passes
+116 JVM tests and two Chrome checks: 4,097 simultaneous positions reject before
+child invocation, repeated failure leaves a previously completed binding intact,
+a smaller retry succeeds, and closing/remounting the same root id creates a new
+namespace and fresh state. The old handle cannot remove the replacement root.
+No global exact live allocation count or performance claim is inferred from a WeakMap.
 
-Complete conformance, capacity/retry/close qualification,
-integration with nullable/Pure checkpoints and candidate preflight, focused
+Integration with nullable/Pure checkpoints and candidate preflight, focused
 mutants, push gate and Verify remain pending. Frame-less exported components and
 opaque native/Flight children do not yet have a qualified recursive checkpoint
 binding contract. Authored diagnostic locations remain open. These limitations
