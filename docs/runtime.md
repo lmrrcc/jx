@@ -690,3 +690,16 @@ This immutable value contract does not expose Date setters or promise distinct
 Java identities for equal-valued native Date instances. That identity/mutability
 surface remains an open R-30 option. See the
 [shared contract, compiling consumer and qualification](evidence/flight-date-props.md).
+
+`DateHandleSlot<P>` and `DateValue` supply the separate identity-bearing contract.
+Create a native identity with `React.date(Instant)` or `React.invalidDate()`, or
+adapt a genuine native Date through `React.date(JSObject)`. `instant()` returns an
+immutable `Optional<Instant>` snapshot; empty means Invalid Date. `setInstant`
+validates exact precision/range before mutation, and `invalidate()` explicitly
+sets the native invalid value. These mutations do not schedule React renders and
+must stay outside render. Native and Java aliases observe the same mutable Date.
+
+The slot declares `{date: Date|null}` because pinned Flight loses Invalid Date to
+null. The receiving native Date or invalid envelope determines handle identity;
+no alias identity is invented across requests or generations. See the actual
+[native oracle, consumer and local qualification](evidence/flight-date-handles.md).

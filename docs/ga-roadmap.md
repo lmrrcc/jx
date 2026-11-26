@@ -373,6 +373,14 @@ identity for equal-valued Date objects remain unimplemented by this immutable
 Instant contract; temporary references and the broader R-30 gates remain open.
 No parity row or interaction credit is added.
 
+The subsequent [R-30-04c2b7 DateValue handle slice](evidence/flight-date-handles.md)
+locally qualifies distinct receiving identities, shared local aliases and native
+mutation through a typed Java handle (179 JVM, 62 Node, 34 Chrome). The native
+oracle exposes Invalid Date→null and loss of sender Date aliases; a declared
+envelope recovers invalid values without claiming raw native preservation.
+Temporary-reference ownership and R-30 integration/release qualification remain
+open. No pair credit or automatic scope exclusion is added.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real

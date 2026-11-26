@@ -43,3 +43,8 @@ that behavior or arbitrary Java time-class support. Temporary-reference ownershi
 other native values, rolling ABI and broader deployment remain open. No feature
 or interaction-pair credit, accepted exclusion, mutation result, integration gate
 or Verify result is inferred from these local tests.
+
+The follow-up [DateValue handle slice](flight-date-handles.md) locally qualifies
+that separate native identity/mutation boundary while retaining this immutable
+Instant API. Its declared invalid envelope is an explicit transport extension;
+the native oracle does not preserve raw Invalid Date.

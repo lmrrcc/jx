@@ -78,6 +78,14 @@ comparisons. Sender precision/range, native brand, getter rejection and changed
 payload rejection are exercised. Immutable `Instant` semantics do not qualify
 native Date mutability or identity differences between equal-valued objects.
 
+The follow-up [DateValue handle slice](../../docs/evidence/flight-date-handles.md)
+qualifies those receiving identity/mutation semantics with a separate typed API.
+Its native oracle records that raw Invalid Date becomes null and repeated sender
+Date aliases decode separately. A declared date envelope recovers invalid values;
+it does not claim raw Flight behavior that the oracle disproves. Valid/invalid
+browser journeys, alias mutation and exact setter rejection are compared with
+real native React.
+
 The tests establish:
 
 - Actual Flight bytes and a browser round trip; no substitution with HTML SSR.
