@@ -57,7 +57,7 @@ public final class PrepareJavaBridge {
         attributes.put(Attributes.Name.MANIFEST_VERSION, "1.0");
         attributes.putValue("Bundle-ManifestVersion", "2");
         attributes.putValue("Bundle-SymbolicName", "dev.jx.editor.java;singleton:=true");
-        attributes.putValue("Bundle-Version", "0.2.0");
+        attributes.putValue("Bundle-Version", "0.2.1");
         attributes.putValue("Bundle-Name", "JX native Java editing bridge");
         attributes.putValue("Bundle-RequiredExecutionEnvironment", "JavaSE-25");
         attributes.putValue("Require-Bundle", "org.eclipse.jdt.ls.core;bundle-version=\"[1.63.0,1.64.0)\",org.eclipse.jdt.core,org.eclipse.core.runtime,org.eclipse.core.resources,org.eclipse.lsp4j,org.eclipse.lsp4j.jsonrpc");

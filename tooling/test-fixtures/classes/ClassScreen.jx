@@ -1,0 +1,11 @@
+package editor.classes;
+
+import jx.Component;
+import jx.View;
+
+@Component
+public final class ClassScreen {
+    public static View render() {
+        return <EditorClass label="EditorClass">EditorClass text</EditorClass>;
+    }
+}

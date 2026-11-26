@@ -13,6 +13,7 @@
       <command id="jx.java.references"/>
       <command id="jx.java.prepareRename"/>
       <command id="jx.java.rename"/>
+      <command id="jx.java.renameTarget"/>
       <command id="jx.java.diagnostics"/>
     </delegateCommandHandler>
   </extension>

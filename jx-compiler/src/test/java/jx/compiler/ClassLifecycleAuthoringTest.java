@@ -134,11 +134,14 @@ class ClassLifecycleAuthoringTest {
         for (String text : List.of(
                 PANEL.replace("getDerivedStateFromError(Throwable error) {", "getDerivedStateFromError(Throwable error) throws java.io.IOException {"),
                 PANEL.replace("Panel(Props props, Supplier<String> theme) {", "Panel(Props props, Supplier<String> theme) throws java.io.IOException {"))) {
-            Compilation invalid = compiler.compile(List.of(source(text)));
+            for (boolean editor : List.of(false, true)) {
+            Compilation invalid = editor ? new Compilation(EditorProjection.project(List.of(source(text))), List.of(), List.of())
+                    : compiler.compile(List.of(source(text)));
             assertTrue(invalid.successful(), invalid.diagnostics().toString());
-            assertTrue(check(invalid, List.of(), "checked-" + Math.abs(text.hashCode())).stream()
+            assertTrue(check(invalid, List.of(), "checked-" + editor + "-" + Math.abs(text.hashCode())).stream()
                     .anyMatch(value -> value.severity() == Diagnostic.Severity.ERROR && value.source().equals(source(text).path())),
                     "Checked constructor/callback exceptions must not disappear behind generated adapters");
+            }
         }
     }
 

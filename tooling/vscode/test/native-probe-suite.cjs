@@ -22,6 +22,12 @@ exports.run = async () => {
     if (cast) assert.ok(items.items.some(item => item.label === 'substring'), 'Explicit target type retains incomplete lambda completion');
   }
   await invoke('sync', { session: 'native-probe', projectUri: root.toString(), files: [{ sourceUri, relativeJavaPath: 'demo/Counter.java', javaText }] });
+  const typePosition = { textDocument: { uri: javaUri }, position: { line: 0, character: javaText.indexOf('class Counter') + 'class '.length } };
+  const type = await invoke('renameTarget', { ...typePosition, newName: 'RenamedCounter' });
+  assert.equal(type.qualifiedName, 'demo.Counter');
+  assert.equal(type.name, 'Counter');
+  await assert.rejects(invoke('renameTarget', { ...typePosition, newName: 'Helper' }), /already exists.*demo.Helper/,
+    'Native structural rename checks real same-package Java types before providing edits');
   const importItems = await invoke('completion', { textDocument: { uri: javaUri }, position: { line: 0, character: javaText.indexOf('ArrayList') + 'ArrayL'.length } });
   const importItem = importItems.items.find(item => item.label === 'ArrayList');
   const resolvedImport = await invoke('resolveCompletion', importItem);
