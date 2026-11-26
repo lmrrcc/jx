@@ -486,6 +486,18 @@ at `4dcaf41`; publication gates and Verify remain pending. The 8 MiB whole-file 
 streaming, cancellation, HTTP uploads or server security; R-31 remains open.
 See the [contract and evidence](evidence/form-data-files.md).
 
+R-31-DRAG-EFFECTS, 26 November 2026: 🟡 focused qualification passed at
+`6acd0e9`, based on event-file source `3b7957c`; publication pending. Typed `Event.DropEffect` and
+`Event.EffectAllowed` preserve native values and browser-owned write constraints,
+with explicit absence/unknown/default-adapter behavior. A native React physical
+drag oracle passed before implementation; the final selected package passes
+216 JVM checks, including three new value/legacy-adapter contracts. The shared
+drag/transfer/files run passes 24/24 across eight projects, including the final
+invalid-input/clipboard assertions. No full matrix, new
+interaction credit, mutation campaign or publication acceptance is claimed.
+Transfer items, custom drag images and other engines remain open. See the
+[contract and evidence](evidence/typed-drag-effects.md).
+
 R-31-FORM-STATUS, 25 November 2026: ✅ merged PR #56. `FormStatus.action()`
 preserves the submitted Java function, a button override or the action-state
 dispatcher; a native React function returns a stable Java handle that can be passed
