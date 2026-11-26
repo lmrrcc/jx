@@ -204,8 +204,12 @@ getters and delegated handlers in one TeaVM generation. The actual runtime
 regression fails in all three interactive JX modes before the fix; native and
 static controls pass. Afterward 213 JVM tests, TeaVM and 24 focused browser/mode
 projects pass. Replacing a node under the same id retains distinct identity, and
-related focus targets match the prior target. Full conformance, the registered
-identity mutant, selected integration, gate and Verify remain pending.
+related focus targets match the prior target. The complete run passes 1,121
+checks with 223 mode exclusions across 168 cases in 5.0 minutes, adding only its
+result row and retaining all 77 existing interaction witnesses. The recreated
+target mutant is killed after a 16/16 baseline; three interactive JX projects
+fail with 13 passing controls. Restored source, TeaVM and bundles pass all 16
+again. Selected integration, gate and Verify remain pending.
 See [the ownership contract and evidence](evidence/event-target-identity.md).
 
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented

@@ -42,12 +42,31 @@ behavior. Independent source review finds no remaining concrete contract or
 ownership defect. No GC measurement, cross-browser or feature-pair result follows
 from these checks.
 
-The recreated-target mutant is registered but unrun. Complete conformance,
-mutation qualification, selected integration, the push gate and Verify remain
-pending. The parent event-dispatch evidence records its own earlier complete run;
-that result is not a full run of this target-cache change.
+The complete run on `3dd7920` passes **1,121 checks, with 223 mode exclusions
+across 168 cases, in 5.0 minutes**. Client totals are 166 reference and 165 JX;
+hydration 126, static HTML 132 and lazy 137 per side. The golden diff adds exactly
+the `event-target-identity` row; all previous results and the existing **77/6,328**
+interaction witnesses remain unchanged on this combined source stack.
+
+The selected `event-target-identity-recreated` mutant is killed on `3dd7920` in
+an isolated campaign. The unmodified target and dispatch cases pass **16/16 in
+19.8 s** first. Recreating a wrapper on a cache hit then builds through Java and
+TeaVM in **16.754 s**. After rebuilding server/lazy bundles, the browser run fails
+in exactly the three interactive JX projects, with **13 passing controls, in
+18.0 s**: repeated target/currentTarget identity and capture ownership become
+false while React remains true. The dispatch case still passes in every mode.
+
+That is **one killed, zero surviving, zero unusable identity mutant**; the same
+campaign's two predicate mutations belong to the dispatch slice. After removing
+all mutations, the source diff is empty, the actual TeaVM package rebuilds in
+**16.379 s**, server/lazy bundles are rebuilt, and **16/16** Chrome checks pass
+again in **19.4 s**. Mutation builds skip JVM tests and add no JVM-test claim.
+Selected publication integration, the push gate and Verify remain pending.
 
 Logs: `/private/tmp/jx-event-target-identity-red-build.log`,
 `/private/tmp/jx-event-target-identity-red.log`,
-`/private/tmp/jx-event-target-identity-green-build.log`, and
-`/private/tmp/jx-event-target-identity-green.log`.
+`/private/tmp/jx-event-target-identity-green-build.log`,
+`/private/tmp/jx-event-target-identity-green.log`,
+`/private/tmp/jx-event-target-identity-full.log`, and the
+`/private/tmp/jx-event-contract-mutants-{baseline,target-build,target-test,restore-build,restore-test}.log`
+campaign logs.

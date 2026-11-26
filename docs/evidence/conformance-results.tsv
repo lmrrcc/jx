@@ -77,6 +77,7 @@ error-reporting	pass	pass	pass	pass	pass	pass	pass	pass
 event-dispatch	pass	pass	pass	pass	pass	pass	pass	pass
 event-files	pass	pass	pass	pass	pass	pass	pass	pass
 event-payload	pass	pass	pass	pass	pass	pass	pass	pass
+event-target-identity	pass	pass	pass	pass	pass	pass	pass	pass
 external-store	pass	pass	n/a	n/a	n/a	n/a	pass	pass
 flush-sync	pass	pass	pass	pass	pass	pass	pass	pass
 form-actions	pass	pass	pass	pass	pass	pass	pass	pass
