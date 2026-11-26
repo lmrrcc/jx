@@ -675,6 +675,18 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | ✅ merged PR #47 at 7759933: 809 full bench checks, four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; local gate and both Verify checks passed |
 | R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | ⬜ planned |
 
+R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
+focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
+with memo/context/effect behavior and reducer updates with memoized derived
+values. The native reference passes first; 190 JVM tests, TeaVM and eight focused
+Chrome projects pass. An existing reference-lazy page closed before its case
+loaded during the first full run; that run is not accepted. Both cases pass an
+unchanged 16-project recheck; the unchanged full rerun then passes 1,025 checks
+with 223 exclusions across 156 cases in 4.1 minutes. Exactly one case and four
+pair rows are added, with all earlier results unchanged: this stack records
+66/6,328 witnessed pairs. Selected-main integration, gate and Verify remain pending.
+See [the exact assertions and qualification](evidence/functional-hook-interactions.md).
+
 These are delivery slices, not a disjoint assignment of every pair. Each follow-up
 must select explicit remaining pair IDs and remain in progress while its inventory
 is open. R-27 closes only when every application-feature pair has evidence or an

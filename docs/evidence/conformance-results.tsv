@@ -79,6 +79,7 @@ form-status	pass	pass	pass	pass	pass	pass	pass	pass
 forward-ref	pass	pass	pass	pass	pass	pass	pass	pass
 fragment	pass	pass	pass	pass	pass	pass	pass	pass
 function-props	pass	pass	pass	pass	pass	pass	pass	pass
+functional-hook-interactions	pass	pass	pass	pass	pass	pass	pass	pass
 generic-list	pass	pass	pass	pass	pass	pass	pass	pass
 hydrate-root	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 hydrate-server	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
