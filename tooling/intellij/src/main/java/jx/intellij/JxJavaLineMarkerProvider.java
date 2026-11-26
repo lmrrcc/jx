@@ -14,19 +14,25 @@ import com.intellij.java.JavaBundle;
 import com.intellij.lang.injection.InjectedLanguageManager;
 import com.intellij.lang.java.JavaLanguage;
 import com.intellij.openapi.editor.markup.GutterIconRenderer;
+import com.intellij.openapi.fileEditor.OpenFileDescriptor;
+import com.intellij.ide.util.EditSourceUtil;
+import com.intellij.ui.awt.RelativePoint;
 import com.intellij.openapi.actionSystem.IdeActions;
 import com.intellij.openapi.module.ModuleUtilCore;
 import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.psi.PsiElement;
+import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiIdentifier;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiModifier;
+import com.intellij.psi.PsiTypeParameter;
 import com.intellij.psi.SmartPointerManager;
 import com.intellij.psi.search.searches.OverridingMethodsSearch;
 import com.intellij.psi.search.PsiSearchHelper;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.search.searches.SuperMethodsSearch;
+import com.intellij.psi.search.searches.ClassInheritorsSearch;
 import com.intellij.psi.util.PsiUtil;
 import com.intellij.psi.util.MethodSignatureUtil;
 import java.util.ArrayList;
@@ -40,12 +46,11 @@ import org.jetbrains.annotations.NotNull;
  * checks against the shorter host file. Only the display anchor is adapted here; Java owns
  * hierarchy resolution, tooltip contents and navigation of the original injected method. */
 public final class JxJavaLineMarkerProvider extends LineMarkerProviderDescriptor {
-    @Override public String getName() { return "Java method inheritance in JX"; }
+    @Override public String getName() { return "Java inheritance in JX"; }
 
     @Override public LineMarkerInfo<?> getLineMarkerInfo(@NotNull PsiElement element) {
-        PsiIdentifier identifier = methodIdentifier(element);
-        if (identifier == null) return null;
-        var method = (PsiMethod) identifier.getParent();
+        PsiIdentifier identifier = declarationIdentifier(element);
+        if (identifier == null || !(identifier.getParent() instanceof PsiMethod method)) return null;
         var signature = SuperMethodsSearch.search(method, null, true, false).findFirst();
         if (signature == null) return null;
         boolean overrides = method.hasModifierProperty(PsiModifier.ABSTRACT)
@@ -60,8 +65,17 @@ public final class JxJavaLineMarkerProvider extends LineMarkerProviderDescriptor
                                                  @NotNull Collection<? super LineMarkerInfo<?>> result) {
         for (PsiElement element : elements) {
             ProgressManager.checkCanceled();
-            PsiIdentifier identifier = methodIdentifier(element);
+            PsiIdentifier identifier = declarationIdentifier(element);
             if (identifier == null) continue;
+            if (identifier.getParent() instanceof PsiClass type) {
+                if (!type.hasModifierProperty(PsiModifier.FINAL) && !"java.lang.Object".equals(type.getQualifiedName())
+                        && enabled(type.isInterface() ? "java.implemented" : "java.overridden")
+                        && !inheritingClasses(type, 1).isEmpty())
+                    result.add(marker(element, identifier, MarkerType.SUBCLASSED_CLASS,
+                            type.isInterface() ? AllIcons.Gutter.ImplementedMethod : AllIcons.Gutter.OverridenMethod,
+                            GutterIconRenderer.Alignment.RIGHT));
+                continue;
+            }
             var method = (PsiMethod) identifier.getParent();
             boolean abstractMethod = method.hasModifierProperty(PsiModifier.ABSTRACT);
             if (!enabled(abstractMethod ? "java.implemented" : "java.overridden")
@@ -71,6 +85,31 @@ public final class JxJavaLineMarkerProvider extends LineMarkerProviderDescriptor
                     abstractMethod ? AllIcons.Gutter.ImplementedMethod : AllIcons.Gutter.OverridenMethod,
                     GutterIconRenderer.Alignment.RIGHT));
         }
+    }
+
+    private static List<PsiClass> inheritingClasses(PsiClass type, int limit) {
+        var file = InjectedLanguageManager.getInstance(type.getProject()).getTopLevelFile(type);
+        var module = ModuleUtilCore.findModuleForPsiElement(file);
+        if (module == null) return List.of();
+        var scope = PsiSearchHelper.getInstance(type.getProject()).getUseScope(type)
+                .intersectWith(GlobalSearchScope.moduleWithDependentsScope(module));
+        var found = new ArrayList<PsiClass>();
+        ClassInheritorsSearch.search(type, scope, true).forEach(candidate -> {
+            ProgressManager.checkCanceled();
+            if (candidate.isInheritor(type, true)) found.add(candidate);
+            return found.size() < limit;
+        });
+        return List.copyOf(found);
+    }
+
+    private static String subclassTooltip(PsiClass type) {
+        var classes = inheritingClasses(type, 6);
+        if (classes.isEmpty()) return null;
+        String key = type.isInterface() ? "tooltip.is.implemented.by" : "tooltip.is.subclassed.by";
+        if (classes.size() > 5) return GutterTooltipHelper.getTooltipText(List.of(), JavaBundle.message(
+                type.isInterface() ? "tooltip.is.implemented.by.several.subclasses" : "tooltip.is.overridden.by.several.subclasses"),
+                true, IdeActions.ACTION_GOTO_IMPLEMENTATION);
+        return GutterTooltipHelper.getTooltipText(classes, JavaBundle.message(key), true, IdeActions.ACTION_GOTO_IMPLEMENTATION);
     }
 
     private static List<PsiMethod> overridingMethods(PsiMethod method, int limit) {
@@ -101,7 +140,7 @@ public final class JxJavaLineMarkerProvider extends LineMarkerProviderDescriptor
         return GutterTooltipHelper.getTooltipText(methods, JavaBundle.message(key), true, IdeActions.ACTION_GOTO_IMPLEMENTATION);
     }
 
-    private static PsiIdentifier methodIdentifier(PsiElement element) {
+    private static PsiIdentifier declarationIdentifier(PsiElement element) {
         if (element.getFirstChild() != null || !(element.getParent() instanceof JxJavaInjectionHost)
                 || element.getNode().getElementType() != JxLexer.TEXT || DumbService.isDumb(element.getProject())) return null;
         var view = JxSourceNavigation.view(element.getContainingFile());
@@ -110,9 +149,10 @@ public final class JxJavaLineMarkerProvider extends LineMarkerProviderDescriptor
         var offset = source.source().sourceMap().generatedOffset(element.getTextOffset() - source.hostOffset());
         if (offset.isEmpty()) return null;
         var java = source.javaFile().findElementAt(offset.getAsInt());
-        if (!(java instanceof PsiIdentifier identifier) || !(identifier.getParent() instanceof PsiMethod method)
-                || method.getNameIdentifier() != identifier
-                || !source.copied(identifier).filter(element.getTextRange()::equals).isPresent()) return null;
+        if (!(java instanceof PsiIdentifier identifier) || !source.copied(identifier).filter(element.getTextRange()::equals).isPresent()) return null;
+        boolean declared = identifier.getParent() instanceof PsiMethod method && method.getNameIdentifier() == identifier
+                || identifier.getParent() instanceof PsiClass type && !(type instanceof PsiTypeParameter) && type.getNameIdentifier() == identifier;
+        if (!declared) return null;
         return identifier;
     }
 
@@ -132,18 +172,38 @@ public final class JxJavaLineMarkerProvider extends LineMarkerProviderDescriptor
         return new LineMarkerInfo<>(host, host.getTextRange(), icon, ignored -> {
             var current = pointer.getElement();
             if (current == null) return null;
+            if (type == MarkerType.SUBCLASSED_CLASS && current.getParent() instanceof PsiClass declaration)
+                return subclassTooltip(declaration);
             return type == MarkerType.OVERRIDDEN_METHOD && current.getParent() instanceof PsiMethod method
                     ? overriddenTooltip(method) : type.getTooltip().fun(current);
         }, (event, ignored) -> {
             var current = pointer.getElement();
             if (current == null) return;
-            if (type == MarkerType.OVERRIDDEN_METHOD && current.getParent() instanceof PsiMethod method) {
+            if (type == MarkerType.SUBCLASSED_CLASS && current.getParent() instanceof PsiClass declaration) {
+                new PsiTargetNavigator<PsiClass>(() -> inheritingClasses(declaration, Integer.MAX_VALUE))
+                        .navigate(new RelativePoint(event), "Implementations of " + declaration.getName(), declaration.getProject(),
+                                JxJavaLineMarkerProvider::navigateTarget);
+            } else if (type == MarkerType.OVERRIDDEN_METHOD && current.getParent() instanceof PsiMethod method) {
                 // GotoImplementation's default method search uses the injected file-local
                 // scope. Supply the existing project-symbol scope to the same native
                 // method query and native target navigator; do not copy/wrap Java PSI.
                 new PsiTargetNavigator<PsiMethod>(() -> overridingMethods(method, Integer.MAX_VALUE))
-                        .navigate(event, "Implementations of " + method.getName(), method.getProject());
+                        .navigate(new RelativePoint(event), "Implementations of " + method.getName(), method.getProject(),
+                                JxJavaLineMarkerProvider::navigateTarget);
             } else type.getNavigationHandler().navigate(event, current);
-        }, alignment, () -> "Java method inheritance");
+        }, alignment, () -> "Java inheritance");
+    }
+
+    private static boolean navigateTarget(PsiElement target) {
+        var authored = InjectedLanguageManager.getInstance(target.getProject()).getTopLevelFile(target);
+        if (authored != null && authored.getFileType() == JxFileType.INSTANCE) {
+            PsiElement identifier = target instanceof PsiMethod method ? method.getNameIdentifier()
+                    : target instanceof PsiClass type ? type.getNameIdentifier() : null;
+            var range = JxSourceNavigation.view(authored).flatMap(view -> view.copied(identifier));
+            if (range.isEmpty() || authored.getVirtualFile() == null) return false;
+            new OpenFileDescriptor(target.getProject(), authored.getVirtualFile(), range.orElseThrow().getStartOffset()).navigate(true);
+            return true;
+        }
+        return EditSourceUtil.navigateToPsiElement(target);
     }
 }

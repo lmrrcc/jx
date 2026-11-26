@@ -287,8 +287,12 @@ are recorded in [the R-28 slice table](ga-tasks.md#r-28-implementation-slices).
 The native editor follow-ups qualify record-field insertion and method
 override/implementation gutters on the pinned IntelliJ SDK. The final method
 adapter run passes 124 SDK tests, including two-module isolation and actual
-native navigation. Other gutter categories and broader native Java action parity
-remain open; R-28-02b stays partial. See [the method gutter evidence](evidence/native-java-gutters.md).
+native navigation. The subsequent [hierarchy slice](evidence/native-jx-inheritors.md)
+passes 146 SDK tests and adds JX-child discovery and named class/interface
+gutters. Its measured cache eliminates repeated full projection scans, with
+first-query/rebuild cost recorded separately. Other gutter categories and broader
+native Java action parity remain open; R-28-02b stays partial. See also
+[the method gutter evidence](evidence/native-java-gutters.md).
 
 Added 24 November 2026: [starter and fast development](ga-developer-experience.md)
 is an explicit product requirement. ST-01–ST-06 refine GA-09/12/13; HR-01–HR-10

@@ -273,8 +273,12 @@ On the pinned SDK, native injected Java gutter collection is disabled for `.jx`
 files because its pre-mapping range check can crash on expanded projections.
 An adapter on the authored file restores native Java method override/implementation
 queries and click navigation without exposing synthetic anchors; see the
-[method gutter evidence](evidence/native-java-gutters.md) for the exact scope.
-Other gutter categories, including inferred annotations and class-inheritor
+[method gutter evidence](evidence/native-java-gutters.md) for the initial scope.
+The [hierarchy follow-up](evidence/native-jx-inheritors.md) adds original JX
+descendants to native queries and named class/interface gutters, including actual
+navigation and module visibility. Its 100-component measurements separate warm
+queries from cache rebuilding; they are not an IDE latency budget.
+Other categories, including inferred annotations and functional-expression
 markers, remain open. Native Java inspections and quick fixes remain enabled,
 and the host JX Run gutter remains available. The class acceptance test executes
 both Add Import and an inspection quick fix; it does not infer inspection support
