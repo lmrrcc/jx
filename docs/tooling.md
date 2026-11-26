@@ -271,10 +271,14 @@ explains why the current projection does not provide universal Java feature pari
 Arbitrary Java refactorings and browser debugger stepping remain unverified.
 On the pinned SDK, native injected Java gutter collection is disabled for `.jx`
 files because its pre-mapping range check can crash on expanded projections.
-This includes native override and inferred-annotation gutters. Native Java
-inspections and quick fixes remain enabled, and the host JX Run gutter remains
-available. The class acceptance test executes both Add Import and an inspection
-quick fix; it does not infer inspection support from highlighting alone.
+An adapter on the authored file restores native Java method override/implementation
+queries and click navigation without exposing synthetic anchors; see the
+[method gutter evidence](evidence/native-java-gutters.md) for the exact scope.
+Other gutter categories, including inferred annotations and class-inheritor
+markers, remain open. Native Java inspections and quick fixes remain enabled,
+and the host JX Run gutter remains available. The class acceptance test executes
+both Add Import and an inspection quick fix; it does not infer inspection support
+from highlighting alone.
 Native record-field and accessor-method insertion in incomplete markup are
 qualified separately. The [field insertion regression](evidence/native-field-insertion.md)
 verifies the actual field candidate, exact source preservation and native

@@ -1,8 +1,10 @@
 # Native field insertion at an injected fragment boundary
 
 R-28-02b follow-up on the class editor qualification (`b3d13f5`), tested against
-IntelliJ `IU-261.25134.95`, Java 25, on macOS ARM64. The injected Java gutter
-limitation remains open; this change does not establish complete Java IDE parity.
+IntelliJ `IU-261.25134.95`, Java 25, on macOS ARM64. This change does not establish
+complete Java IDE parity. The injected Java gutter limitation was still open in
+this run; the later [method gutter follow-up](native-java-gutters.md) qualifies
+that separate, bounded capability.
 
 ## Reproduction
 

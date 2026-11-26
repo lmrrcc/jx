@@ -12,6 +12,7 @@
         <lang.syntaxHighlighterFactory language="JX" implementationClass="jx.intellij.JxSyntaxHighlighterFactory"/>
         <colorSettingsPage implementation="jx.intellij.JxColorSettingsPage"/>
         <codeInsight.lineMarkerProvider language="JX" implementationClass="jx.intellij.JxRunLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="JX" implementationClass="jx.intellij.JxJavaLineMarkerProvider"/>
         <lang.braceMatcher language="JX" implementationClass="jx.intellij.JxBraceMatcher"/>
         <lang.quoteHandler language="JX" implementationClass="jx.intellij.JxQuoteHandler"/>
         <lang.commenter language="JX" implementationClass="jx.intellij.JxCommenter"/>
