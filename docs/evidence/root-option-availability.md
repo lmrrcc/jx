@@ -1,6 +1,9 @@
 # Public root option availability in the pinned React distribution
 
-Status: source prepared on 26 November 2026; the browser probe has not run.
+Status: all six Chrome probes passed on 26 November 2026 in 2.4 seconds,
+on source `de572b6`, with React and React DOM 19.3.1. Development, production
+and the packaged public profiling entry each passed both root operations;
+there were no skips, unexpected failures or retries.
 This is a version-availability investigation, not an accepted parity exclusion
 or a completed R-31 capability.
 
@@ -26,6 +29,12 @@ synchronous transition/error lifecycle. Asynchronous or suspending transition
 paths require separate evidence. The source audit supplies additional context
 for this pin; another React release must be investigated independently.
 
+In all six observations, the supplied `onDefaultTransitionIndicator` property
+was neither read nor called. The committed prefix, caught-error and cleanup
+controls passed; hydration additionally retained the original input node and
+read `formState`. These are observations of the exercised public paths, not
+permission to silently remove an outstanding roadmap requirement.
+
 The profile is pinned explicitly to 19.3.1 and must be reviewed on a React version
 change. Missing public profiling exports are reported as unavailable evidence;
 build failures are not skipped. Each test attaches the actual package versions,
@@ -40,6 +49,8 @@ node_modules/.bin/playwright test -c tests/conformance/root-options/playwright.c
 The fixture bundles in memory and opens a real browser document, so it needs no
 server port or Maven build. It is separate from the conformance result tables and
 does not add pair credit. No local gate or CI integration is claimed yet.
+The local JSON report, including the per-test observation attachments, is
+`tests/conformance/root-options/test-results/root-options-availability.json`.
 
 `formState` is a genuine documented hydration option and its property read is a
 positive control here. That read does not qualify Server Functions, permalink,
