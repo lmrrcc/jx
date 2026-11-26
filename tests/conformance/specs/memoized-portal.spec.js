@@ -15,6 +15,9 @@ test('memoized-portal: retained native children bail out on parent updates while
   };
 
   await expect(children).toHaveCount(0);
+  await expect(page.getByTestId('portal-retry')).toHaveText('uninspected');
+  await click('Probe portal construction retry');
+  await expect(page.getByTestId('portal-retry')).toHaveText('failed once;empty=true;retry=retained');
   await click('Open memoized portal');
   await expect(children).toHaveText(['light:0']);
   const first = await children.first().elementHandle();
@@ -65,10 +68,20 @@ test('memoized-portal: retained native children bail out on parent updates while
     await expect(children).toHaveCount(0);
     expect(await first.evaluate(node => node.isConnected)).toBe(false);
     expect((await log(page)).slice(offset)).toContain('portal-cleanup:dark:1');
+    // Both positions now consume the new portal before its retained slot has
+    // been materialized even once. They still receive separate mounted state.
+    await click('Toggle duplicate portal');
+    await expect(page.getByTestId('portal-copies')).toHaveText('two');
     await click('Open memoized portal');
-    await expect(children).toHaveText(['dark:0']);
+    await expect(children).toHaveText(['dark:0', 'dark:0']);
     expect(await children.first().evaluate((node, original) => node === original, first)).toBe(false);
-    await pulse(5, ['dark:0']);
+    const reopened = await children.first().elementHandle();
+    try {
+      expect(await children.nth(1).evaluate((node, original) => node !== original, reopened)).toBe(true);
+    } finally {
+      await reopened.dispose();
+    }
+    await pulse(5, ['dark:0', 'dark:0']);
   } finally {
     await first.dispose();
   }

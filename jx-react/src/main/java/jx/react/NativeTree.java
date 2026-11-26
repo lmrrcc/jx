@@ -12,6 +12,13 @@ final class NativeTree {
     static final JSObject MATERIALIZE = materializer(portalFactory());
     private final JSObject instructions = instructions();
 
+    /** Owned by one Java portal description. Only a completed native portal is retained;
+     * instruction sequences remain invocation-local and cannot enter this slot. */
+    static final class PortalSlot {
+        private final JSObject state = emptySlot();
+        JSObject value() { return retained(state); }
+    }
+
     int value(JSObject value) { return value(instructions, value); }
     int element(JSObject type, JSObject props, int... children) {
         return element(instructions, Objects.requireNonNull(type), props, children, -1);
@@ -21,11 +28,16 @@ final class NativeTree {
     }
     int array(int[] children, boolean fixed) { return array(instructions, children, fixed); }
     int copy(int original, JSObject overrides) { return copy(instructions, original, overrides); }
-    int portal(int child, JSObject target) { return portal(instructions, child, target); }
+    int portal(int child, JSObject target, PortalSlot slot) {
+        return portal(instructions, child, target, Objects.requireNonNull(slot).state);
+    }
     JSObject finish(int root) { return plan(instructions, root); }
     static JSObject materialize(JSObject plan) { return invoke(MATERIALIZE, plan); }
 
     @JSBody(script = "return [];") private static native JSObject instructions();
+    @JSBody(script = "return Object.create(null);") private static native JSObject emptySlot();
+    @JSBody(params = "slot", script = "return slot.value === undefined ? null : slot.value;")
+    private static native JSObject retained(JSObject slot);
     @JSBody(params = {"steps", "value"}, script = "return steps.push({kind: 0, value: value}) - 1;")
     private static native int value(JSObject steps, JSObject value);
     @JSBody(params = {"steps", "type", "props", "children", "fallback"}, script = "return steps.push({kind: 1, type: type, props: props, children: Array.from(children), fallback: fallback}) - 1;")
@@ -34,8 +46,8 @@ final class NativeTree {
     private static native int array(JSObject steps, int[] children, boolean fixed);
     @JSBody(params = {"steps", "original", "overrides"}, script = "return steps.push({kind: 3, original: original, overrides: overrides}) - 1;")
     private static native int copy(JSObject steps, int original, JSObject overrides);
-    @JSBody(params = {"steps", "child", "target"}, script = "return steps.push({kind: 4, child: child, target: target}) - 1;")
-    private static native int portal(JSObject steps, int child, JSObject target);
+    @JSBody(params = {"steps", "child", "target", "slot"}, script = "return steps.push({kind: 4, child: child, target: target, slot: slot}) - 1;")
+    private static native int portal(JSObject steps, int child, JSObject target, JSObject slot);
     @JSBody(params = {"steps", "root"}, script = "return {steps: steps, root: root};")
     private static native JSObject plan(JSObject steps, int root);
     @JSBody(params = {"materialize", "plan"}, script = "return materialize(plan);")
@@ -73,7 +85,17 @@ final class NativeTree {
                             : children;
                         break;
                     case 3: values[i] = React.cloneElement(prior(step.original, i), step.overrides); break;
-                    case 4: values[i] = createPortal(prior(step.child, i), step.target); break;
+                    case 4:
+                        if (step.slot.value !== undefined) {
+                            values[i] = step.slot.value;
+                        } else {
+                            var portal = createPortal(prior(step.child, i), step.target);
+                            // Publish only after native construction succeeds. The same slot can
+                            // occur twice in this invocation, before Java can observe its value.
+                            step.slot.value = portal;
+                            values[i] = portal;
+                        }
+                        break;
                     default: throw new Error('Unknown JX native instruction');
                 }
             }
