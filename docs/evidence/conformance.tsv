@@ -103,12 +103,12 @@ dom:event-default-and-propagation	dom	supported	prevent-default,stop-propagation
 dom:event-payload	dom	supported	event-payload,combined-portal-lifecycle	Event and EventTarget accessors		One Event interface for all families; inapplicable accessors return empty values
 dom:capture-phase-events	dom	supported	capture-phase,dom-events,combined-portal-lifecycle	onClickCapture and every other Capture handler name		Includes capture order through logical ancestors of portal content
 dom:focus-pointer-touch-wheel-events	dom	supported	pointer-events	Event.relatedTarget, pointerType, deltaY, touches		
-dom:composition-clipboard-drag-events	dom	supported	transfer-events	Event.data, transferData, setTransferData		Files and drag effects are not exposed
+dom:composition-clipboard-drag-events	dom	supported	transfer-events,event-files	Event.data, transferData, setTransferData, transferFiles		Typed immutable file membership snapshots with explicit count budgets retain native File handles; drag effects and transfer items remain separate open capabilities
 dom:media-and-animation-events	dom	supported	media-events,dom-events	Event.animationName, propertyName, EventTarget.paused		Every media handler name is called as in React
 dom:controlled-input	dom	supported	controlled-input,key-event,combined-keyed-context,combined-transition-cancel			Keyed input drafts and DOM identity are checked together; urgent draft state commits while an independent async transition remains pending
 dom:controlled-checkbox	dom	supported	checkbox			
 dom:radio-select-textarea	dom	supported	choice-inputs	checked, value and onChange on radio, select and textarea		
-dom:uncontrolled-inputs	dom	supported	uncontrolled-inputs	defaultValue and defaultChecked attributes		
+dom:uncontrolled-inputs	dom	supported	uncontrolled-inputs,event-files	defaultValue and defaultChecked attributes; EventTarget.files		File input events expose bounded immutable selection snapshots without loading bytes
 dom:form-submit	dom	supported	prevent-default	onSubmit		
 dom:form-actions	dom	supported	form-actions,action-state,combined-action-queue,form-files	FormAction, FormAction.async, FormData		Typed text/file entries and bounded whole-file reading pass focused modes and related form regressions (48 checks); integration/full bench pending; file slicing/streaming/cancellation and HTTP upload are not offered by this slice
 dom:dangerously-set-inner-html	dom	supported	raw-html	RawHtml.unsanitized, dangerouslySetInnerHTML		Nothing is sanitized; a plain string is rejected

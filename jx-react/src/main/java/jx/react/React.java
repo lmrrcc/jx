@@ -483,10 +483,18 @@ public final class React {
         @Override public String id() { return text(element, "id"); }
         @Override public String value() { return text(element, "value"); }
         @Override public boolean checked() { return flag(element, "checked"); }
+        @Override public List<FormData.File> files(int maxFiles) { return FileSnapshots.capture(selectedFiles(element), maxFiles); }
         @Override public String attribute(String name) { return attribute(element, name); }
         @Override public double currentTime() { return number(element, "currentTime"); }
         @Override public boolean paused() { return flag(element, "paused"); }
         @JSBody(params = {"element", "name"}, script = "var value = element.getAttribute ? element.getAttribute(name) : null; return value == null ? '' : String(value);") private static native String attribute(JSObject element, String name);
+        @JSBody(params = "element", script = """
+            // A form can expose a named control as form.files. Only the input's native
+            // getter denotes a selection; its brand check also accepts other realms.
+            try { return Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get.call(element); }
+            catch (error) { if (error instanceof TypeError) return null; throw error; }
+            """)
+        private static native JSObject selectedFiles(JSObject element);
     }
 
     private static final class BrowserEvent implements Event {
@@ -525,6 +533,7 @@ public final class React {
         @Override public String data() { return text(event, "data"); }
         @Override public String transferData(String format) { return transferData(event, java.util.Objects.requireNonNull(format)); }
         @Override public void setTransferData(String format, String value) { setTransferData(event, java.util.Objects.requireNonNull(format), java.util.Objects.requireNonNull(value)); }
+        @Override public List<FormData.File> transferFiles(int maxFiles) { return FileSnapshots.capture(transferFiles(event), maxFiles); }
         @Override public String animationName() { return text(event, "animationName"); }
         @Override public String propertyName() { return text(event, "propertyName"); }
         @Override public double elapsedTime() { return number(event, "elapsedTime"); }
@@ -551,6 +560,8 @@ public final class React {
         @JSBody(params = {"event", "name", "index", "field"}, script = "var value = event[name][index][field]; return typeof value === 'number' ? value : 0;") private static native double touchNumber(JSObject event, String name, int index, String field);
         @JSBody(params = {"event", "format"}, script = "var transfer = event.clipboardData || event.dataTransfer; return transfer ? String(transfer.getData(format) || '') : '';") private static native String transferData(JSObject event, String format);
         @JSBody(params = {"event", "format", "value"}, script = "var transfer = event.clipboardData || event.dataTransfer; if (transfer) transfer.setData(format, value);") private static native void setTransferData(JSObject event, String format, String value);
+        @JSBody(params = "event", script = "var transfer = event.clipboardData || event.dataTransfer; return transfer && transfer.files != null ? transfer.files : null;")
+        private static native JSObject transferFiles(JSObject event);
         @JSBody(params = "event", script = "event.preventDefault();") private static native void preventDefault(JSObject event);
         @JSBody(params = "event", script = "event.stopPropagation();") private static native void stopPropagation(JSObject event);
     }
