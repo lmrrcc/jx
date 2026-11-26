@@ -389,6 +389,13 @@ exact identity, concurrent isolation, EOF gating, disposal and observer-error
 cleanup. The authenticated Server Function
 host and generated action contracts remain open, with no new pair credit.
 
+The [R-30-04c2b9 BigInt slice](evidence/flight-bigint-props.md) locally passes
+183 JVM tests plus independent TeaVM entries, 67 Node and 50 Chrome checks.
+The shared BigInteger contract preserves exact native values and React scalar
+comparison, including equal Java instances and distinct BigInt/Number values.
+Other native collection/binary values, authenticated temporary-reference actions
+and R-30 integration/release qualification remain open. No pair credit is added.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real

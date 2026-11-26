@@ -721,3 +721,20 @@ failure and explicit close release ownership and stream readers. Correlation
 does not authorize a server operation. The current
 [Java consumer and native control](evidence/temporary-reference-design.md) use a
 read-only proof host; authenticated Server Function integration remains open.
+
+## Exact BigInt client props and scalar comparison
+
+`NativeClientPropsContract.BigIntegerSlot<P>` transports a non-null Java
+`BigInteger` through native Flight BigInt. Its declared magnitude limit is
+1–4096 bits, admitting zero and both signs up to `2^maxBits - 1`. Neither direction
+passes through JavaScript Number. Native type and magnitude are checked before
+the shared data codec; decimal adaptation is canonical and bounded. Receiving
+checks follow Flight parsing and do not replace a host's transport budget.
+
+The React adapter now treats every BigInteger as a native BigInt scalar in hook
+state and dependency comparisons, including values constructed locally. Equal
+BigInteger values compare equal even when they are distinct Java instances;
+BigInteger.ONE and Integer 1 remain distinct, matching native `1n` and `1`.
+This is an explicit addition to the scalar contract. Hooks retain typed Java
+snapshots; no global object interning or identity cache is used. See the
+[shared JAR, Java consumer and differential evidence](evidence/flight-bigint-props.md).

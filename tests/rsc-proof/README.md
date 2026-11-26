@@ -94,6 +94,13 @@ cleanup through real HTTP/Flight. The slow-body Node regression proves an early
 release cannot consume an undecoded request. This is a read-only forwarding proof;
 the authenticated Server Function host remains a separate integration task.
 
+The [BigInt/BigInteger slice](../../docs/evidence/flight-bigint-props.md) sends actual
+native BigInt values from Java through Flight, with a shared magnitude bound.
+Node comparisons cover zero, signed-long and 4096-bit endpoints; browser journeys
+verify exact addition, equal-value hook bailouts, stable memo/dependency lifecycles
+and the distinction between native BigInt and Number. Values are immutable;
+native object identity and collection graphs remain separate contracts.
+
 The tests establish:
 
 - Actual Flight bytes and a browser round trip; no substitution with HTML SSR.
