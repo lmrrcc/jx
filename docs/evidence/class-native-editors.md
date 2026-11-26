@@ -110,8 +110,10 @@ restricted-workspace behavior. Neither package alone proves those operations.
 - Automatic injected Java gutter collection remains disabled. The subsequent
   [method gutter follow-up](native-java-gutters.md) restores authored method
   override/implementation navigation with native Java queries and actions.
-  Other categories, including inferred annotations and class-inheritor markers,
-  remain open; this does not accept those gaps against ordinary Java.
+  The subsequent [hierarchy follow-up](native-jx-inheritors.md) adds JX-only
+  descendants and named class/interface markers. Other categories, including
+  inferred annotations and functional-expression markers, remain open; this does
+  not accept those gaps against ordinary Java.
 - The initial slice exposed an injected-document insertion failure when selecting
   the native record **field** candidate `count` in incomplete `state().`
   (`VariableLookupItem.handleInsert`, `1664..1662`); the `count()` accessor was

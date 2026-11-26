@@ -28,6 +28,7 @@
         <multiHostInjector implementation="jx.intellij.JxJavaInjector"/>
         <java.elementFinder implementation="jx.intellij.JxJavaElementFinder" order="first"/>
         <java.shortNamesCache implementation="jx.intellij.JxShortNamesCache"/>
+        <directClassInheritorsSearch implementation="jx.intellij.JxDirectInheritorsSearch"/>
         <psi.referenceContributor language="JX" implementation="jx.intellij.JxMarkupReferences"/>
         <renamePsiElementProcessor implementation="jx.intellij.JxRenameClassProcessor" order="first"/>
         <highlightVisitor implementation="jx.intellij.JxJavaHighlightVisitor"/>

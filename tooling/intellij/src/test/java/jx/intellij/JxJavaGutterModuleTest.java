@@ -16,9 +16,11 @@ import java.nio.file.Files;
 
 /** A heavy project fixture is required: light fixtures prohibit additional modules. */
 public final class JxJavaGutterModuleTest extends JavaCodeInsightFixtureTestCase {
-    public void testJxUnrelatedModuleCannotSupplyAnOverridingMethod() throws Exception { unrelated(true); }
-    public void testNativeJavaUnrelatedModuleCannotSupplyAnOverridingMethod() throws Exception { unrelated(false); }
-    private void unrelated(boolean jx) throws Exception {
+    public void testJxUnrelatedModuleCannotSupplyAnOverridingMethod() throws Exception { unrelated(true, false); }
+    public void testNativeJavaUnrelatedModuleCannotSupplyAnOverridingMethod() throws Exception { unrelated(false, false); }
+    public void testJxChildUnrelatedModuleCannotSupplyAnOverridingMethod() throws Exception { unrelated(true, true); }
+    public void testJxChildOfJavaUnrelatedModuleCannotSupplyAnOverridingMethod() throws Exception { unrelated(false, true); }
+    private void unrelated(boolean jx, boolean childJx) throws Exception {
         myFixture.setCaresAboutInjection(false);
         com.intellij.ide.impl.TrustedProjects.setTrusted(getProject(), false);
         var path = Files.createTempDirectory("jx-gutter-module-");
@@ -36,7 +38,7 @@ public final class JxJavaGutterModuleTest extends JavaCodeInsightFixtureTestCase
                     """.formatted(jx ? "<span>stable</span>" : "null"));
             var child = WriteCommandAction.writeCommandAction(getProject()).compute(() -> {
                 var other = directory.createChildDirectory(this, "other");
-                var file = other.createChildData(this, "Child.java");
+                var file = other.createChildData(this, "Child." + (childJx ? "jx" : "java"));
                 VfsUtil.saveText(file, """
                         package other;
                         public class Child extends gutters.Screen { public String label() { return "unrelated"; } }
@@ -45,7 +47,7 @@ public final class JxJavaGutterModuleTest extends JavaCodeInsightFixtureTestCase
             });
             assertSame(module, ProjectFileIndex.getInstance(getProject()).getModuleForFile(child.getVirtualFile()));
             assertNotSame("No project-wide declaration leakage", (jx ? JxJavaProjection.javaFile(source) : (PsiJavaFile) source).getClasses()[0],
-                    ((PsiJavaFile) child).getClasses()[0].getSuperClass());
+                    (childJx ? JxJavaProjection.javaFile(child) : (PsiJavaFile) child).getClasses()[0].getSuperClass());
             myFixture.configureFromExistingVirtualFile(source.getVirtualFile());
             myFixture.getEditor().getCaretModel().moveToOffset(source.getText().indexOf("label()"));
             var markers = myFixture.findGuttersAtCaret();
@@ -55,7 +57,7 @@ public final class JxJavaGutterModuleTest extends JavaCodeInsightFixtureTestCase
             // module dependency. Prove both discovery and native click navigation.
             com.intellij.openapi.roots.ModuleRootModificationUtil.addDependency(module, getModule());
             assertSame((jx ? JxJavaProjection.javaFile(source) : (PsiJavaFile) source).getClasses()[0],
-                    ((PsiJavaFile) child).getClasses()[0].getSuperClass());
+                    (childJx ? JxJavaProjection.javaFile(child) : (PsiJavaFile) child).getClasses()[0].getSuperClass());
             markers = myFixture.findGuttersAtCaret();
             assertEquals(1, markers.size());
             assertTrue(markers.getFirst().getTooltipText().contains("Child"));
