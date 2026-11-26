@@ -59,6 +59,7 @@ test('invalid functional and store checkpoints reject atomically before replacin
   await expect(page.locator('#hot-model')).toHaveText('Model 1 elm');
   await page.evaluate(async () => {
     const next = await import('/application.js?validated=' + crypto.randomUUID());
+    if (next.main === globalThis.hotFixtureModule.main) throw new Error('Expected an independent TeaVM generation');
     const hot = globalThis.__JX_HOT__, valid = hot.capture();
     hot.dispose(); hot.restore(valid); next.main([]);
     globalThis.hotFixtureModule = next;
@@ -66,6 +67,66 @@ test('invalid functional and store checkpoints reject atomically before replacin
   });
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 2');
   await expect(page.locator('#hot-model')).toHaveText('Model 1 elm');
+  await original.dispose();
+  expect(errors).toEqual([]);
+});
+
+for (const length of [32768, 32769]) test(`capture validates a real functional owner path of ${length} characters before teardown`, async ({page}) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/hot');
+  await expect(page.locator('#hot-counter-A')).toHaveText('A: 0');
+  const overhead = await page.evaluate(() => {
+    const frame = globalThis.__JX_HOT__.capture().components.find(frame => frame.path.endsWith('/component:hot.Counter'));
+    if (!frame) throw new Error('Missing actual Java counter frame');
+    return frame.path.length - 'hot.Counter'.length;
+  });
+  // This is an ordinary Java ComponentType name, not a rewritten registry entry.
+  await page.addInitScript(name => { globalThis.hotFixtureCounterName = name; }, 'X'.repeat(length - overhead));
+  await page.goto('/hot');
+  await expect(page.locator('#hot-counter-A')).toHaveText('A: 0');
+  await page.locator('#hot-counter-A').click();
+  await page.locator('#hot-model').click();
+  await page.evaluate(() => globalThis.__JX_HOT__.ready());
+  const original = await page.locator('#hot-counter-A').elementHandle();
+  const captured = await page.evaluate(() => {
+    const hot = globalThis.__JX_HOT__, ready = hot.ready();
+    const before = JSON.stringify({components: [...hot.incomingComponents], stores: [...hot.incomingStores],
+      classes: [...hot.incomingClasses], closed: hot.classRestoreClosed});
+    const owners = [...hot.components.values()], stores = [...hot.stores.values()];
+    let error = null, checkpoint;
+    try { checkpoint = hot.capture(); } catch (failure) { error = String(failure); }
+    const unchanged = ready === hot.ready() && before === JSON.stringify({components: [...hot.incomingComponents],
+      stores: [...hot.incomingStores], classes: [...hot.incomingClasses], closed: hot.classRestoreClosed})
+      && owners.length === hot.components.size && stores.length === hot.stores.size
+      && owners.every((value, index) => [...hot.components.values()][index] === value)
+      && stores.every((value, index) => [...hot.stores.values()][index] === value);
+    return {error, unchanged, maximum: Math.max(...owners.map(frame => frame.path.length))};
+  });
+  expect(captured.maximum).toBe(length);
+  expect(captured.unchanged).toBe(true);
+  if (length === 32769) expect(captured.error).toContain('Invalid JX functional checkpoint');
+  else expect(captured.error).toBeNull();
+  expect(await page.locator('#hot-counter-A').evaluate((node, old) => node === old, original)).toBe(true);
+  await page.locator('#hot-counter-A').click();
+  await expect(page.locator('#hot-counter-A')).toHaveText('A: 2');
+  await expect(page.locator('#hot-model')).toHaveText('Model 1 elm');
+  if (length === 32768) {
+    const independent = await page.evaluate(async () => {
+      const hot = globalThis.__JX_HOT__, checkpoint = hot.capture();
+      // Version-1 functional/store snapshots predating the optional class section remain valid.
+      delete checkpoint.classes;
+      const next = await import('/application.js?path-boundary=' + crypto.randomUUID());
+      const independent = next.main !== globalThis.hotFixtureModule.main;
+      hot.dispose(); hot.restore(JSON.parse(JSON.stringify(checkpoint))); next.main([]);
+      globalThis.hotFixtureModule = next; await hot.ready();
+      return independent;
+    });
+    expect(independent).toBe(true);
+    await expect(page.locator('#hot-counter-A')).toHaveText('A: 2');
+    await expect(page.locator('#hot-model')).toHaveText('Model 1 elm');
+    await page.locator('#hot-counter-A').click();
+    await expect(page.locator('#hot-counter-A')).toHaveText('A: 3');
+  }
   await original.dispose();
   expect(errors).toEqual([]);
 });
