@@ -396,6 +396,13 @@ comparison, including equal Java instances and distinct BigInt/Number values.
 Other native collection/binary values, authenticated temporary-reference actions
 and R-30 integration/release qualification remain open. No pair credit is added.
 
+The [R-30-04c2b10 binary slice](evidence/flight-binary-values.md) locally passes
+185 JVM checks plus independent TeaVM entries, 71 Node and 52 Chrome checks.
+ArrayBuffer/Uint8Array slots preserve exact native object identity and expose
+only their byte span, with immediate Java factory copies and explicit mutation.
+Other typed arrays, DataView and nullable binary fields remain open; this adds
+no pair credit, main acceptance or complete R-30 claim.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real

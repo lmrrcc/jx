@@ -738,3 +738,22 @@ BigInteger.ONE and Integer 1 remain distinct, matching native `1n` and `1`.
 This is an explicit addition to the scalar contract. Hooks retain typed Java
 snapshots; no global object interning or identity cache is used. See the
 [shared JAR, Java consumer and differential evidence](evidence/flight-bigint-props.md).
+
+## Native binary client props
+
+`NativeClientPropsContract.BinarySlot<P>` declares a non-null ArrayBuffer or
+Uint8Array kind and a byte ceiling from zero through 8 MiB. `React.binary(kind,
+byte[])` copies immediately into a native value; `React.binary(JSObject)` borrows
+a genuine native value. The resulting `BinaryValue` retains native object identity,
+offers bounded fresh byte-array copies and explicit unsigned byte access/mutation.
+It exposes only its span, never the potentially pooled backing buffer. Retaining
+a view can nevertheless retain that larger buffer. Handles remain local to one
+JavaScript generation and are not checkpoint data.
+
+The adapter checks native kind, backing validity and span limits before the shared
+data codec. Detached buffers and resized out-of-bounds fixed views fail; a valid
+empty view remains distinct from those errors. The current span is checked again
+on every access. Native mutation belongs in handlers/effects and schedules no
+React update. Receiving limits follow Flight allocation; they are neither a wire
+budget nor a total retained-memory quota. See the
+[Java consumer and differential evidence](evidence/flight-binary-values.md).

@@ -101,6 +101,16 @@ verify exact addition, equal-value hook bailouts, stable memo/dependency lifecyc
 and the distinction between native BigInt and Number. Values are immutable;
 native object identity and collection graphs remain separate contracts.
 
+The [binary-value slice](../../docs/evidence/flight-binary-values.md) carries native
+ArrayBuffer and Uint8Array values through shared typed slots. Java factories copy
+input immediately, while received handles retain native object identity and expose
+only their declared span. Real Flight/browser comparisons prove alias mutation,
+distinct equal values, fresh copies and memo identity after repeated adaptation.
+Node tests cover malformed layout/brands, detached backing, ceilings and resized
+fixed-view failure/recovery. Pooled backing bytes are never exposed, and a span
+ceiling is neither a wire budget nor a total retention quota. Other binary kinds
+and general collection graphs remain open.
+
 The tests establish:
 
 - Actual Flight bytes and a browser round trip; no substitution with HTML SSR.
