@@ -25,6 +25,7 @@ final class NativeTree {
     }
 
     int value(JSObject value) { return value(instructions, value); }
+    void sourceFactory(int instruction, JSObject factory) { sourceFactory(instructions, instruction, factory); }
     int element(JSObject type, JSObject props, int... children) {
         return element(instructions, Objects.requireNonNull(type), props, children, -1);
     }
@@ -44,6 +45,12 @@ final class NativeTree {
     static JSObject materialize(JSObject plan) { return invoke(MATERIALIZE, plan); }
 
     @JSBody(script = "return [];") private static native JSObject instructions();
+    @JSBody(params = {"steps", "index", "factory"}, script = """
+        if (!Number.isInteger(index) || index < 0 || index >= steps.length || steps[index].kind !== 1
+            || typeof factory !== 'function') throw new Error('Invalid attributed JX native instruction');
+        steps[index].factory = factory;
+        """)
+    private static native void sourceFactory(JSObject steps, int index, JSObject factory);
     @JSBody(script = "return Object.create(null);") private static native JSObject emptySlot();
     @JSBody(params = "slot", script = "return slot.value === undefined ? null : slot.value;")
     private static native JSObject retained(JSObject slot);
@@ -89,7 +96,8 @@ final class NativeTree {
                     case 1:
                         children = step.children.map(function(index) { return prior(index, i); });
                         if (step.fallback >= 0) props = Object.assign({}, props, {fallback: prior(step.fallback, i)});
-                        values[i] = React.createElement.apply(null, [step.type, props].concat(children));
+                        values[i] = step.factory ? step.factory(step.type, props, children)
+                            : React.createElement.apply(null, [step.type, props].concat(children));
                         break;
                     case 2:
                         children = step.children.map(function(index) { return prior(index, i); });

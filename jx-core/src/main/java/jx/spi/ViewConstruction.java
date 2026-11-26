@@ -2,6 +2,7 @@ package jx.spi;
 
 import java.util.Objects;
 import java.util.ServiceLoader;
+import java.util.function.Supplier;
 import jx.View;
 
 /** Dispatches construction metadata to an optional renderer, without a renderer dependency.
@@ -23,6 +24,7 @@ public final class ViewConstruction {
     private static final int MAX_PROVIDERS = 16;
     private static final Object DISCOVERY_LOCK = new Object();
     private static final ThreadLocal<Boolean> NOTIFYING = new ThreadLocal<>();
+    private static final ThreadLocal<SourceSite> SITE = new ThreadLocal<>();
     private static volatile Resolution resolution;
     private static boolean discovering;
 
@@ -37,8 +39,32 @@ public final class ViewConstruction {
         ViewConstructionRuntime runtime = runtime();
         if (runtime == null) return;
         enter();
-        try { runtime.created(view); }
+        try {
+            SourceSite site = SITE.get();
+            if (site == null) runtime.created(view);
+            else runtime.created(view, site);
+        }
         finally { NOTIFYING.remove(); }
+    }
+
+    /** Constructs a framework description under one non-null compiler site. Arguments
+     * and child normalization must already be evaluated. Nested scopes restore their
+     * predecessor; failures propagate unchanged and always restore the constructing
+     * thread's prior scope. This is not a render/commit or asynchronous context API.
+     * Provider callbacks must not call it, construct views or notify recursively.
+     * The returned description must be non-null. */
+    public static <V extends View> V at(SourceSite site, Supplier<V> construction) {
+        Objects.requireNonNull(site, "site");
+        Objects.requireNonNull(construction, "construction");
+        if (Boolean.TRUE.equals(NOTIFYING.get()))
+            throw new IllegalStateException("A view construction provider must not construct views recursively");
+        SourceSite previous = SITE.get();
+        SITE.set(site);
+        try { return Objects.requireNonNull(construction.get(), "constructed view"); }
+        finally {
+            if (previous == null) SITE.remove();
+            else SITE.set(previous);
+        }
     }
 
     /** Notifies a copy after its construction notification. Arguments are copy first and

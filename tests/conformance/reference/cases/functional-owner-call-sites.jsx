@@ -20,6 +20,7 @@ export function FunctionalOwnerCallSites() {
     <main>
       <DiagnosticOwner id="site-first" />
       <DiagnosticOwner id="site-second" />
+      <DiagnosticOwner id="site-inline-a" /><DiagnosticOwner id="site-inline-b" />
       <CallSiteForwarder content={retained} />
     </main>
   );

@@ -43,10 +43,18 @@ test('native-factory-sites: real static creation factories retain distinct mappe
     const expectedLine = source.slice(0, source.indexOf('// ' + id)).split('\n').length;
     expect(source.indexOf('// ' + id)).toBeGreaterThanOrEqual(0);
     const frames = await mappedFrames(page, stack, maps);
-    const candidates = frames.filter(({authored}) => authored.originalSource?.endsWith(javaSide
-      ? '/NativeFactorySites.java' : '/native-factory-sites.jsx'));
-    const positions = candidates.map(({authored}) => javaSide
-      ? originalJx(authored, source) : {line: authored.originalLine + 1, column: authored.originalColumn + 1});
+    const candidates = frames.filter(({authored}) => javaSide
+      ? authored.originalSource?.endsWith('/NativeFactorySites.java') || authored.originalSource?.endsWith('/NativeFactorySites.jx')
+      : authored.originalSource?.endsWith('/native-factory-sites.jsx'));
+    const positions = candidates.map(({authored}) => {
+      if (!javaSide) return {line: authored.originalLine + 1, column: authored.originalColumn + 1};
+      if (authored.originalSource.endsWith('.java')) return originalJx(authored, source);
+      const java = readFileSync(new URL('target/generated-sources/jx/jx/conformance/cases/NativeFactorySites.java', root), 'utf8');
+      const declaration = java.indexOf('// ' + id);
+      expect(declaration).toBeGreaterThanOrEqual(0);
+      return {line: authored.originalLine + 1, column: authored.originalColumn + 1,
+        generatedJavaLine: java.slice(0, declaration).split('\n').length};
+    });
     evidence.push({id, expectedLine, stack, frames, positions});
   }
   await info.attach('native-factory-sites.json', {body: JSON.stringify(evidence, null, 2), contentType: 'application/json'});

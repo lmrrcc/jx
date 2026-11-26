@@ -15,7 +15,8 @@ import javax.lang.model.element.Modifier;
 import javax.tools.*;
 import static jx.compiler.Syntax.*;
 
-record JavaModel(ParsedSource parsed, String packageName, List<String> imports, List<ComponentMetadata> components, List<String> topLevelTypes) {
+record JavaModel(ParsedSource parsed, String packageName, List<String> imports, List<ComponentMetadata> components,
+                 List<String> topLevelTypes, Set<String> identifiers) {
     static JavaModel read(ParsedSource parsed, List<Diagnostic> diagnostics) {
         StringBuilder shadow = new StringBuilder(parsed.source().content());
         for (Node node : parsed.nodes()) if (node instanceof Element element) {
@@ -36,6 +37,24 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
             String packageName = unit.getPackageName() == null ? "" : unit.getPackageName().toString();
             List<String> imports = unit.getImports().stream().filter(i -> !i.isStatic())
                     .map(i -> i.getQualifiedIdentifier().toString()).toList();
+            var identifiers = new java.util.HashSet<String>();
+            new TreeScanner<Void,Void>() {
+                    @Override public Void visitVariable(VariableTree variable, Void ignored) {
+                        identifiers.add(variable.getName().toString()); return super.visitVariable(variable, ignored);
+                    }
+                    @Override public Void visitClass(ClassTree type, Void ignored) {
+                        identifiers.add(type.getSimpleName().toString()); return super.visitClass(type, ignored);
+                    }
+                    @Override public Void visitTypeParameter(TypeParameterTree type, Void ignored) {
+                        identifiers.add(type.getName().toString()); return super.visitTypeParameter(type, ignored);
+                    }
+                    @Override public Void visitIdentifier(IdentifierTree identifier, Void ignored) {
+                        identifiers.add(identifier.getName().toString()); return super.visitIdentifier(identifier, ignored);
+                    }
+                    @Override public Void visitMemberSelect(MemberSelectTree selection, Void ignored) {
+                        identifiers.add(selection.getIdentifier().toString()); return super.visitMemberSelect(selection, ignored);
+                    }
+                }.scan(unit, null);
             // This marker must not silently decorate a functional, nested or unprocessed class.
             new TreeScanner<Void,Set<String>>() {
                 @Override public Void visitClass(ClassTree type, Set<String> enclosingNames) {
@@ -153,7 +172,7 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
             List<String> topLevelTypes = unit.getTypeDecls().stream().filter(ClassTree.class::isInstance)
                     .map(ClassTree.class::cast).map(c -> packageName.isEmpty() ? c.getSimpleName().toString()
                             : packageName + "." + c.getSimpleName()).toList();
-            return new JavaModel(parsed, packageName, imports, List.copyOf(components), topLevelTypes);
+            return new JavaModel(parsed, packageName, imports, List.copyOf(components), topLevelTypes, Set.copyOf(identifiers));
         } catch (IOException ex) { throw new IllegalStateException("Cannot parse Java source", ex); }
     }
 

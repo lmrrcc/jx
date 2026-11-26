@@ -2,6 +2,7 @@ package jx.react;
 
 import jx.View;
 import jx.spi.ViewConstructionRuntime;
+import jx.spi.SourceSite;
 import org.teavm.interop.PlatformMarker;
 import org.teavm.interop.Platforms;
 
@@ -21,6 +22,10 @@ public final class ReactViewConstruction implements ViewConstructionRuntime {
     @Override public void copied(View copy, View original, boolean refReplaced) {
         requireJavaScript();
         ReactCreations.copied(copy, original, refReplaced);
+    }
+    @Override public void created(View value, SourceSite site) {
+        requireJavaScript();
+        ReactCreations.created(value, site);
     }
     private static void requireJavaScript() {
         if (!javascript()) throw new UnsupportedOperationException("React View construction requires JavaScript");

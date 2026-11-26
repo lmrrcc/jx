@@ -34,7 +34,7 @@ class MarkupCommentsTest {
         var compilation = new JxCompiler().compile(List.of(source));
         assertTrue(compilation.successful(), compilation.diagnostics().toString());
         assertTrue(compilation.generatedSources().getFirst().javaSource()
-                .contains("jx.Views.fragment(jx.Views.element(\"span\", jx.Attributes.create()))"));
+                .contains("jx.SourceViews.fragment(Screen__JxSourceSites.site0, jx.SourceViews.element(Screen__JxSourceSites.site1, \"span\", jx.Attributes.create()))"));
     }
 
     @Test void doesNotInterpretCommentMarkersInJavaOrQuotedAttributes() {

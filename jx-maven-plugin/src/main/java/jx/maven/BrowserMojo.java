@@ -33,6 +33,12 @@ public final class BrowserMojo extends AbstractMojo {
     private File browserDirectory;
     @Parameter(defaultValue = "${project.build.directory}/jx/browser", property = "jx.browserMetadataDirectory", required = true)
     private File browserMetadataDirectory;
+    @Parameter(defaultValue = "${project.basedir}/src/main/jx", property = "jx.sourceDirectory", required = true)
+    private File sourceDirectory;
+    @Parameter(defaultValue = "${project.build.directory}/generated-sources/jx", property = "jx.outputDirectory", required = true)
+    private File generatedSourceDirectory;
+    @Parameter(defaultValue = "${project.build.directory}/jx/main", property = "jx.metadataDirectory", required = true)
+    private File sourceMetadataDirectory;
     @Parameter(defaultValue = "node", property = "jx.nodeExecutable")
     private String nodeExecutable;
     @Parameter(defaultValue = "false", property = "jx.hotReload")
@@ -93,6 +99,8 @@ public final class BrowserMojo extends AbstractMojo {
             command.addAll(aliases);
             if (hotReload) command.addAll(List.of("--global-name=__JX_BUNDLE__", "--footer:js=globalThis.__JX_BUNDLE__ = __JX_BUNDLE__;"));
             runEsbuild(esbuild, npmRoot, command);
+            BrowserSourceMaps.compose(bundle.resolveSibling("application.js.map"), sourceDirectory.toPath(),
+                    generatedSourceDirectory.toPath(), sourceMetadataDirectory.toPath());
             // Validate/copy source ownership before installing generated files with reserved names.
             copyAssets(web, site, metadata.resolve("assets.txt"));
             if (hotReload) publishVendor(metadata.resolve("bundle"), site, metadata.resolve("vendor-assets.txt"));
