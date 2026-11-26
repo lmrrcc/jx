@@ -184,7 +184,9 @@ construction caches, per-position portal binding and canonical keyed reuse pass
 TeaVM generations. Capacity/retry/remount adds two focused Chrome checks. Source
 `fba73c0` passes 191 JVM checks and full conformance: 1,081 passed, 223 declared
 inapplicable cells, unchanged result tables and 64 interaction witnesses.
-Opaque/export boundaries, nullable/Pure/preflight integration, mutations and
+Six scoped ordinary creator/copy mutants are killed after their passing baseline
+on `a517ca5`; hot-binder-specific mutations have not run.
+Opaque/export boundaries, nullable/Pure/preflight integration and
 publication remain open. See [hot binding evidence](evidence/hot-view-binding.md).
 This does not complete the persistent compiler or fast-reload latency tasks.
 
