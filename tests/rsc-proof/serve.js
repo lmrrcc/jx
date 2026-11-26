@@ -39,6 +39,13 @@ const integers = Object.fromEntries(['jx', 'reference'].map((side, index) => [si
   registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'BigIntegerViewer')]));
 const integerValues=Object.freeze({zero:0n,above53:9007199254740993n,longmin:-9223372036854775808n,
   longmax:9223372036854775807n,max:(1n<<4096n)-1n,min:-(1n<<4096n)+1n});
+const binaries=Object.fromEntries(['jx','reference'].map((side,index)=>[side,
+  registerClientReference(()=>{throw new Error('Client reference invoked on server');},modules[index],'BinaryViewer')]));
+function nativeBinaryProps(label) {
+  const buffer=new Uint8Array([0,255,128,65,90,7]).buffer;
+  const first=new Uint8Array(buffer,1,3),other=new Uint8Array(first);
+  return {label,first,alias:first,other,buffer};
+}
 // Test-owned gates are request-local and expire with the bounded Flight stream.
 // They exercise real native Promise transport; they are not an application API.
 const controls = new Map();
@@ -110,7 +117,7 @@ const http = createServer(async (request, response) => {
     const datesKind = url.searchParams.get('dates') || 'epoch';
     const integerKind = url.searchParams.get('integer') || 'above53';
     if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
-        !['counter', 'promise', 'stream', 'file', 'date', 'dates','integer'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
+        !['counter', 'promise', 'stream', 'file', 'date', 'dates','integer','binary'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
         !Object.hasOwn(dateMillis, dateKind) || !['epoch', 'invalid'].includes(datesKind) || !Object.hasOwn(integerValues,integerKind)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
@@ -156,7 +163,9 @@ const http = createServer(async (request, response) => {
       }
       const file = mode === 'file' ? new File([new Uint8Array(fileKind === 'empty' ? [] : [0, 255, 128, 65])],
         fileKind === 'empty' ? '' : 'report<&>.bin', {type: 'application/octet-stream', lastModified: 123}) : null;
-      const tree = mode === 'integer'
+      const tree = mode === 'binary'
+        ? side === 'jx' ? java.binary(label,binaries.jx,null) : createElement(binaries.reference,nativeBinaryProps(label))
+        : mode === 'integer'
         ? side === 'jx' ? java.integer(label, integers.jx, integerKind)
           : createElement(integers.reference,{label,value:integerValues[integerKind]})
         : mode === 'dates'

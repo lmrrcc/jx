@@ -20,7 +20,7 @@ const model = createFromFetch(fetch('/flight?' + query, {signal: request.signal}
 function Page() {
   const tree = use(model);
   const [pulse, setPulse] = useState(0);
-  if (!['promise', 'stream', 'file', 'date', 'dates','integer'].includes(parameters.get('mode'))) return tree;
+  if (!['promise', 'stream', 'file', 'date', 'dates','integer','binary'].includes(parameters.get('mode'))) return tree;
   // Reconstruct only the native props wrapper, preserving the exact Flight
   // promise/file/date payload. This forces the generated adapter to decode again, unlike a child
   // state update that React may handle without reinvoking its parent adapter.
@@ -30,7 +30,7 @@ function Page() {
     createElement('output', {'data-testid': 'flight-props-pulse'}, pulse),
     // Flight may defer the element itself while a Blob completes. Let public
     // React Children traversal resolve it before cloning; never inspect lazy internals.
-    ['promise', 'file', 'date', 'dates','integer'].includes(parameters.get('mode'))
+    ['promise', 'file', 'date', 'dates','integer','binary'].includes(parameters.get('mode'))
       ? Children.map(tree, child => isValidElement(child) ? cloneElement(child) : child) : tree);
 }
 globalThis.__rscCaught = [];

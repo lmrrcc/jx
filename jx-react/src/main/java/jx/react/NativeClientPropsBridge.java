@@ -11,6 +11,8 @@ import jx.NativeClientPropsContract.FileSlot;
 import jx.NativeClientPropsContract.DateSlot;
 import jx.NativeClientPropsContract.DateHandleSlot;
 import jx.NativeClientPropsContract.BigIntegerSlot;
+import jx.NativeClientPropsContract.BinarySlot;
+import jx.BinaryValue;
 import jx.DateValue;
 import java.time.Instant;
 import java.math.BigInteger;
@@ -43,6 +45,7 @@ final class NativeClientPropsBridge {
                 case DateSlot<P> date -> BrowserDates.encode(date, date.value().apply(props));
                 case DateHandleSlot<P> date -> BrowserDates.encode(date.value().apply(props));
                 case BigIntegerSlot<P> integer -> BrowserBigIntegers.encode(integer, integer.value().apply(props));
+                case BinarySlot<P> binary -> BrowserBinaries.encode(binary.value().apply(props), binary.kind(), binary.maxBytes());
             };
             var metadata = contract.layout().get(i);
             append(slots, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), value);
@@ -78,7 +81,7 @@ final class NativeClientPropsBridge {
         JSObject expected = array();
         for (var metadata : contract.layout())
             append(expected, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), null);
-        JSObject checked = validate(envelope, contract.id(), contract.schema(), contract.dataSchema(), expected);
+        JSObject checked = validate(envelope, contract.id(), contract.schema(), contract.dataSchema(), expected, BrowserBinaries.inspector());
         return contract.decode(payload(checked), new NativeClientPropsContract.Reader<>() {
             @Override public View get(Child<P> field) { return child(value(checked, contract.index(field))); }
             @Override public <I,O> ServerFunction<I,O> get(FunctionSlot<P,I,O> field) {
@@ -101,6 +104,9 @@ final class NativeClientPropsBridge {
             }
             @Override public BigInteger get(BigIntegerSlot<P> field) {
                 return BrowserBigIntegers.decode(field, value(checked, contract.index(field)));
+            }
+            @Override public BinaryValue get(BinarySlot<P> field) {
+                return BrowserBinaries.decode(value(checked, contract.index(field)), field.kind(), field.maxBytes());
             }
         });
     }
@@ -138,7 +144,7 @@ final class NativeClientPropsBridge {
     @JSBody(params = {"id", "schema", "dataSchema", "payload", "slots"},
             script = "return {__jxClient:id, __jxSchema:schema, __jxDataSchema:dataSchema, __jxProps:payload, __jxSlots:slots};")
     private static native JSObject envelope(String id, String schema, String dataSchema, String payload, JSObject slots);
-    @JSBody(params = {"props", "id", "schema", "dataSchema", "expected"}, script = """
+    @JSBody(params = {"props", "id", "schema", "dataSchema", "expected", "binaryInspector"}, script = """
         function fields(object, names) {
           if (object === null || typeof object !== 'object' || Array.isArray(object)) throw new TypeError('Invalid native props envelope');
           var keys = Reflect.ownKeys(object);
@@ -230,12 +236,13 @@ final class NativeClientPropsBridge {
             if (slot.value <= -bound || slot.value >= bound)
               throw new RangeError('Native BigInt exceeds magnitude bit limit');
           }
+          else if (slot.kind === 'BINARY') binaryInspector(slot.value,slot.output,Number(slot.input));
           else if (typeof slot.value !== 'function') throw new TypeError('Invalid native server reference');
           values.push(slot.value);
         }
         return {payload:copy.__jxProps, values:values};
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject validate(JSObject props, String id, String schema, String dataSchema, JSObject expected);
+    private static native JSObject validate(JSObject props, String id, String schema, String dataSchema, JSObject expected, JSObject binaryInspector);
     @JSBody(params = "checked", script = "return checked.payload;") private static native String payload(JSObject checked);
     @JSBody(params = {"checked", "index"}, script = "return checked.values[index];") private static native JSObject value(JSObject checked, int index);
     @JSBody(params = "value", script = "return value === null ? 0 : typeof value === 'boolean' ? 4 : typeof value === 'string' || typeof value === 'number' ? 1 : React.isValidElement(value) ? 2 : Array.isArray(value) ? 3 : typeof value === 'object' ? 5 : -1;",

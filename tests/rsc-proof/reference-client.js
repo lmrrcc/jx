@@ -186,3 +186,46 @@ export function BigIntegerViewer({label, value}) {
     createElement('button', {onClick: () => setScalar(1n)}, 'Use BigInt one'),
     createElement('output', {'data-testid': 'bigint-scalar-kind'}, typeof scalar));
 }
+
+export function BinaryViewer({label, first, alias, other, buffer}) {
+  const [pulse, setPulse] = useState(0);
+  const [copied, setCopied] = useState('uninspected');
+  const initial = useRef(first);
+  const memo = useMemo(() => ({}), [first]);
+  const initialMemo = useRef(memo);
+  const local = useMemo(() => {
+    const input = new Uint8Array([255, 128, 65]);
+    const value = new Uint8Array(input);
+    input[0] = 0;
+    return value;
+  }, []);
+  function read(value) {
+    const span = value instanceof ArrayBuffer ? new Uint8Array(value) : value;
+    if (span.byteLength > 16) throw new RangeError('Binary span exceeds the requested byte limit');
+    return new Uint8Array(span);
+  }
+  function bytes(value) { return read(value).join(','); }
+  function copy() {
+    const one = read(first);
+    const two = read(first);
+    one[0] = 0;
+    setCopied(`${one !== two ? 'fresh' : 'same'}:${one.join(',')}:${two.join(',')}`);
+  }
+  return createElement('main', null,
+    createElement('h1', null, 'Typed Flight binary'),
+    createElement('p', {'data-testid': 'binary-label'}, label),
+    createElement('output', {'data-testid': 'binary-first'}, bytes(first)),
+    createElement('output', {'data-testid': 'binary-alias'}, bytes(alias)),
+    createElement('output', {'data-testid': 'binary-other'}, bytes(other)),
+    createElement('output', {'data-testid': 'binary-buffer'}, bytes(buffer)),
+    createElement('output', {'data-testid': 'binary-kinds'},
+      `${first instanceof Uint8Array ? 'UINT8_ARRAY' : 'unexpected'}:${buffer instanceof ArrayBuffer ? 'ARRAY_BUFFER' : 'unexpected'}`),
+    createElement('output', {'data-testid': 'binary-identity'},
+      `${first === alias ? 'alias' : 'different'}:${first !== other ? 'distinct' : 'same'}:${initial.current === first ? 'stable' : 'changed'}`),
+    createElement('output', {'data-testid': 'binary-memo'}, initialMemo.current === memo ? 'same' : 'changed'),
+    createElement('output', {'data-testid': 'binary-local'}, bytes(local)),
+    createElement('button', {onClick: () => { first[1] = 42; setPulse(value => value + 1); }}, 'Mutate binary span'),
+    createElement('button', {onClick: copy}, 'Copy binary bytes'),
+    createElement('output', {'data-testid': 'binary-copy'}, copied),
+    createElement('output', {'data-testid': 'binary-pulse'}, pulse));
+}

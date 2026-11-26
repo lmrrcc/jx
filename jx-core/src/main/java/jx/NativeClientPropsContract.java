@@ -16,7 +16,7 @@ import java.math.BigInteger;
  */
 public final class NativeClientPropsContract<P,D> {
     /** A declared native field. Slot identity belongs to its enclosing contract. */
-    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot, DateHandleSlot, BigIntegerSlot {
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot, DateHandleSlot, BigIntegerSlot, BinarySlot {
         String name();
         Metadata metadata();
     }
@@ -139,7 +139,20 @@ public final class NativeClientPropsContract<P,D> {
             return result;
         }
     }
-    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE, DATE_HANDLE, BIG_INTEGER }
+    /** A native ArrayBuffer or Uint8Array span with a ceiling of 0..8 MiB. Only
+     * framework-bound handles of the declared kind are accepted. The receiving
+     * check follows native Flight allocation and does not bound transport memory.
+     * Native object identity is retained; original backing-buffer relationships
+     * are not reconstructed after transport. */
+    public record BinarySlot<P>(String name, BinaryValue.Kind kind, int maxBytes,
+            Function<P,BinaryValue> value) implements Slot<P> {
+        public BinarySlot { name = slotName(name); Objects.requireNonNull(kind); fileLimit(maxBytes); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() {
+            return new Metadata(name, Kind.BINARY, "", Integer.toString(maxBytes),
+                    kind == BinaryValue.Kind.ARRAY_BUFFER ? "arraybuffer.v1" : "uint8array.v1");
+        }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE, DATE_HANDLE, BIG_INTEGER, BINARY }
     /** Public transport shape; IDs/schema metadata grant no server authority. */
     public record Metadata(String name, Kind kind, String id, String input, String output) {
         public Metadata {
@@ -164,6 +177,11 @@ public final class NativeClientPropsContract<P,D> {
                 if (!id.isEmpty() || !output.equals("bigint.v1") || !input.matches("[1-9][0-9]{0,3}"))
                     throw new IllegalArgumentException("Invalid native BigInt metadata");
                 integerLimit(Integer.parseInt(input));
+            } else if (kind == Kind.BINARY) {
+                if (!id.isEmpty() || !(output.equals("arraybuffer.v1") || output.equals("uint8array.v1")) ||
+                        !input.matches("0|[1-9][0-9]{0,6}"))
+                    throw new IllegalArgumentException("Invalid native binary metadata");
+                fileLimit(Integer.parseInt(input));
             } else {
                 ServerContracts.id(id); schema(input); schema(output);
                 if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
@@ -189,6 +207,8 @@ public final class NativeClientPropsContract<P,D> {
         default DateValue get(DateHandleSlot<P> field) { throw new UnsupportedOperationException("Reader does not support Date handles"); }
         /** Custom readers fail explicitly until they implement exact native BigInt values. */
         default BigInteger get(BigIntegerSlot<P> field) { throw new UnsupportedOperationException("Reader does not support BigInt slots"); }
+        /** Custom readers fail explicitly until they implement native binary spans. */
+        default BinaryValue get(BinarySlot<P> field) { throw new UnsupportedOperationException("Reader does not support binary slots"); }
     }
     private final String id, schema, dataSchema;
     private final WireCodec<D> data;
@@ -246,6 +266,7 @@ public final class NativeClientPropsContract<P,D> {
             @Override public Instant get(DateSlot<P> field) { index(field); return source.get(field); }
             @Override public DateValue get(DateHandleSlot<P> field) { index(field); return source.get(field); }
             @Override public BigInteger get(BigIntegerSlot<P> field) { index(field); return source.get(field); }
+            @Override public BinaryValue get(BinarySlot<P> field) { index(field); return source.get(field); }
         });
     }
     private static String bounded(String value) {

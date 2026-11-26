@@ -17,6 +17,9 @@ import jx.fixture.rsc.DateHandlePropsReferences;
 import jx.fixture.rsc.BigIntegerProps;
 import jx.fixture.rsc.BigIntegerPropsReferences;
 import jx.fixture.rsc.BigIntegerValues;
+import jx.BinaryValue;
+import jx.fixture.rsc.BinaryProps;
+import jx.fixture.rsc.BinaryPropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -82,6 +85,15 @@ public final class ServerEntry {
                     React.date(Instant.EPOCH)))));
         registerInteger((label, client, mode) -> ReactServerComponents.element(Views.component(
                 BigIntegerPropsReferences.bindCONTRACT(client),new BigIntegerProps(label,BigIntegerValues.value(mode)))));
+        registerBinary((label,client,unused)->{
+            byte[] bytes={(byte)255,(byte)128,65};
+            BinaryValue first=React.binary(BinaryValue.Kind.UINT8_ARRAY,bytes);
+            BinaryValue other=React.binary(BinaryValue.Kind.UINT8_ARRAY,bytes);
+            bytes[0]=0;
+            return ReactServerComponents.element(Views.component(BinaryPropsReferences.bindCONTRACT(client),
+                    new BinaryProps(label,first,first,other,React.binary(BinaryValue.Kind.ARRAY_BUFFER,
+                            new byte[]{0,(byte)255,(byte)128,65,90,7}))));
+        });
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -106,4 +118,6 @@ public final class ServerEntry {
     private static native void registerDates(DateRender render);
     @JSBody(params = "render", script = "globalThis.__jxRscProof.integer = render;")
     private static native void registerInteger(DateRender render);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.binary = render;")
+    private static native void registerBinary(Render render);
 }

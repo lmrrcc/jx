@@ -125,6 +125,15 @@ public final class React {
 
     /** Creates a new native Invalid Date identity, recoverable through setInstant. */
     public static jx.DateValue invalidDate() { return BrowserDates.invalid(); }
+
+    /** Copies bytes immediately into a new native ArrayBuffer or Uint8Array identity.
+     * Null and contents above 8 MiB fail before native allocation. */
+    public static jx.BinaryValue binary(jx.BinaryValue.Kind kind, byte[] bytes) { return BrowserBinaries.create(kind, bytes); }
+
+    /** Borrows a genuine native ArrayBuffer or Uint8Array without copying. The same
+     * object retains handle identity; only its byte span is exposed. Detached buffers,
+     * SharedArrayBuffer backing and spans above 8 MiB are rejected. */
+    public static jx.BinaryValue binary(JSObject value) { return BrowserBinaries.borrow(value); }
     /** Create an immutable native File from Java bytes in a browser or a host with File support.
      * Copies all bytes synchronously before returning; later changes to {@code contents} and
      * arrays returned by {@link FormData.File#readBytes(int)} cannot alter the file. Contents

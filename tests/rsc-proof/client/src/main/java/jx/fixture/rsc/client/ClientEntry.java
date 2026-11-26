@@ -8,6 +8,7 @@ import jx.fixture.rsc.FilePropsReferences;
 import jx.fixture.rsc.DatePropsReferences;
 import jx.fixture.rsc.DateHandlePropsReferences;
 import jx.fixture.rsc.BigIntegerPropsReferences;
+import jx.fixture.rsc.BinaryPropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -23,7 +24,8 @@ public final class ClientEntry {
             FilePropsReferences.exportCONTRACT(FileViewer.JX, FileViewer.Props::new),
             DatePropsReferences.exportCONTRACT(DateViewer.JX, DateViewer.Props::new),
             DateHandlePropsReferences.exportCONTRACT(DateHandles.JX, DateHandles.Props::new),
-            BigIntegerPropsReferences.exportCONTRACT(BigIntegerViewer.JX, BigIntegerViewer.Props::new)));
+            BigIntegerPropsReferences.exportCONTRACT(BigIntegerViewer.JX, BigIntegerViewer.Props::new),
+            BinaryPropsReferences.exportCONTRACT(BinaryViewer.JX, BinaryViewer.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
@@ -56,4 +58,11 @@ public final class ClientEntry {
     @JSExport public static JSObject bigIntegerPropsElement(JSObject reference, String mode) {
         return BigIntegerPropsProbe.element(reference,mode);
     }
+    @JSExport public static JSObject binaryPropsElement(JSObject reference) { return BinaryPropsProbe.element(reference); }
+    @JSExport public static boolean sameNativeBinary(JSObject first, JSObject second) { return BinaryPropsProbe.same(first,second); }
+    @JSExport public static int readNativeBinary(JSObject source, int index) { return BinaryPropsProbe.read(source,index); }
+    @JSExport public static void writeNativeBinary(JSObject source, int index, int value) { BinaryPropsProbe.write(source,index,value); }
+    @JSExport public static int copyNativeBinary(JSObject source, int maximum) { return BinaryPropsProbe.copyLength(source,maximum); }
+    @JSExport public static int lengthNativeBinary(JSObject source) { return BinaryPropsProbe.length(source); }
+    @JSExport public static int binaryFactory(String mode) { return BinaryPropsProbe.factory(mode); }
 }
