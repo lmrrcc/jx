@@ -268,10 +268,12 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      *
      * <p>Only the codec's string payload crosses generations. Constructors, ordinary instance
      * fields, refs, effects and pending callbacks restart; resources must not be encoded. A
-     * schema/signature change resets this class deliberately. Use the browser rendering thread.
-     * The current loader invokes the new decoder after disposing the old root. A decoder
-     * exception or schema-invalid result fails readiness rather than silently resetting;
-     * this API does not preflight candidate codecs or arbitrary startup code before teardown.
+     * schema/signature change requires a deliberate fresh-page reset when candidate preflight
+     * cannot match the old identity. Use the browser rendering thread. The development loader
+     * requires a {@link ClassCheckpointRegistry} export for captured class state and validates
+     * candidate codecs before disposing the old root; missing identity or invalid state rejects
+     * the replacement. Normal restoration decodes again in the new runtime. This descriptor
+     * alone neither exports a registry nor validates arbitrary application startup code.
      * @throws IllegalArgumentException if checkpoint metadata is invalid
      */
     public ClassComponentType<P,S,C> withStateCheckpoint(String signature, StateCodec<S> codec) {

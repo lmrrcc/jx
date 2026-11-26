@@ -82,6 +82,41 @@ class ClassCheckpointAuthoringTest {
         }
     }
 
+    @Test void resolvesQualifiedNestedImportsAndRejectsShadowedCheckpointTypes() throws Exception {
+        for (String text : List.of(
+                PANEL.replace("ClassComponentType.Checkpoint", "jx.ClassComponentType.Checkpoint"),
+                PANEL.replace("import jx.*;", "import jx.*; import jx.ClassComponentType.Checkpoint;")
+                        .replace("ClassComponentType.Checkpoint", "Checkpoint")
+                        .replace("import jx.Checkpoint;", "import jx.ClassComponentType.Checkpoint;"))) {
+            var result = compiler.compile(List.of(new SourceFile(directory.resolve("Panel.jx"), text)));
+            assertTrue(result.successful(), result.diagnostics().toString());
+            assertTrue(result.components().getFirst().classSpec().stateCheckpoint());
+            assertEquals(List.of(), check(result, List.of(), "qualified-" + text.hashCode()));
+        }
+        for (String text : List.of(
+                PANEL.replace("import jx.*;", "import jx.*; import foreign.ClassComponentType;"),
+                PANEL.replace("    public record Props", "    public static final class ClassComponentType {}\n    public record Props"))) {
+            var result = compiler.compile(List.of(new SourceFile(directory.resolve("Panel.jx"), text)));
+            assertTrue(result.diagnostics().stream().anyMatch(error -> error.code().equals("JX111")), result.diagnostics().toString());
+        }
+    }
+
+    @Test void wrongCodecTypeIsAJavacErrorMappedToTheAuthoredDeclaration() throws Exception {
+        String text = PANEL.replace("new StateCodec<>()", "new StateCodec<Props>()")
+                .replace("encode(Model state)", "encode(Props state)")
+                .replace("public Model decode(String text)", "public Props decode(String text)")
+                .replace("new Model(Presence.absent())", "new Props(\"decoded\")");
+        SourceFile source = new SourceFile(directory.resolve("Panel.jx"), text);
+        for (boolean editor : List.of(false, true)) {
+            var result = editor ? new Compilation(EditorProjection.project(List.of(source)), List.of(), List.of())
+                    : compiler.compile(List.of(source));
+            assertTrue(result.successful(), result.diagnostics().toString());
+            var errors = check(result, List.of(), "wrong-codec-" + editor);
+            assertTrue(errors.stream().anyMatch(error -> error.severity() == Diagnostic.Severity.ERROR
+                    && error.source().equals(source.path()) && error.line() == source.line(text.indexOf("new ClassComponentType.Checkpoint<>"))), errors.toString());
+        }
+    }
+
     private List<Diagnostic> check(Compilation compilation, List<Path> extra, String output) throws Exception {
         List<Path> java = new ArrayList<>(extra);
         try (var files = Files.walk(Path.of("..", "jx-core", "src", "main", "java"))) {

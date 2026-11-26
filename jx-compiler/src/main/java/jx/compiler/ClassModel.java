@@ -93,6 +93,7 @@ final class ClassModel {
             error("JX110", "A native class component requires exactly one public instance render() method without type parameters", owner);
         Tree contextValue = contextValue();
         boolean defaults = defaultProps(arguments.getFirst());
+        boolean checkpoint = stateCheckpoint(arguments.get(1));
         boolean constructor = owner.getMembers().stream().filter(MethodTree.class::isInstance).map(MethodTree.class::cast)
                 .anyMatch(method -> method.getReturnType() == null && method.getModifiers().getFlags().contains(Modifier.PUBLIC)
                         && method.getTypeParameters().isEmpty() && method.getParameters().size() == (contextValue == null ? 1 : 2)
@@ -124,7 +125,22 @@ final class ClassModel {
                 parsed.source().path(), declaration, descriptorOffset, ComponentMetadata.Memo.NONE, 0,
                 new ComponentMetadata.ClassSpec(kind, state.getSimpleName().toString(), stateFields, lifecycles,
                         contextValue == null ? null : spelling(contextValue), derivedProps, derivedError, contextShouldUpdate, defaults,
-                        contextLifecycles, nullableState, stateLayout));
+                        contextLifecycles, nullableState, stateLayout, checkpoint));
+    }
+
+    private boolean stateCheckpoint(Tree stateType) {
+        List<? extends Tree> members = owner.getMembers().stream()
+                .filter(member -> memberName(member).equals("stateCheckpoint")).toList();
+        if (members.isEmpty()) return false;
+        Tree member = members.getFirst();
+        if (members.size() != 1 || !(member instanceof VariableTree field)
+                || !field.getModifiers().getFlags().containsAll(Set.of(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL))
+                || field.getInitializer() == null
+                || !genericType(field.getType(), "jx.ClassComponentType.Checkpoint", stateType)) {
+            error("JX111", "stateCheckpoint must be one public static final ClassComponentType.Checkpoint<State> field with an initializer", member);
+            return false;
+        }
+        return true;
     }
 
     private boolean defaultProps(Tree propsType) {
@@ -339,6 +355,8 @@ final class ClassModel {
         if (name.equals(qualifiedName)) return true;
         int separator = qualifiedName.lastIndexOf('.');
         String simple = qualifiedName.substring(separator + 1);
+        if (unannotated(tree) instanceof MemberSelectTree member && member.getIdentifier().contentEquals(simple))
+            return namedType(member.getExpression(), qualifiedName.substring(0, separator));
         if (!name.equals(simple)) return false;
         if (owner.getMembers().stream().anyMatch(member -> member instanceof ClassTree nested
                 && nested.getSimpleName().contentEquals(simple))

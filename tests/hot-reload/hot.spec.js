@@ -11,11 +11,11 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const counterPort = Number(process.env.HOT_COUNTER_PORT || 4673);
 const todoPort = Number(process.env.HOT_TODO_PORT || 4773);
 
-async function development(example, port, run, { sourceRuntime = false } = {}) {
+async function development(example, port, run, { sourceRuntime = false, fixtureRoot = 'examples' } = {}) {
   await mkdir(path.join(root, '.cache/hot-reload'), { recursive: true });
   const project = await mkdtemp(path.join(root, '.cache/hot-reload', example + '-'));
-  await cp(path.join(root, 'examples', example, 'src'), path.join(project, 'src'), { recursive: true });
-  let pom = (await readFile(path.join(root, 'examples', example, 'pom.xml'), 'utf8'))
+  await cp(path.join(root, fixtureRoot, example, 'src'), path.join(project, 'src'), { recursive: true });
+  let pom = (await readFile(path.join(root, fixtureRoot, example, 'pom.xml'), 'utf8'))
     .replace('<relativePath>../../pom.xml</relativePath>', '<relativePath>../../../pom.xml</relativePath>');
   if (sourceRuntime) {
     // Compile the actual runtime in this owned copy, so protocol drift never changes a shared JAR.
@@ -61,6 +61,56 @@ async function development(example, port, run, { sourceRuntime = false } = {}) {
 async function edit(file, transform) {
   await writeFile(file, transform(await readFile(file, 'utf8')));
 }
+
+test('generated class registry and neutral entry preserve authored state and reject before startup', async ({ page }) => {
+  await development('checkpoint-authoring', counterPort, async ({ project, url }) => {
+    const errors = []; page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => {
+      globalThis.authoredHotErrors = [];
+      window.addEventListener('jx:hot-error', event => globalThis.authoredHotErrors.push(event.detail));
+    });
+    await page.goto(url);
+    const output = page.locator('output');
+    await expect(output).toHaveText('0');
+    await page.getByRole('button', { name: 'Increment', exact: true }).click();
+    await expect(output).toHaveText('1');
+    await page.evaluate(() => { globalThis.authoredDifferentInitial = true; });
+    const source = path.join(project, 'src/main/jx/jx/fixture/authored/Counter.jx');
+    await edit(source, text => text.replace('Authored checkpoint', 'Generated checkpoint'));
+    await expect(page.getByRole('heading')).toHaveText('Generated checkpoint');
+    await expect(output).toHaveText('1');
+    const baseline = await page.evaluate(() => ({main: authoredMains, init: authoredInitializers, constructors: authoredConstructors}));
+    expect(baseline.main).toBe(2);
+    expect(baseline.init).toBe(2);
+    const valid = await readFile(source, 'utf8');
+    const old = await output.elementHandle();
+    for (const invalid of [
+      valid.replace('return new Model(Integer.parseInt(payload));', 'throw new IllegalArgumentException("authored decoder rejected");'),
+      valid.replace('return new Model(Integer.parseInt(payload));', 'return null;')
+    ]) {
+      await writeFile(source, invalid);
+      await expect(page.locator('#__jx_dev_notice')).toContainText('JX hot update failed');
+      // Wait for this particular generation's rejection; the notice alone can be left from the preceding failure.
+      await expect.poll(() => page.evaluate(() => globalThis.authoredHotErrors.length)).toBe(invalid.includes('throw new') ? 1 : 2);
+      expect(await output.evaluate((current, previous) => current === previous, old)).toBe(true);
+      expect(await page.evaluate(() => ({main: authoredMains, init: authoredInitializers, constructors: authoredConstructors}))).toEqual(baseline);
+      await page.getByRole('button', { name: 'Increment', exact: true }).click();
+    }
+    await expect(output).toHaveText('3');
+    await writeFile(source, valid.replace('Generated checkpoint', 'Recovered checkpoint').replace('previous.count() + 1', 'previous.count() + 2'));
+    await expect(page.getByRole('heading')).toHaveText('Recovered checkpoint');
+    await expect(output).toHaveText('3');
+    await expect(page.locator('#__jx_dev_notice')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Increment', exact: true }).click();
+    await expect(output).toHaveText('5');
+    expect(await page.evaluate(() => ({main: authoredMains, init: authoredInitializers}))).toEqual({main: 3, init: 3});
+    await old.dispose();
+    const rejections = await page.evaluate(() => globalThis.authoredHotErrors);
+    expect(rejections).toHaveLength(2);
+    expect(rejections[0]).toContain('authored decoder rejected');
+    expect(errors).toEqual([]);
+  }, { fixtureRoot: 'tests' });
+});
 
 test('runtime attestation accepts one version marker without invoking exports or getters', () => {
   function compiled() {}

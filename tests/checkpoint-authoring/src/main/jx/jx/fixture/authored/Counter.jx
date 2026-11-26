@@ -1,0 +1,26 @@
+package jx.fixture.authored;
+
+import jx.*;
+
+/** Compiling consumer: the descriptor and generated preflight use this exact declaration. */
+@Component
+public final class Counter extends ClassComponent<Counter.Props, Counter.Model, Void> {
+    public record Props(String label) {}
+    public record Model(int count) {}
+    public static final ClassComponentType.Checkpoint<Model> stateCheckpoint =
+        new ClassComponentType.Checkpoint<>("authored-counter:1", new StateCodec<>() {
+            public String schema() { return "integer-count:1"; }
+            public String encode(Model state) { return Integer.toString(state.count()); }
+            public Model decode(String payload) { return new Model(Integer.parseInt(payload)); }
+        });
+
+    public Counter(Props props) { super(props, new Model(Probe.initial())); Probe.constructed(); }
+
+    public View render() {
+        return <section aria-label={props().label()}>
+            <h1>Authored checkpoint</h1>
+            <output>{state().count()}</output>
+            <button onClick={event -> setState((previous, props) -> statePatch().withCount(previous.count() + 1).build())}>Increment</button>
+        </section>;
+    }
+}

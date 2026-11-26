@@ -64,6 +64,7 @@ final class ClassDescriptorSource {
         }
         if (spec.defaultProps()) out.append(".withDefaultProps(__jxDefaults())");
         if (spec.nullableState()) out.append(".withNullableState()");
+        if (spec.stateCheckpoint()) out.append(".withStateCheckpoint(stateCheckpoint.signature(), stateCheckpoint.codec())");
         out.append(";\n");
         return out.toString();
     }

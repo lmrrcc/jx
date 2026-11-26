@@ -44,11 +44,12 @@ public record ComponentMetadata(String qualifiedName, String simpleName, String 
      * defaultProps identifies the checked native declaration; optional props then lower to
      * absent input fields and the generated descriptor requires a defined native default.
      * contextLifecycles identifies typed next-context overloads for receive/update callbacks.
+     * stateCheckpoint identifies an explicitly typed, immutable codec/signature declaration.
      * Collections are immutable snapshots, independent of the parser's lists. */
     public record ClassSpec(ClassKind kind, String stateType, List<Prop> stateFields, Set<Lifecycle> lifecycles,
                             String contextValueType, boolean derivedProps, boolean derivedError, boolean contextShouldUpdate,
                             boolean defaultProps, Set<Lifecycle> contextLifecycles,
-                            boolean nullableState, List<StateField> stateLayout) {
+                            boolean nullableState, List<StateField> stateLayout, boolean stateCheckpoint) {
         public ClassSpec {
             Objects.requireNonNull(kind);
             Objects.requireNonNull(stateType);
@@ -63,6 +64,14 @@ public record ComponentMetadata(String qualifiedName, String simpleName, String 
                     || !lifecycles.containsAll(contextLifecycles)
                     || !contextLifecycles.isEmpty() && contextValueType == null)
                 throw new IllegalArgumentException("Typed legacy lifecycles require matching capabilities and contextType");
+        }
+        /** Compatibility constructor for metadata without an authored checkpoint declaration. */
+        public ClassSpec(ClassKind kind, String stateType, List<Prop> stateFields, Set<Lifecycle> lifecycles,
+                         String contextValueType, boolean derivedProps, boolean derivedError, boolean contextShouldUpdate,
+                         boolean defaultProps, Set<Lifecycle> contextLifecycles,
+                         boolean nullableState, List<StateField> stateLayout) {
+            this(kind, stateType, stateFields, lifecycles, contextValueType, derivedProps, derivedError,
+                    contextShouldUpdate, defaultProps, contextLifecycles, nullableState, stateLayout, false);
         }
         /** Compatibility constructor for classes without context or static derivation. */
         public ClassSpec(ClassKind kind, String stateType, List<Prop> stateFields, Set<Lifecycle> lifecycles) {
