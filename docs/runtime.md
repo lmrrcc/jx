@@ -637,3 +637,20 @@ actual React Server Functions. It has no permalink or SSR postback/hydration API
 yet, and does not claim general Flight serialization, production authentication,
 HTTP uploads or G0 Spring integration. See the [consumer, boundaries and evidence](evidence/server-functions.md)
 and the [implementation plan](evidence/server-functions-plan.md).
+
+## Typed Promise client props
+
+`NativeClientPropsContract.PromiseSlot<P,T>` declares a non-null `Promise<T>`
+and a pure `WireCodec<T>` for its result in the shared contract JAR. The generated
+client binding passes a native Flight promise; the receiving `.jx` component can
+read the stable Java promise with `Hooks.use` inside Suspense. Result encoding
+and decoding run after settlement, with a 65,536 UTF-16 code-unit bound and an
+explicit codec representation for null. Exact slot/native-promise identity is
+preserved across receiving renders within the current TeaVM generation.
+
+This handle neither cancels its producer nor belongs in a hot checkpoint.
+The public promise boundary accepts native Flight promises with a data-method
+`then`, not arbitrary accessor-based thenables. See the compiling
+[`DeferredProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/DeferredProps.java),
+[`DeferredMessage.jx`](../tests/rsc-proof/client/src/main/jx/jx/fixture/rsc/client/DeferredMessage.jx)
+and [local qualification/remaining limits](evidence/flight-promise-props.md).

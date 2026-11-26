@@ -2,8 +2,8 @@
 
 This slice extends the existing shared native-props contract with a declared
 `PromiseSlot<P,T>`. It does not complete R-30 or its broader transport/deployment
-work. The implementation and compiling Java consumers are present; final browser
-qualification and integration are recorded below when executed.
+work. Source `d2ea9ff` is locally qualified on 26 November 2026. Full-stack
+integration, scoped mutation, push gate and Verify remain pending.
 
 ## Contract and ownership
 
@@ -44,16 +44,29 @@ protocol, with no rolling-version compatibility claim.
 
 - Reactor package: 76 core, 2 React, 66 compiler and 26 Maven plugin tests passed
   (170 total), including three new Promise-slot JVM contracts. Both TeaVM entries
-  compiled in the same 30.650-second run, without installing shared coordinates.
-  Log: `/private/tmp/jx-flight-promise-build.log`.
+  compiled in the final 30.408-second run, without installing shared coordinates.
+  Log: `/private/tmp/jx-flight-promise-native-string-build.log`.
 - Normal React Node: 14 tests passed, including two new differential Promise tests
   against the generated Java export and native React. They observe the real SSR
   shell before settlement, then success/null/rejection; malformed metadata and
   accessor fields fail before data decoding, while invalid settled values reach
   SSR `onError` exactly once.
-- Chrome and production Flight rejection checks: pending. The first Chrome
-  command did not start because environment approval remained pending; no browser
-  result is inferred from the Node checks.
+- Production Flight: two new Node tests pass against real production React. They
+  transport only native codec strings, including explicit null representation;
+  rejected results expose the original private failure to the server callback
+  while transmitting only the chosen digest, without its message/source paths.
+- Complete `npm run test:rsc`: 44 Node tests (14 normal React and 30 server-mode)
+  plus 10 Chrome checks pass. Six browser checks cover the new reference/JX
+  Promise scenarios; four preserve the earlier Flight/browser-host regressions.
+  The browser portion took 7.1 seconds. This is not the full conformance matrix.
+
+The first actual browser run passed all three native React Promise scenarios but
+failed all three JX scenarios after settlement. A focused production Flight test
+then reproduced its plain-object rejection: the ordinary Java thenable preserved
+the codec's TeaVM `String` object. The sender now converts that result explicitly
+with `Interop.text` before exposing it to native Flight. The generic Java promise
+adapter retains its existing Java identity semantics. Both the production Node
+regression and all three JX browser failures pass after that correction.
 
 The browser regression forces the generated native-props adapter to decode the
 same Flight promise again by cloning its actual returned element. A local child

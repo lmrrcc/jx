@@ -331,6 +331,17 @@ qualification remain open.
 Server data loading, typed HTTP mutations, SSR and hydration alone do not complete
 R-30. Re-estimate capacity and dates at the gates as its feasibility becomes known.
 
+On 26 November, the locally qualified
+[R-30-04c2b3 Promise-props slice](evidence/flight-promise-props.md) extends the
+shared native-props contract with an explicit bounded result codec. The full RSC
+proof passes 44 Node and ten Chrome checks, including six new reference/JX browser
+checks for pending/resolved/null/rejected promises, stable adapter identity and
+concurrent request isolation. The native-string boundary was repaired after a
+real Flight/browser failure. Integration, mutation, push gate and Verify remain
+pending; File/temporary references, producer cancellation, rolling protocol
+compatibility and server-cache/router invalidation are still open. The feature
+pair ledger receives no new credit from this standalone protocol proof.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real
