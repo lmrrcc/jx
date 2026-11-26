@@ -1,12 +1,30 @@
 # Typed component description copies
 
+## Selected publication preparation
+
+The clone source is selected above the prepared ABI/G0/editor/scalar stack in
+`6e35dde`, preserving the accepted main/defaultProps APIs. This preparation has
+not run a new package, browser suite or gate. The current `Views.java`, its JVM
+contract test and the differential consumer/reference/spec are byte-identical to
+the mutation-qualified `cc929bb` versions. The selected full matrix and final
+gate/Verify remain required; historical totals below are not current-main totals.
+
+Both clone mutants (`component-clone-props-ignored` and
+`component-clone-ref-lost`) were killed by `component-clones` after the passing
+baseline at `e296d4a`, production `cc929bb`. Their quota is two of that eight-mutant
+campaign: zero survivors or unusable mutants. The preserved log is
+`/private/tmp/jx-react-options-mutations-first.log`, scratch suffix
+`3306759765052529558`; this is existing evidence, not a rerun on the selected branch.
+
+## Historical qualification
+
 R-31 implementation work, 25 November 2026. Source `32f0349` passes package
 checks (59 core, 10 React, 54 compiler and 15 Maven tests, including three new JVM
 contracts), the eight focused React/JX mode checks, and the complete bench:
 **951 passed, 217 skipped, 146 cases**. Client mode passes 144 reference / 143 JX,
 hydration 105, static HTML 111 and lazy mode 116 per side. The two new witnesses
 raise complete interaction evidence to **64/6328 pairs**, with 6264 active pairs
-still open. Two scoped mutants and publication gates remain pending.
+still open. The later two-mutant result is recorded above; publication remains pending.
 
 `Views.componentView` retains the props type of a functional or class component
 description. Existing `Views.component` methods retain their original `View`
