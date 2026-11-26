@@ -160,6 +160,7 @@ public final class RuntimeApplication {
     public static void main(String[] args) {
         if (hotRetainedLifecycleFixture()) { HotRetainedLifecycleApplication.main(); return; }
         if (hotViewFixture()) { HotViewApplication.main(); return; }
+        if (classPresenceFixture()) { HotClassPresenceApplication.main(); return; }
         if (classJournalFixture()) { HotClassApplication.main(); return; }
         if (hotFixture()) { HotApplication.main(); return; }
         if (scalarBoundaryFixture()) { ScalarBoundaryFixture.main(); return; }
@@ -175,6 +176,8 @@ public final class RuntimeApplication {
     @JSBody(script = "return !!globalThis.hotFixture;") private static native boolean hotFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'class-journal';")
     private static native boolean classJournalFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'class-presence';")
+    private static native boolean classPresenceFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'scalar-boundary';")
     private static native boolean scalarBoundaryFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'promise-observer';")
