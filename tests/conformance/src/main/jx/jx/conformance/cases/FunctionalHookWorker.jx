@@ -1,0 +1,47 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.ReducerState;
+import jx.Ref;
+import jx.View;
+import jx.conformance.Bench;
+
+@Component
+public final class FunctionalHookWorker {
+    public record Props(int noise) {}
+    private record Derived(int count, int scaled) {}
+
+    public static View render(Props props) {
+        int step = Hooks.useContext(FunctionalHookInteractions.STEP);
+        ReducerState<Integer, Integer> count = Hooks.useReducer(Integer::sum, 0);
+        Runnable increment = Hooks.useCallback(() -> count.dispatch().accept(step), Dependencies.of(step));
+        Derived derived = Hooks.useMemo(() -> new Derived(count.value(), count.value() * 10),
+                Dependencies.of(count.value()));
+        Ref<Runnable> committed = Hooks.useRef(null);
+        Hooks.useEffect(() -> {
+            committed.set(increment);
+            Bench.log("subscription setup " + step);
+            return () -> {
+                committed.set(null);
+                Bench.log("subscription cleanup " + step);
+            };
+        }, Dependencies.of(increment));
+        Hooks.useEffect(() -> {
+            Bench.log("derived setup " + derived.count());
+            return () -> Bench.log("derived cleanup " + derived.count());
+        }, Dependencies.of(derived));
+        return (
+            <section aria-label="Functional worker">
+                <p data-testid="hook-count">{count.value()}</p>
+                <p data-testid="hook-derived">{derived.scaled()}</p>
+                <p data-testid="hook-step">{step}</p>
+                <p data-testid="hook-noise">{props.noise()}</p>
+                <FunctionalHookAction increment={increment} />
+                <button onClick={event -> { increment.run(); increment.run(); }}>Queue twice</button>
+                <button onClick={event -> committed.current().run()}>Invoke committed callback</button>
+            </section>
+        );
+    }
+}
