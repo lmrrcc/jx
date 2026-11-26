@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
+import jx.spi.ViewConstruction;
 
 /** Factories for Java-authored views. Strings are text, never HTML. As in React, a null or boolean
  * child renders nothing but keeps its position, and a collection child holds one position. */
@@ -40,7 +41,7 @@ public final class Views {
     public static <P,S,C extends ClassComponent<P,S,?>> View.ClassPropsView<P,S,C> cloneClassProps(
             View.ClassPropsView<P,S,C> element, ClassProps<P> overrides) {
         Objects.requireNonNull(element, "element");
-        return cloneClassProps(element, overrides, null, element.ref());
+        return copyClassProps(element, overrides, null, element.ref(), false);
     }
     /** Copies raw class input with explicit ref replacement: null removes the ref.
      * Null replacementKey retains the original; a non-null key changes native identity.
@@ -48,11 +49,18 @@ public final class Views {
      * native defaults. No lifecycle or ref callbacks run during this operation. */
     public static <P,S,C extends ClassComponent<P,S,?>> View.ClassPropsView<P,S,C> cloneClassProps(
             View.ClassPropsView<P,S,C> element, ClassProps<P> overrides, String replacementKey, ClassRef<C> ref) {
+        return copyClassProps(element, overrides, replacementKey, ref, true);
+    }
+    private static <P,S,C extends ClassComponent<P,S,?>> View.ClassPropsView<P,S,C> copyClassProps(
+            View.ClassPropsView<P,S,C> element, ClassProps<P> overrides, String replacementKey,
+            ClassRef<C> ref, boolean refReplaced) {
         Objects.requireNonNull(element, "element");
         ClassProps<P> combined = element.overrides() == null ? ClassProps.empty(element.component().propsSchema()) : element.overrides();
         if (overrides != null) combined = combined.overlay(overrides);
-        return new View.ClassPropsView<>(element.component(), element.input(),
+        var copy = new View.ClassPropsView<>(element.component(), element.input(),
                 replacementKey == null ? element.key() : replacementKey, ref, combined);
+        ViewConstruction.copied(copy, element, refReplaced);
+        return copy;
     }
     /** A component description retaining its props type for subsequent typed copying.
      * Construction does not invoke the component. The original {@code component} factories
@@ -87,7 +95,10 @@ public final class Views {
         View copy = new View.Element(original.tag(), original.attributes().merge(extra),
                 children.length == 0 ? original.children() : children(children));
         boolean explicitKey = extra != null && extra.entries().stream().anyMatch(entry -> entry.name().equals("key"));
-        return replacement == null || explicitKey ? copy : new View.Keyed(copy, replacement);
+        if (replacement != null && !explicitKey) copy = new View.Keyed(copy, replacement);
+        boolean explicitRef = extra != null && extra.entries().stream().anyMatch(entry -> entry.name().equals("ref"));
+        ViewConstruction.copied(copy, element, explicitRef);
+        return copy;
     }
     /** Copies a typed functional component description, preserving its descriptor and key.
      * A null updater retains the original props object. Otherwise it runs exactly once now;
@@ -112,8 +123,10 @@ public final class Views {
     public static <P> View.ComponentView<P> cloneElementWithKey(View.ComponentView<P> element,
             UnaryOperator<P> props, String replacementKey) {
         Objects.requireNonNull(element, "element");
-        return new View.ComponentView<>(element.component(), props == null ? element.props() : props.apply(element.props()),
+        var copy = new View.ComponentView<>(element.component(), props == null ? element.props() : props.apply(element.props()),
                 replacementKey == null ? element.key() : replacementKey);
+        ViewConstruction.copied(copy, element, false);
+        return copy;
     }
     /** Copies a typed class description, preserving its descriptor, key and class ref.
      * Props-updater ownership, invocation and failure behavior match the functional overload;
@@ -122,7 +135,7 @@ public final class Views {
     public static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> cloneElement(
             View.ClassComponentView<P,S,C> element, UnaryOperator<P> props) {
         Objects.requireNonNull(element, "element");
-        return cloneElement(element, props, null, element.ref());
+        return copyClassElement(element, props, null, element.ref(), false);
     }
     /** Copies a class description with an explicit replacement ref: null removes the ref.
      * A null replacement key preserves the old key; a non-null key changes identity.
@@ -130,9 +143,16 @@ public final class Views {
      * on commit; this construction method never calls a ref or any lifecycle callback. */
     public static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> cloneElement(
             View.ClassComponentView<P,S,C> element, UnaryOperator<P> props, String replacementKey, ClassRef<C> ref) {
+        return copyClassElement(element, props, replacementKey, ref, true);
+    }
+    private static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> copyClassElement(
+            View.ClassComponentView<P,S,C> element, UnaryOperator<P> props, String replacementKey,
+            ClassRef<C> ref, boolean refReplaced) {
         Objects.requireNonNull(element, "element");
-        return new View.ClassComponentView<>(element.component(), props == null ? element.props() : props.apply(element.props()),
+        var copy = new View.ClassComponentView<>(element.component(), props == null ? element.props() : props.apply(element.props()),
                 replacementKey == null ? element.key() : replacementKey, ref);
+        ViewConstruction.copied(copy, element, refReplaced);
+        return copy;
     }
     /** React's {@code isValidElement}: true for a DOM element, fragment, component, provider or
      * element extension; false for text, empty positions, collections, portals and null. */
