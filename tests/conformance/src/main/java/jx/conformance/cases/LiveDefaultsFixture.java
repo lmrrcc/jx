@@ -19,13 +19,13 @@ public final class LiveDefaultsFixture {
     private static final ClassSchema.Field<Model,Integer> COUNT = ClassSchema.field("count",ClassSchema.INTEGER,Model::count);
     private static final ClassSchema.Field<Model,String> DERIVED = ClassSchema.field("derived",ClassSchema.STRING,Model::derived);
     private static final ClassSchema<Model> MODEL = new ClassSchema<>(List.of(COUNT,DERIVED), r -> new Model(r.get(COUNT),r.get(DERIVED)));
-    private static final ClassComponentType<Props,Model,Peer> NORMAL = ClassComponentType.normal("NormalLiveDefaults",PROPS,MODEL,Peer::new,Set.of())
+    private static final ClassComponentType<Props,Model,NormalPeer> NORMAL = ClassComponentType.normal("NormalLiveDefaults",PROPS,MODEL,NormalPeer::new,Set.of())
             .withDefaultProps(defaults("first")).withDerivedStateFromProps((p,s) -> MODEL.patch().set(DERIVED,label(p)));
-    private static final ClassComponentType<Props,Model,Peer> PURE = ClassComponentType.pure("PureLiveDefaults",PROPS,MODEL,Peer::new,Set.of())
+    private static final ClassComponentType<Props,Model,PurePeer> PURE = ClassComponentType.pure("PureLiveDefaults",PROPS,MODEL,PurePeer::new,Set.of())
             .withDefaultProps(defaults("first")).withDerivedStateFromProps((p,s) -> MODEL.patch().set(DERIVED,label(p)));
     private static final ComponentType<JSObject> RETAINED = React.binding("RetainedElement", passthrough(), LiveDefaultsFixture::elementProps);
     private static ClassProps<Props> defaults(String value) { return ClassProps.empty(PROPS).set(LABEL,value); }
-    private static ClassComponentType<Props,Model,Peer> type(boolean pure) { return pure ? PURE : NORMAL; }
+    private static ClassComponentType<Props,Model,?> type(boolean pure) { return pure ? PURE : NORMAL; }
     public static View fresh(boolean pure, String id, boolean explicitNull) {
         var input = ClassProps.empty(PROPS).set(ID,id);
         var original = Views.classPropsView(type(pure),input);
@@ -56,16 +56,22 @@ public final class LiveDefaultsFixture {
             case Presence.Present<String> value -> String.valueOf(value.value());
         };
     }
-    public static final class Peer extends PureComponent<Props,Model,Void> {
+    public static final class NormalPeer extends ClassComponent<Props,Model,Void> {
         private final String constructed;
-        Peer(Props props) { super(props,new Model(0,"initial")); constructed=label(props); }
-        @Override public View render() {
-            Bench.log("live-default-render:"+props().id());
-            return Views.element("section",Attributes.create().attr("data-testid",props().id()),
-                    Views.element("output",Attributes.create(),label(props())+"|"+state().count()+"|"+state().derived()+"|"+constructed),
-                    Views.element("button",Attributes.create().on("onClick",event -> setState((s,p) -> MODEL.patch().set(COUNT,s.count()+1))),"Increment "+props().id()),
-                    Views.element("button",Attributes.create().on("onClick",event -> forceUpdate()),"Force "+props().id()));
-        }
+        NormalPeer(Props props) { super(props,new Model(0,"initial")); constructed=label(props); }
+        @Override public View render() { return renderPeer(this,constructed); }
+    }
+    public static final class PurePeer extends PureComponent<Props,Model,Void> {
+        private final String constructed;
+        PurePeer(Props props) { super(props,new Model(0,"initial")); constructed=label(props); }
+        @Override public View render() { return renderPeer(this,constructed); }
+    }
+    private static View renderPeer(ClassComponent<Props,Model,?> peer,String constructed) {
+        Bench.log("live-default-render:"+peer.props().id());
+        return Views.element("section",Attributes.create().attr("data-testid",peer.props().id()),
+                Views.element("output",Attributes.create(),label(peer.props())+"|"+peer.state().count()+"|"+peer.state().derived()+"|"+constructed),
+                Views.element("button",Attributes.create().on("onClick",event -> peer.setState((s,p) -> MODEL.patch().set(COUNT,s.count()+1))),"Increment "+peer.props().id()),
+                Views.element("button",Attributes.create().on("onClick",event -> peer.forceUpdate()),"Force "+peer.props().id()));
     }
     @JSBody(script="return function RetainedElement(props) { return props.element; };")
     private static native JSObject passthrough();
