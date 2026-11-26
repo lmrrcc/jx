@@ -48,6 +48,7 @@ combined-keyed-context	pass	pass	pass	pass	pass	pass	pass	pass
 combined-keyed-refs	pass	pass	pass	pass	pass	pass	pass	pass
 combined-optimistic-store	pass	pass	pass	pass	pass	pass	pass	pass
 combined-portal-lifecycle	pass	pass	pass	pass	pass	pass	pass	pass
+combined-portal-suspense	pass	pass	pass	pass	pass	pass	pass	pass
 combined-resource-hydration	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-server-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-transition-cancel	pass	pass	pass	pass	pass	pass	pass	pass
