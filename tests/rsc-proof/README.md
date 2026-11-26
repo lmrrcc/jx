@@ -39,8 +39,8 @@ npm run test:rsc
 ```
 
 `test:rsc` builds the framework host and the official webpack client manifest,
-runs 52 Node checks and eighteen Chrome checks (nine against ordinary React and
-nine against JX). The loopback browser host defaults to port **59182**; `RSC_PORT` can
+runs 54 Node checks and twenty-two Chrome checks (eleven against ordinary React and
+eleven against JX). The loopback browser host defaults to port **59182**; `RSC_PORT` can
 override it. It does not accept remote function calls. A test-only POST gate
 settles request-scoped promises using random control tokens, bounded inputs and
 an exact same-origin check; it expires with the existing bounded Flight stream.
@@ -65,7 +65,11 @@ The [typed File slice](../../docs/evidence/flight-file-props.md) adds a shared
 the contract preserves filename/timestamp separately. Binary/empty files, stable
 adapter identity, bounded fresh byte reads, malformed envelopes and sender bounds
 are exercised. Receiver limits run after Flight allocation. Upload authority,
-larger/streaming files and Java-only programmatic construction remain separate.
+larger/streaming files remain separate. The
+[Java-only factory](../../docs/evidence/java-file-factory.md) is exercised by the
+same actual browser consumer: it creates bytes without native-object arguments,
+mutates its source array and reads fresh copies. Its metadata follows native File
+normalization and rejects inexact timestamp conversion.
 
 The tests establish:
 

@@ -358,6 +358,13 @@ the Flight decoder. Programmatic Java-only creation, upload policy, larger or
 streaming files and temporary references remain separate open contracts.
 No parity or pair credit is inferred from this slice.
 
+The following [Java-only File factory](evidence/java-file-factory.md) adds
+programmatic creation from Java bytes without a `JSObject` in application code.
+Its combined proof passes 176 JVM, 54 Node and 22 Chrome checks, including native
+normalization and ownership comparisons. The extreme-timestamp regression also
+corrects the earlier File accessor. These local results do not close larger or
+streaming file support, upload authority, deployment or the overall R-30 track.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real

@@ -666,9 +666,13 @@ for the same immutable wire envelope. `readBytes(limit)` returns independent
 owned byte arrays. Receiving checks happen after Flight's Blob allocation and
 do not replace a host transport budget.
 
-The sender accepts framework native handles from `Forms` or explicit
-`React.file(JSObject)` interop. A Java-only programmatic File factory remains
-separate. Names are untrusted text, and a MIME label does not validate content.
+The sender accepts framework native handles from `Forms`, explicit
+`React.file(JSObject)` interop, or the Java-only
+`React.file(byte[], name, type, lastModified)` factory. The latter immediately
+copies bytes and keeps native filename/MIME normalization; exact signed
+timestamps are checked before native conversion. See its
+[compiling consumer and evidence](evidence/java-file-factory.md).
+Names are untrusted text, and a MIME label does not validate content.
 See the shared [`FileProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/FileProps.java)
 and [qualification status and limits](evidence/flight-file-props.md). This File
 handle is not portable hot-checkpoint data or an upload authorization contract.
