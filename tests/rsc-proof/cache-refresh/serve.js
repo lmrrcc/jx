@@ -24,6 +24,7 @@ for (const mode of [process.env.NODE_ENV || 'development']) {
   assets.set(mode, await readFile(output + '/application.js'));
 }
 const requests = new Map();
+const arrivals = new Map();
 let sequence = 0;
 const cached = cache(() => ({token: ++sequence}));
 function Gate({entry}) { return h('output', {'data-testid': 'released-' + entry.side}, use(entry.promise)); }
@@ -37,7 +38,8 @@ function Page({entry}) {
 }
 function snapshot(entry) {
   return {side: entry.side, phase: entry.phase, token: entry.token, same: entry.same,
-    hasSignal: entry.hasSignal, aborts: entry.aborts, finished: entry.finished, errors: entry.errors};
+    hasSignal: entry.hasSignal, aborts: entry.aborts, hostAborts: entry.hostAborts,
+    finished: entry.finished, errors: entry.errors};
 }
 const server = createServer(async (req, res) => {
   try {
@@ -62,7 +64,16 @@ const server = createServer(async (req, res) => {
     if (!/^[a-f0-9-]{36}$/.test(session || '')) { res.writeHead(400).end(); return; }
     if (url.pathname === '/state' && req.method === 'GET') {
       const entries = [...requests.values()].filter(entry => entry.session === session).map(snapshot);
-      res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}).end(JSON.stringify(entries)); return;
+      res.writeHead(200, {'Content-Type': 'application/json', 'Cache-Control': 'no-store'})
+        .end(JSON.stringify({arrivals: arrivals.get(session) || 0, requests: entries})); return;
+    }
+    // Count incoming Flight attempts before rejecting duplicate or invalid
+    // request keys; the no-refetch witness must include failed attempts too.
+    if (url.pathname === '/flight') {
+      if (!arrivals.has(session) && arrivals.size >= 32) { res.writeHead(503).end(); return; }
+      const count = arrivals.get(session) || 0;
+      if (count >= 256) { res.writeHead(429).end(); return; }
+      arrivals.set(session, count + 1);
     }
     const side = url.searchParams.get('side'), phase = url.searchParams.get('phase');
     if (!['a', 'b'].includes(side) || !['0', '1'].includes(phase)) { res.writeHead(400).end(); return; }
@@ -76,7 +87,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname !== '/flight' || req.method !== 'GET') { res.writeHead(404).end(); return; }
     if (requests.has(key) || requests.size >= 32) { res.writeHead(409).end(); return; }
     let resolve;
-    const entry = {session, side, phase, token: null, same: false, hasSignal: false, aborts: 0,
+    const entry = {session, side, phase, token: null, same: false, hasSignal: false, aborts: 0, hostAborts: 0,
       errors: [], finished: false, promise: new Promise(yes => { resolve = yes; }), resolve};
     // Resolve is assigned after the Promise constructor has synchronously executed.
     entry.resolve = resolve; requests.set(key, entry);
@@ -89,7 +100,8 @@ const server = createServer(async (req, res) => {
     }});
     const stop = () => {
       if (stopped) return; stopped = true; clearTimeout(timer);
-      stream.abort(); entry.resolve('closed'); output.destroy();
+      if (!entry.finished) { entry.hostAborts++; stream.abort(); entry.resolve('closed'); }
+      output.destroy();
     };
     const timer = setTimeout(() => { stop(); res.destroy(); }, 15000);
     output.on('error', () => { stop(); res.destroy(); });

@@ -57,7 +57,7 @@ Both development and production observations are:
 | Client `cacheSignal()` during render | Null |
 | Public namespace membership | Neither `unstable_getCacheForType` nor `unstable_Cache` is exported |
 | Native refresh while both Flight requests are suspended | No new request or token; neither server cache signal aborts; the local counter, exact DOM node and hook callback identity survive |
-| Release the server gates | Each request finishes and its cache signal aborts once |
+| Release the server gates | Each request finishes and its cache signal aborts once, with zero host-initiated stream aborts |
 | Native refresh after completion | No new Flight request or server-cache token |
 | Explicitly create a new Flight request for root A | Fresh server token with repeated-read deduplication; root B's DOM and token remain unchanged |
 | Invoke a retained refresh callback after its root unmounts | No new transport request or error in this fixture |
@@ -69,9 +69,17 @@ path. It does **not** attribute framework refetch to `unstable_useCacheRefresh`.
 No cache invalidation event is inferred from a root render, and no private cache
 reader is installed to manufacture an observable result.
 
+The host counts every `/flight` ingress before duplicate/key rejection within its
+bounded fixture budget. An explicit duplicate request returns 409 and increments
+that counter without adding an accepted request, proving that rejected transport
+attempts cannot hide behind an unchanged cache-entry count. On a successfully
+finished response, cleanup does not call `stream.abort`; a separate `hostAborts`
+counter must remain zero while the native cache signal reports one abort. These
+checks were added after review of the first oracle in `35e747b`.
+
 Four Node checks pass (two contracts in each build mode). The Chrome check passes
-once in development (2.5 s test / 5.2 s including host startup) and once in
-production (1.5 s / 5.3 s). The host bundles through webpack 5.108.4 and the browser
+once in development (2.7 s test / 4.3 s including host startup) and once in
+production (2.7 s / 5.2 s) after those witness corrections. The host bundles through webpack 5.108.4 and the browser
 runner is Playwright 1.65.1 with Chrome, one worker on isolated port 59194. The
 initial esbuild-only harness could not supply Flight's webpack runtime; the final
 fixture uses the actual supported bundler. A mixed development-server/production-
