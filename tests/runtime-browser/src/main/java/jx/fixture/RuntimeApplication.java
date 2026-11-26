@@ -160,6 +160,7 @@ public final class RuntimeApplication {
     public static void main(String[] args) {
         if (hotRetainedLifecycleFixture()) { HotRetainedLifecycleApplication.main(); return; }
         if (hotViewFixture()) { HotViewApplication.main(); return; }
+        if (candidateFixture()) { CheckpointCandidateApplication.main(); return; }
         if (hiddenCommitFixture()) { HiddenClassCommitProbe.install(); return; }
         if (pureClassFixture()) { HotPureClassApplication.main(); return; }
         if (classPresenceFixture()) { HotClassPresenceApplication.main(); return; }
@@ -175,6 +176,8 @@ public final class RuntimeApplication {
     private static native boolean hotRetainedLifecycleFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'view-binding';")
     private static native boolean hotViewFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'candidate-preflight';")
+    private static native boolean candidateFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'hidden-commit-probe';")
     private static native boolean hiddenCommitFixture();
     @JSBody(script = "return !!globalThis.hotFixture;") private static native boolean hotFixture();
