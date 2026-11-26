@@ -89,10 +89,13 @@ final class BrowserFiles {
     }
 
     private static long exactLong(double value, boolean signed) {
-        if (!Double.isFinite(value) || value != Math.rint(value) || Math.abs(value) > 9_007_199_254_740_991d
-                || (!signed && value < 0)) throw new IllegalStateException("File metadata is not an exact integer");
+        if (!safeInteger(value) || (!signed && value < 0))
+            throw new IllegalStateException("File metadata is not an exact integer");
         return (long) value;
     }
+
+    @JSBody(params = "value", script = "return Number.isSafeInteger(value);")
+    private static native boolean safeInteger(double value);
 
     @JSBody(params = "file", script = """
         Object.getOwnPropertyDescriptor(File.prototype,'name').get.call(file);
