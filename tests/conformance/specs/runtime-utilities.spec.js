@@ -17,9 +17,9 @@ test('runtime-utilities: actual runtime versions, owner stack and legacy batchin
   await expect(page.getByTestId('class-owner-stack')).toHaveAttribute('title', /ClassDiagnosticOwner/);
   await expect(page.getByTestId('class-owner-stack')).toHaveAttribute('title', /RuntimeUtilities/);
   await expect(page.getByTestId('forwarded-owner-stack')).toHaveAttribute('title', /ForwardedDiagnosticOwner/);
-  await expect(page.getByTestId('forwarded-owner-stack')).not.toHaveAttribute('title', /\bat OwnerForwarder\b/);
+  await expect(page.getByTestId('forwarded-owner-stack')).not.toHaveAttribute('title', /OwnerForwarder/);
   await expect(page.getByTestId('class-forwarded-owner-stack')).toHaveAttribute('title', /ClassForwardedDiagnosticOwner/);
-  await expect(page.getByTestId('class-forwarded-owner-stack')).not.toHaveAttribute('title', /\bat ClassOwnerForwarder\b/);
+  await expect(page.getByTestId('class-forwarded-owner-stack')).not.toHaveAttribute('title', /ClassOwnerForwarder/);
   // Keep the independent ordinary React -> exported Java owner boundary covered.
   await expect(page.getByTestId('interop-owner-stack')).toHaveText('present');
   await expect(page.getByTestId('interop-owner-stack')).toHaveAttribute('title', /NativeOwner/);
