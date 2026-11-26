@@ -1,7 +1,7 @@
 id	feature-a	feature-b	case	modes	behavior
 callback-memo-bailout	react:memo	react:useCallback	functional-hook-interactions	client,hydrate,lazy	A stable callback prop keeps the memoized child from rendering on unrelated and reducer updates while the same child callback still dispatches
 reducer-memo-derived	react:useMemo	react:useReducer	functional-hook-interactions	client,hydrate,lazy	Two queued reducer actions produce one committed memoized derived identity and an unrelated render preserves that identity without restarting its effect
-context-callback-fresh	react:useCallback	react:useContext	functional-hook-interactions	client,hydrate,lazy	A changed context dependency replaces the memoized callback and its child and committed consumer both dispatch the new step while reducer state remains
+context-callback-fresh	react:useCallback	react:useContext	functional-hook-interactions	client,hydrate,lazy	A changed context dependency replaces the memoized callback; both child and committed consumer dispatch the new step while reducer state remains
 callback-effect-lifetime	react:useCallback	react:useEffect	functional-hook-interactions	client,hydrate,lazy	Stable callback identity avoids effect replacement and a changed dependency cleans the old subscription before setup with the new closure and unmount cleanup
 headers-readable-preconnect	react-dom/server:renderToReadableStream	react-dom:preconnect	server-resource-headers	client	Concurrent Web streaming renders each emit their own deduplicated preconnect Link header
 headers-readable-preload	react-dom/server:renderToReadableStream	react-dom:preload	server-resource-headers	client	Concurrent Web streaming renders each emit their own font and high-priority image preload headers
