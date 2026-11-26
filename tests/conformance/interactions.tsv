@@ -1,4 +1,11 @@
 id	feature-a	feature-b	case	modes	behavior
+class-strict-lifecycle	react:Component	react:StrictMode	class-context	client,hydrate,lazy	An actual normal class receives the development mount-cleanup-remount sequence before interaction
+pure-strict-lifecycle	react:PureComponent	react:StrictMode	class-context	client,hydrate,lazy	An actual Pure class receives the development mount-cleanup-remount sequence before interaction
+class-context-bailout	react:Component	react:createContext	class-context	client,hydrate,lazy	An unchanged provider preserves a class bailout while a fresh equal context object reveals already committed skipped state without replacing DOM
+pure-context-bailout	react:PureComponent	react:createContext	class-context	client,hydrate,lazy	Native context identity changes bypass Pure comparison while unchanged identity retains its state DOM and render bailout
+activity-pure-state	react:Activity	react:PureComponent	class-context	client,hydrate,lazy	A hidden retained Pure instance receives a queued update and reappears with its original state owner DOM node and lifecycle callbacks
+activity-class-context	react:Activity	react:createContext	class-context	client,hydrate,lazy	A hidden native class consumes a provider change on reappearance while preserving state and leaving nested/default providers isolated
+activity-class-ref	react:Activity	react:createRef	class-context	client,hydrate,lazy	A real class instance retained through its ref before Activity cleanup remains the state owner across a hidden update and reappearance
 headers-readable-preconnect	react-dom/server:renderToReadableStream	react-dom:preconnect	server-resource-headers	client	Concurrent Web streaming renders each emit their own deduplicated preconnect Link header
 headers-readable-preload	react-dom/server:renderToReadableStream	react-dom:preload	server-resource-headers	client	Concurrent Web streaming renders each emit their own font and high-priority image preload headers
 headers-pipeable-preconnect	react-dom/server:renderToPipeableStream	react-dom:preconnect	server-resource-headers	client	Concurrent Node streaming renders each emit their own deduplicated preconnect Link header
