@@ -12,6 +12,29 @@ const client = registerClientReference(() => { throw new Error('Client component
   'file:///promise-client.js', 'DeferredMessage');
 const manifest = {'file:///promise-client.js': {id: 'promise-client', chunks: [], name: '*'}};
 
+test('production Flight transports resolved Java promise results as native codec strings', async () => {
+  for (const java of [false, true]) for (const value of ['transported', null]) {
+    const errors = [], chunks = [];
+    const pending = Promise.resolve(value);
+    const tree = java ? server.promise('alpha', client, pending)
+      : createElement(client, {request: 'alpha', message: pending});
+    const output = new Writable({write(chunk, encoding, complete) { chunks.push(chunk); complete(); }});
+    const stream = renderToPipeableStream(tree, manifest, {onError(error) {
+      errors.push(error); return 'PROMISE_RESULT_FAILED';
+    }});
+    try {
+      const done = finished(output, {cleanup: true});
+      stream.pipe(output);
+      await done;
+      assert.deepEqual(errors, [], 'Flight must receive a native string, never a TeaVM Java String object');
+      const payload = Buffer.concat(chunks).toString('utf8');
+      assert.match(payload, java ? value === null ? /"N"/ : /"Stransported"/
+        : value === null ? /:null/ : /"transported"/);
+      assert.doesNotMatch(payload, /javaObject|PROMISE_RESULT_FAILED/);
+    } finally { stream.abort(); output.destroy(); }
+  }
+});
+
 test('production Flight redacts rejected promise results while the server observes the original failure', async () => {
   for (const java of [false, true]) {
     let reject, first;

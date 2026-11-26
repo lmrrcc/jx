@@ -49,7 +49,10 @@ final class NativeClientPropsBridge {
     }
     private static <P,T> JSObject promise(PromiseSlot<P,T> slot, P props) {
         Promise<T> source = Objects.requireNonNull(slot.value().apply(props), "Native promise slot");
-        return encoded(ENCODED_PROMISES, slot, source, () -> React.thenable(source.map(slot::encodeValue)));
+        // The ordinary Java thenable deliberately preserves Java object identity.
+        // Flight instead needs the codec's native string, never a TeaVM String peer.
+        return encoded(ENCODED_PROMISES, slot, source,
+                () -> React.thenable(source.map(value -> Interop.text(slot.encodeValue(value)))));
     }
     private static <P,T> Promise<T> promise(PromiseSlot<P,T> slot, JSObject source) {
         // The weak identity pair is a declared slot and its native promise, never payload
