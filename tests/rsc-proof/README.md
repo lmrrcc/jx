@@ -108,8 +108,17 @@ only their declared span. Real Flight/browser comparisons prove alias mutation,
 distinct equal values, fresh copies and memo identity after repeated adaptation.
 Node tests cover malformed layout/brands, detached backing, ceilings and resized
 fixed-view failure/recovery. Pooled backing bytes are never exposed, and a span
-ceiling is neither a wire budget nor a total retention quota. Other binary kinds
-and general collection graphs remain open.
+ceiling is neither a wire budget nor a total retention quota.
+
+The [additional binary kinds](../../docs/evidence/flight-binary-kinds.md) cover
+DataView and the remaining declared typed arrays, including Float32/Float64 and
+BigInt64/BigUint64. A 22-slot Java consumer and matching native React component
+prove alias mutations and receiving identities across Flight. The native oracle
+and Java sender/receiver tests preserve exact special float and 64-bit integer
+bits, empty spans and offsets. Aligned factories reinterpret copied bytes;
+malformed kinds/layouts and invalid spans reject before shared decoding.
+Nullable native slots, typed element convenience APIs and collection graphs
+remain open.
 
 The tests establish:
 

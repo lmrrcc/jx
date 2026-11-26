@@ -400,8 +400,15 @@ The [R-30-04c2b10 binary slice](evidence/flight-binary-values.md) locally passes
 185 JVM checks plus independent TeaVM entries, 71 Node and 52 Chrome checks.
 ArrayBuffer/Uint8Array slots preserve exact native object identity and expose
 only their byte span, with immediate Java factory copies and explicit mutation.
-Other typed arrays, DataView and nullable binary fields remain open; this adds
-no pair credit, main acceptance or complete R-30 claim.
+That slice leaves other typed arrays, DataView and nullable binary fields open;
+it adds no pair credit, main acceptance or complete R-30 claim.
+
+The [R-30-04c2b11 additional binary kinds](evidence/flight-binary-kinds.md) now
+locally pass 185 JVM checks plus independent TeaVM entries, 74 Node and 54 Chrome
+checks. Eleven additional kinds preserve exact bytes, aliases and bounded span
+mutations through actual Flight, including float and 64-bit integer payloads.
+Nullable slots, collection graphs, typed element convenience APIs, integration,
+mutations and release checks remain open. No pair credit is added.
 
 ## 2. Evidence at the starting line
 

@@ -741,8 +741,10 @@ snapshots; no global object interning or identity cache is used. See the
 
 ## Native binary client props
 
-`NativeClientPropsContract.BinarySlot<P>` declares a non-null ArrayBuffer or
-Uint8Array kind and a byte ceiling from zero through 8 MiB. `React.binary(kind,
+`NativeClientPropsContract.BinarySlot<P>` declares one non-null `BinaryValue.Kind`
+and a byte ceiling from zero through 8 MiB. The closed kind set covers ArrayBuffer,
+DataView, Int8/Uint8/Uint8Clamped, Int16/Uint16, Int32/Uint32, Float32/Float64 and
+BigInt64/BigUint64 arrays. `React.binary(kind,
 byte[])` copies immediately into a native value; `React.binary(JSObject)` borrows
 a genuine native value. The resulting `BinaryValue` retains native object identity,
 offers bounded fresh byte-array copies and explicit unsigned byte access/mutation.
@@ -757,3 +759,11 @@ on every access. Native mutation belongs in handlers/effects and schedules no
 React update. Receiving limits follow Flight allocation; they are neither a wire
 budget nor a total retained-memory quota. See the
 [Java consumer and differential evidence](evidence/flight-binary-values.md).
+
+Typed-array factories require the byte-array length to be aligned to the declared
+kind's element width before native allocation. Construction reinterprets copied
+bytes directly, preserving floating-point and 64-bit integer bits without Number
+conversion. DataView accepts arbitrary byte lengths. Public operations address
+unsigned bytes within the span; typed element access, resizing, shared memory,
+nullable slots and collection graphs remain separate work. See the
+[additional kinds and actual Flight proof](evidence/flight-binary-kinds.md).
