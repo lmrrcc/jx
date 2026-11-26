@@ -297,10 +297,11 @@ This includes native override and inferred-annotation gutters. Native Java
 inspections and quick fixes remain enabled, and the host JX Run gutter remains
 available. The class acceptance test executes both Add Import and an inspection
 quick fix; it does not infer inspection support from highlighting alone.
-Native record-field insertion in incomplete markup has a separate open range
-defect; the accessor-method completion is qualified. See the
-[class editor evidence](evidence/class-native-editors.md) for reproduction and
-scope; R-28-02b remains partial.
+Native record-field and accessor-method insertion in incomplete markup are
+qualified separately. The [field insertion regression](evidence/native-field-insertion.md)
+verifies the actual field candidate, exact source preservation and native
+Undo/Redo. See the [class editor evidence](evidence/class-native-editors.md) for
+the remaining scope; R-28-02b remains partial.
 A broader IDE/product matrix, remote development, and a
 manual install-and-edit walkthrough remain separate checks.
 

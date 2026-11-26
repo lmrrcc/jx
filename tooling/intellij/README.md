@@ -19,8 +19,9 @@ semantics and compiler diagnostics. Install the updated **0.3.2** package.
 The direct class/context/derived/nullable consumer is tested with the real Java
 engine. Native injected Java gutters are disabled on the pinned SDK to avoid a
 range-check crash; Java inspections/quick fixes and the host JX Run marker remain
-enabled. Record-field completion insertion in incomplete markup still has a
-separate range defect; accessor-method insertion passes. See the
+enabled. Native record-field and accessor-method insertion in incomplete markup
+both pass; the [field regression](../../docs/evidence/native-field-insertion.md)
+also verifies exact source preservation and native Undo/Redo. See the
 [class editor evidence](../../docs/evidence/class-native-editors.md) for the exact
 qualification and remaining work.
 

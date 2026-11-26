@@ -20,13 +20,17 @@ public final class JxJavaInjector implements MultiHostInjector {
         var copied = source.sourceMap().segments().stream().filter(segment -> segment.linear() && segment.length() > 0).toList();
         if (copied.isEmpty()) return;
         registrar.startInjecting(JavaLanguage.INSTANCE);
-        int generatedOffset = 0;
         for (int index = 0; index < copied.size(); index++) {
             ProgressManager.checkCanceled();
             var segment = copied.get(index);
-            String prefix = source.javaSource().substring(generatedOffset, segment.generatedStart());
-            generatedOffset = segment.generatedStart() + segment.length();
-            String suffix = index == copied.size() - 1 ? source.javaSource().substring(generatedOffset) : "";
+            String prefix = index == 0 ? source.javaSource().substring(0, segment.generatedStart()) : "";
+            int end = segment.generatedStart() + segment.length();
+            int next = index + 1 < copied.size() ? copied.get(index + 1).generatedStart() : source.javaSource().length();
+            // Keep generated gaps with the preceding copied shred. Native field
+            // insertion repeats a no-op replacement at that shred's end; giving
+            // the next shred a prefix makes the SDK advance its start past end.
+            // Text and editable source ranges remain exactly the same.
+            String suffix = source.javaSource().substring(end, next);
             registrar.addPlace(prefix, suffix, host, new TextRange(segment.sourceStart(), segment.sourceStart() + segment.length()));
         }
         registrar.doneInjecting();
