@@ -7,6 +7,7 @@ import jx.fixture.rsc.BinaryPropsReferences;
 import jx.react.React;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.JSFunctor;
+import org.teavm.jso.JSBody;
 
 final class BinaryPropsProbe {
     private BinaryPropsProbe() {}
@@ -27,8 +28,10 @@ final class BinaryPropsProbe {
     static JSObject identity(JSObject source) {
         BinaryValue captured=React.binary(source);
         Identity compare=other->captured==React.binary(other);
-        return compare;
+        return nativeIdentity(compare);
     }
+    @JSBody(params="compare",script="return compare;")
+    private static native JSObject nativeIdentity(Identity compare);
     static int factory(String mode) {
         return switch(mode) {
             case "empty" -> React.binary(BinaryValue.Kind.ARRAY_BUFFER,new byte[0]).byteLength();
