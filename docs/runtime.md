@@ -676,3 +676,17 @@ Names are untrusted text, and a MIME label does not validate content.
 See the shared [`FileProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/FileProps.java)
 and [qualification status and limits](evidence/flight-file-props.md). This File
 handle is not portable hot-checkpoint data or an upload authorization contract.
+
+## Exact Date client props
+
+`NativeClientPropsContract.DateSlot<P>` carries a non-null Java `Instant` as a
+native Flight Date. Values must have exact millisecond precision and remain in
+the native Date range, ±8,640,000,000,000,000 epoch milliseconds. Submillisecond
+precision and overflow fail explicitly. Native brand/validity and slot metadata
+are checked before the data codec; adaptation retains the Java instance for the
+same unchanged native Date and rejects mutation of an adapted payload.
+
+This immutable value contract does not expose Date setters or promise distinct
+Java identities for equal-valued native Date instances. That identity/mutability
+surface remains an open R-30 option. See the
+[shared contract, compiling consumer and qualification](evidence/flight-date-props.md).

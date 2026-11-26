@@ -365,6 +365,14 @@ normalization and ownership comparisons. The extreme-timestamp regression also
 corrects the earlier File accessor. These local results do not close larger or
 streaming file support, upload authority, deployment or the overall R-30 track.
 
+The [R-30-04c2b6 Date/Instant slice](evidence/flight-date-props.md) passes 178 JVM
+tests, independent TeaVM builds, 58 Node and 30 Chrome checks. It preserves exact
+milliseconds across the native Date range and rejects finer precision, invalid
+native values and later payload mutation. Native Date setters and distinct
+identity for equal-valued Date objects remain unimplemented by this immutable
+Instant contract; temporary references and the broader R-30 gates remain open.
+No parity row or interaction credit is added.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real

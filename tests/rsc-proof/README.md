@@ -71,6 +71,13 @@ same actual browser consumer: it creates bytes without native-object arguments,
 mutates its source array and reads fresh copies. Its metadata follows native File
 normalization and rejects inexact timestamp conversion.
 
+The [Date/Instant slice](../../docs/evidence/flight-date-props.md) transports exact
+millisecond Java instants through actual native Flight Date values. Epoch,
+negative milliseconds and both Date range endpoints pass native/JX browser
+comparisons. Sender precision/range, native brand, getter rejection and changed
+payload rejection are exercised. Immutable `Instant` semantics do not qualify
+native Date mutability or identity differences between equal-valued objects.
+
 The tests establish:
 
 - Actual Flight bytes and a browser round trip; no substitution with HTML SSR.
