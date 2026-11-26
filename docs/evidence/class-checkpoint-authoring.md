@@ -67,6 +67,15 @@ source/CSS/error/schema recovery (27.5 s), actual runtime drift/missing export
 (23.7 s), and Todo form/focus/URL/MVU state without HTTP replay (10.8 s). This uses
 the final installed generator and private runtime artifacts; no checks are skipped.
 
+A subsequent declaration audit reproduced a compiler exception for
+`foreign.jx.ClassComponentType.Checkpoint<Model>`: nested-type resolution recursed
+past the package boundary. A regression now requires the ordinary authored
+`JX111` diagnostic. The one-condition fix stops that recursion and all **71 compiler
+tests pass in 34.548 s**. This later malformed-input repair does not change generated
+Java for the valid browser consumer; the five-workflow execution above precedes it.
+Logs are `jx-checkpoint-qualifier-red.log` and `jx-checkpoint-qualifier-green.log`
+under `/private/tmp`.
+
 ```sh
 ./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository -pl tests/checkpoint-authoring -am install
 npm run test:hot -- --grep 'generated class registry'
