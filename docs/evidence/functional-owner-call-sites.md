@@ -54,3 +54,26 @@ is proposed. This probe has no full bench, mutation or release-gate credit.
 References: [React owner stacks](https://react.dev/reference/react/captureOwnerStack),
 [TeaVM source-map configuration](https://www.teavm.org/docs/tooling/debugging.html),
 and [Node SourceMap mapping segments](https://github.com/nodejs/node/blob/v22.x/doc/api/module.md#sourcemapfindentrylineoffset-columnoffset).
+
+## First factory experiment: distinct JavaScript sites, missing TeaVM attribution
+
+`NativeFactorySites.jx` is an explicit interoperability fixture. It declares three
+static native factories on distinct source lines, then a real React component
+invokes those functions; the third element is memoized and forwarded. These are
+factory declaration positions, not an automatic compiler-generated tag mapping.
+
+The selected reactor passes the same **191 JVM checks** and TeaVM compilation in
+**37.965 seconds**. The two client checks again report **native React pass / JX
+failure in 2.4 seconds**, with all three source-position assertions failing.
+The raw JavaScript first-site frames now differ: `firstSite:136379:27`,
+`secondSite:136384:27` and `retainedSite:136389:27` in this generated bundle.
+However, TeaVM attributes all three to generated `NativeFactorySites.java:50:1`.
+Composing the actual compiler `jx-map-v1` maps that synthetic descriptor position
+to the component annotation, `NativeFactorySites.jx:13:1`, rather than the actual
+factory declarations at lines 19, 20 and 21.
+
+This proves that separate `@JSBody` methods alone do not supply the required
+source locations. Neither the expected positions nor the source maps were changed
+to hide the failure. The next isolated experiment can emit the original bytecode
+location through TeaVM's public JavaScript generator SPI, or emit an actual
+factory module with an original source map. Neither approach has passed yet.

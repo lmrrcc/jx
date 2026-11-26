@@ -1,33 +1,6 @@
 import {readFileSync} from 'node:fs';
-import {SourceMap} from 'node:module';
 import {test, expect, sideOf} from './bench.js';
-
-// Decode the map actually served with each captured frame. No reconstructed
-// Java stack, private React field, source-name substitution or stack patch.
-async function mappedFrames(page, stack, maps) {
-  const result = [];
-  for (const line of stack.split('\n')) {
-    const match = line.match(/(?:\(|\s)(https?:\/\/[^\s)]+):(\d+):(\d+)\)?$/);
-    if (!match) continue;
-    const [, url, row, column] = match;
-    expect(new URL(url).origin).toBe(new URL(page.url()).origin);
-    if (!maps.has(url)) {
-      const scriptResponse = await page.request.get(url);
-      expect(scriptResponse.ok()).toBe(true);
-      const script = await scriptResponse.text();
-      const mapping = script.match(/\/\/# sourceMappingURL=([^\r\n]+)/);
-      expect(mapping, 'captured script must publish a real source map').not.toBeNull();
-      const response = await page.request.get(new URL(mapping[1].trim(), url).href);
-      expect(response.ok()).toBe(true);
-      maps.set(url, new SourceMap(await response.json()));
-    }
-    result.push({frame: line.trim(), generated: {url, line: Number(row), column: Number(column)},
-      // Use the original mapping segment, not findOrigin's interpolation within
-      // an emitted JSX call whose generated text is longer than its source tag.
-      authored: maps.get(url).findEntry(Number(row) - 1, Number(column) - 1)});
-  }
-  return result;
-}
+import {mappedFrames} from './owner-map-frames.js';
 
 test('functional-owner-call-sites: distinct and forwarded functional creators retain exact authored positions', async ({page, open}, info) => {
   await open('functional-owner-call-sites');
