@@ -350,6 +350,14 @@ and late completion is excluded. This does not claim automatic producer or
 database cancellation, production backpressure or a complete streaming host.
 Integration and release gates remain pending; R-30 stays partial.
 
+The [R-30-04c2b4 typed File slice](evidence/flight-file-props.md) preserves explicit
+filename/timestamp metadata alongside native Flight Blob bytes. Local qualification
+passes 176 JVM checks, independent TeaVM builds, 52 Node and all 18 RSC Chrome
+checks, including four new File witnesses. Per-slot limits and bounded owned reads do not limit allocation inside
+the Flight decoder. Programmatic Java-only creation, upload policy, larger or
+streaming files and temporary references remain separate open contracts.
+No parity or pair credit is inferred from this slice.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real
