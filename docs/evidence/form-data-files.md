@@ -1,8 +1,9 @@
 # Typed files in form submissions
 
 R-31 option slice, 25 November 2026. Source `e0f5305`, based on main `6ebfc76`;
-the focused consumer and existing-form regressions pass. Integration, the full
-bench, mutation qualification and Verify remain pending. This delivers the
+the focused consumer and existing-form regressions pass. Combined source `cc929bb`
+passes 1,041 full bench and 32 runtime checks; all three scoped mutants are killed
+after a passing baseline at `4dcaf41`. Publication gates and Verify remain pending. This delivers the
 browser submission/read boundary, not the G0 upload or server-security contract.
 
 ## Public contract
@@ -90,9 +91,11 @@ errors before invoking completion. Null, ordinary-object and detached-buffer
 fault injections now pass their bounded settlement assertions on both implementations.
 
 No interaction-pair or aggregate conformance-table credit is added by this
-focused run. No full bench, gate, mutation campaign or cross-browser qualification
-has run for this branch yet. The three curated mutants are registered but have
-not run. The final successful run uses an unanchored case filter; an earlier
+focused run. The later [combined qualification](react-options-integration.md)
+passes the full bench and kills all three curated file regressions: high-bit
+corruption, recreated file identity and missing ArrayBuffer brand validation.
+The unmodified baseline passes first. Gate, Verify and cross-browser qualification
+remain pending. The final successful run uses an unanchored case filter; an earlier
 anchored filter selected zero tests and supplies no passing evidence.
 
 Local evidence logs: `/private/tmp/jx-form-data-files-final-build.log` and
