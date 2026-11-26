@@ -158,6 +158,7 @@ public final class RuntimeApplication {
     private static View button(String id, String label, EventHandler handler) { return Views.element("button", Attributes.create().attr("id", id).on("onClick", handler), label); }
     private static View elm() { return Programs.useProgram(PROGRAM); }
     public static void main(String[] args) {
+        if (candidateFixture()) { CheckpointCandidateApplication.main(); return; }
         if (hiddenCommitFixture()) { HiddenClassCommitProbe.install(); return; }
         if (pureClassFixture()) { HotPureClassApplication.main(); return; }
         if (classPresenceFixture()) { HotClassPresenceApplication.main(); return; }
@@ -169,6 +170,8 @@ public final class RuntimeApplication {
         exported(React.exportComponent(COUNTER, props -> new CounterProps("Export", initial(props))));
     }
     @JSFunctor interface Task extends JSObject { void run(); }
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'candidate-preflight';")
+    private static native boolean candidateFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'hidden-commit-probe';")
     private static native boolean hiddenCommitFixture();
     @JSBody(script = "return !!globalThis.hotFixture;") private static native boolean hotFixture();

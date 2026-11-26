@@ -22,3 +22,14 @@ export function assertHotRuntime(hotRuntimeVersion) {
       || !(active.incomingClasses instanceof Map) || !active.classRootContext))
     throw new Error('Incomplete JX hot runtime; load a fresh development page');
 }
+
+// An explicit typed registry is optional until a captured class checkpoint needs it.
+// Reading the compiler-created module binding does not invoke application code. Calling validate is a
+// separate loader step after capture and before teardown, using a neutral TeaVM entrypoint.
+export function compiledClassCheckpointPreflight(registry) {
+  if (registry === undefined) return undefined;
+  if (typeof registry !== 'function') throw new Error('Invalid candidate class checkpoint registry export');
+  const validate = Object.getOwnPropertyDescriptor(registry, 'validate');
+  if (typeof validate?.value !== 'function') throw new Error('Invalid candidate class checkpoint validate export');
+  return checkpoint => validate.value(checkpoint);
+}
