@@ -1,0 +1,10 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+
+@Component
+public final class CallSiteForwarder {
+    public record Props(View content) {}
+    public static View render(Props props) { return props.content(); }
+}

@@ -1,0 +1,23 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.View;
+
+/** Distinct authored creation sites must survive native owner-stack source mapping. */
+@Component
+public final class FunctionalOwnerCallSites {
+    public static View render() {
+        View retained = Hooks.useMemo(() ->
+            <DiagnosticOwner id="site-retained" />,
+            Dependencies.none());
+        return (
+            <main>
+                <DiagnosticOwner id="site-first" />
+                <DiagnosticOwner id="site-second" />
+                <CallSiteForwarder content={retained} />
+            </main>
+        );
+    }
+}
