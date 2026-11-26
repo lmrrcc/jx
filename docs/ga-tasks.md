@@ -188,6 +188,16 @@ not advance the persistent compiler or fast-reload latency tasks to done.
 | R-31-01 | M10 | Responsive image preload options with actual candidate requests, resource identity and referrer-policy evidence | closes an option-level gap | ✅ done: PR #59 merged as a805810; two JVM option tests and eight React/JX projects pass; integrated bench 903 checks/169 skipped/134 cases; both scoped mutants killed after a passing baseline; 15-step local gate passed in 436 seconds and both Verify checks passed on 4af20f2 |
 | R-31-02 | M10 | Typed file input, drop and clipboard snapshots with explicit count budgets and retained native handles | closes an option-level gap | 🟡 local qualification3b7957c: mapped missing-API RED, real named-form and timestamp RED corrected;213JVM/TeaVM32.441s,8focusedprojects11.8s and full1105checks223mode exclusions166cases4.8m pass,77interaction witnesses unchanged. [Evidence](evidence/event-file-snapshots.md); two selected count/identity mutants killed after8/8baseline; restored source/TeaVM/bundles pass8/8again12.4s. Selected integration, gate and Verify pending. Native synthetic drop/paste, no OS clipboard/drag permission or protected-store proof; streaming, transfer items and drag effects remain open |
 
+R-31-EVENT-DISPATCH, 26 November 2026: 🟡 locally qualified on `9e604a8`.
+Functional Java handlers expose React's own bubbling, cancellation, phase,
+provenance and prevention/propagation predicates. The real native reference passes
+before implementation; six missing-API diagnostics map to the original `.jx`.
+After implementation, 213 JVM checks, TeaVM, eight focused projects and the full
+1,113-check bench (223 mode exclusions, 167 cases, 5.3 minutes) pass. All 77
+existing interaction witnesses remain unchanged. Two scoped predicate mutations
+are registered but unrun; selected integration, gate and Verify remain pending.
+See [the bounded event contract and evidence](evidence/event-dispatch.md).
+
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented
 locally, integration pending. `ComponentType.render` now permits intentional null
 output while React retains the mounted hook/effect owner; thrown errors still

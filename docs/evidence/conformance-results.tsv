@@ -74,6 +74,7 @@ effect-event	pass	pass	pass	pass	pass	pass	pass	pass
 empty-render	pass	pass	pass	pass	pass	pass	pass	pass
 error-boundary	pass	pass	pass	pass	pass	pass	pass	pass
 error-reporting	pass	pass	pass	pass	pass	pass	pass	pass
+event-dispatch	pass	pass	pass	pass	pass	pass	pass	pass
 event-files	pass	pass	pass	pass	pass	pass	pass	pass
 event-payload	pass	pass	pass	pass	pass	pass	pass	pass
 external-store	pass	pass	n/a	n/a	n/a	n/a	pass	pass

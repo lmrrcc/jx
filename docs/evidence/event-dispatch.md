@@ -46,11 +46,18 @@ lazy applications run the full interactive journey on both sides; static mode
 compares initial HTML. Independent source review finds no concrete remaining
 contract or lifetime defect. No feature-pair credit is added.
 
-The complete conformance run, selected predicate mutants, publication integration,
-push gate and Verify remain pending. The two curated predicate mutations are
-registered; registration alone is not evidence that a test detects them.
+The complete conformance run on source `9e604a8` passes **1,113 checks, with 223
+mode exclusions across 167 cases, in 5.3 minutes**. Client totals are 165 reference
+and 164 JX; hydration 125, static HTML 131 and lazy 136 per side. The golden diff
+adds exactly one `event-dispatch` row, with all prior results and the existing
+**77/6,328** interaction witnesses unchanged on this combined source stack.
+
+Selected predicate mutants, publication integration, push gate and Verify remain
+pending. The two curated predicate mutations are registered; registration alone
+is not evidence that a test detects them.
 
 Logs: `/private/tmp/jx-event-dispatch-red.log`,
 `/private/tmp/jx-event-dispatch-native.log`,
 `/private/tmp/jx-event-dispatch-package-final.log`, and
-`/private/tmp/jx-event-dispatch-focused.log`.
+`/private/tmp/jx-event-dispatch-focused.log`, and
+`/private/tmp/jx-event-dispatch-full.log`.
