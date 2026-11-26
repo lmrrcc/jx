@@ -1,0 +1,104 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Event;
+import jx.Hooks;
+import jx.State;
+import jx.Style;
+import jx.View;
+
+/** Java handlers inspect the browser-owned drag store while each event is valid. */
+@Component
+public final class DragEffects {
+    private static final Style BOX = Style.create().property("width", "180px").property("height", "90px")
+            .property("border", "1px solid black").property("margin", "12px").property("padding", "8px");
+
+    public static View render() {
+        State<String> mode = Hooks.useState("accepted");
+        State<String> start = Hooks.useState("not started");
+        State<String> over = Hooks.useState("not visited");
+        State<String> drop = Hooks.useState("not dropped");
+        State<String> end = Hooks.useState("not ended");
+        State<String> unrelated = Hooks.useState("not inspected");
+        return (
+            <main>
+                <button onClick={event -> choose("accepted", mode, start, over, drop, end)}>Copy or move</button>
+                <button onClick={event -> choose("restricted", mode, start, over, drop, end)}>Copy only, request move</button>
+                <button onClick={event -> choose("uncancelled", mode, start, over, drop, end)}>Do not accept target</button>
+                <button onClick={event -> choose("cancelled", mode, start, over, drop, end)}>Cancel drag start</button>
+                <button onClick={event -> inspectUnrelated(event, unrelated)}>Inspect unrelated event</button>
+                <div data-testid="drag-source" style={BOX} draggable onDragStart={event -> {
+                    String initial = event.effectAllowed().keyword() + "/" + event.dropEffect().keyword();
+                    StringBuilder allowed = new StringBuilder(), drops = new StringBuilder();
+                    for (Event.EffectAllowed value : Event.EffectAllowed.values()) if (value != Event.EffectAllowed.UNKNOWN) {
+                        event.setEffectAllowed(value);
+                        if (!allowed.isEmpty()) allowed.append(',');
+                        allowed.append(event.effectAllowed().keyword());
+                    }
+                    for (Event.DropEffect value : Event.DropEffect.values()) if (value != Event.DropEffect.UNKNOWN) {
+                        event.setDropEffect(value);
+                        if (!drops.isEmpty()) drops.append(',');
+                        drops.append(event.dropEffect().keyword());
+                    }
+                    validateInputs(event);
+                    event.setEffectAllowed(mode.value().equals("restricted") ? Event.EffectAllowed.COPY : Event.EffectAllowed.COPY_MOVE);
+                    event.setDropEffect(Event.DropEffect.NONE);
+                    event.setTransferData("text/plain", "drag payload");
+                    over.set("not visited"); drop.set("not dropped"); end.set("not ended");
+                    if (mode.value().equals("cancelled")) event.preventDefault();
+                    start.set("initial=" + initial + ";allowed=" + allowed + ";drop=" + drops
+                            + ";selected=" + event.effectAllowed().keyword() + ";prevented=" + event.defaultPrevented());
+                }} onDragEnd={event -> end.set("allowed=" + event.effectAllowed().keyword() + ";drop=" + event.dropEffect().keyword())}>Drag item</div>
+                <div data-testid="drag-target" style={BOX} onPaste={event -> inspectUnrelated(event, unrelated)} onDragOver={event -> {
+                    String before = event.effectAllowed().keyword();
+                    event.setEffectAllowed(Event.EffectAllowed.ALL);
+                    event.setDropEffect(Event.DropEffect.MOVE);
+                    if (!mode.value().equals("uncancelled")) event.preventDefault();
+                    over.set(trace(event, before));
+                }} onDrop={event -> {
+                    String before = event.effectAllowed().keyword();
+                    event.setEffectAllowed(Event.EffectAllowed.ALL);
+                    event.setDropEffect(Event.DropEffect.MOVE);
+                    event.preventDefault();
+                    drop.set(trace(event, before));
+                }}>Drop target</div>
+                <output data-testid="drag-mode">{mode.value()}</output>
+                <output data-testid="drag-start">{start.value()}</output>
+                <output data-testid="drag-over">{over.value()}</output>
+                <output data-testid="drag-drop">{drop.value()}</output>
+                <output data-testid="drag-end">{end.value()}</output>
+                <output data-testid="drag-unrelated">{unrelated.value()}</output>
+            </main>
+        );
+    }
+
+    private static String trace(Event event, String before) {
+        return "allowed=" + before + "->" + event.effectAllowed().keyword() + ";drop=" + event.dropEffect().keyword()
+                + ";data=" + event.transferData("text/plain") + ";prevented=" + event.defaultPrevented();
+    }
+    private static void inspectUnrelated(Event event, State<String> result) {
+        validateInputs(event);
+        boolean dropRejected = false, allowedRejected = false;
+        try { event.setDropEffect(Event.DropEffect.COPY); } catch (IllegalStateException absent) { dropRejected = true; }
+        try { event.setEffectAllowed(Event.EffectAllowed.COPY); } catch (IllegalStateException absent) { allowedRejected = true; }
+        result.set("type=" + event.type() + ";get=" + (event.dropEffect() == null ? "absent" : event.dropEffect().keyword())
+                + "/" + (event.effectAllowed() == null ? "absent" : event.effectAllowed().keyword())
+                + ";set=" + dropRejected + "/" + allowedRejected);
+    }
+    /** Java enum/null validation is distinct from native JavaScript's ignored strings.
+     * The browser test also counts actual native setter calls before they delegate. */
+    private static void validateInputs(Event event) {
+        Event.DropEffect previousDrop = event.dropEffect();
+        Event.EffectAllowed previousAllowed = event.effectAllowed();
+        int rejected = 0;
+        try { event.setDropEffect(null); } catch (NullPointerException expected) { rejected++; }
+        try { event.setDropEffect(Event.DropEffect.UNKNOWN); } catch (IllegalArgumentException expected) { rejected++; }
+        try { event.setEffectAllowed(null); } catch (NullPointerException expected) { rejected++; }
+        try { event.setEffectAllowed(Event.EffectAllowed.UNKNOWN); } catch (IllegalArgumentException expected) { rejected++; }
+        if (rejected != 4 || event.dropEffect() != previousDrop || event.effectAllowed() != previousAllowed)
+            throw new AssertionError("Invalid typed effects must reject before mutating the native drag store");
+    }
+    private static void choose(String value, State<String> mode, State<String> start, State<String> over, State<String> drop, State<String> end) {
+        mode.set(value); start.set("not started"); over.set("not visited"); drop.set("not dropped"); end.set("not ended");
+    }
+}

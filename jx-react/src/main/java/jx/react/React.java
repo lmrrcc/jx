@@ -534,6 +534,10 @@ public final class React {
         @Override public String transferData(String format) { return transferData(event, java.util.Objects.requireNonNull(format)); }
         @Override public void setTransferData(String format, String value) { setTransferData(event, java.util.Objects.requireNonNull(format), java.util.Objects.requireNonNull(value)); }
         @Override public List<FormData.File> transferFiles(int maxFiles) { return FileSnapshots.capture(transferFiles(event), maxFiles); }
+        @Override public DropEffect dropEffect() { return DropEffect.fromNative(dragValue(dragTransfer(event), "dropEffect")); }
+        @Override public EffectAllowed effectAllowed() { return EffectAllowed.fromNative(dragValue(dragTransfer(event), "effectAllowed")); }
+        @Override public void setDropEffect(DropEffect value) { setDragValue("dropEffect", java.util.Objects.requireNonNull(value).keyword()); }
+        @Override public void setEffectAllowed(EffectAllowed value) { setDragValue("effectAllowed", java.util.Objects.requireNonNull(value).keyword()); }
         @Override public String animationName() { return text(event, "animationName"); }
         @Override public String propertyName() { return text(event, "propertyName"); }
         @Override public double elapsedTime() { return number(event, "elapsedTime"); }
@@ -553,6 +557,11 @@ public final class React {
             }
             return java.util.List.copyOf(result);
         }
+        private void setDragValue(String name, String value) {
+            JSObject transfer = dragTransfer(event);
+            if (transfer == null) throw new IllegalStateException("This event has no drag transfer");
+            setDragValue(transfer, name, value);
+        }
         @JSBody(params = "event", script = "return event.target && event.target.value != null ? String(event.target.value) : '';") private static native String targetValue(JSObject event);
         @JSBody(params = "event", script = "return !!(event.target && event.target.checked);") private static native boolean targetChecked(JSObject event);
         @JSBody(params = {"event", "name"}, script = "var value = event[name]; return value && typeof value === 'object' ? value : null;") private static native JSObject member(JSObject event, String name);
@@ -562,6 +571,12 @@ public final class React {
         @JSBody(params = {"event", "format", "value"}, script = "var transfer = event.clipboardData || event.dataTransfer; if (transfer) transfer.setData(format, value);") private static native void setTransferData(JSObject event, String format, String value);
         @JSBody(params = "event", script = "var transfer = event.clipboardData || event.dataTransfer; return transfer && transfer.files != null ? transfer.files : null;")
         private static native JSObject transferFiles(JSObject event);
+        @JSBody(params = "event", script = "return event.dataTransfer == null ? null : event.dataTransfer;")
+        private static native JSObject dragTransfer(JSObject event);
+        @JSBody(params = {"transfer", "name"}, script = "return transfer === null ? null : Object.getOwnPropertyDescriptor(DataTransfer.prototype, name).get.call(transfer);")
+        private static native String dragValue(JSObject transfer, String name);
+        @JSBody(params = {"transfer", "name", "value"}, script = "Object.getOwnPropertyDescriptor(DataTransfer.prototype, name).set.call(transfer, value);")
+        private static native void setDragValue(JSObject transfer, String name, String value);
         @JSBody(params = "event", script = "event.preventDefault();") private static native void preventDefault(JSObject event);
         @JSBody(params = "event", script = "event.stopPropagation();") private static native void stopPropagation(JSObject event);
     }

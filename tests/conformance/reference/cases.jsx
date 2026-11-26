@@ -4,6 +4,7 @@ import { StateCounter } from './cases/state-counter.jsx';
 import { RuntimeUtilities } from './cases/runtime-utilities.jsx';
 import { CombinedPortalLifecycle } from './cases/combined-portal-lifecycle.jsx';
 import { EventFiles } from './cases/event-files.jsx';
+import { DragEffects } from './cases/drag-effects.jsx';
 import { CombinedPortalSuspense } from './cases/combined-portal-suspense.jsx';
 import { MemoizedPortal } from './cases/memoized-portal.jsx';
 import { CombinedResourceHydration } from './cases/combined-resource-hydration.jsx';
@@ -134,6 +135,7 @@ import { ClassNullConfig } from './cases/class-null-config.jsx';
 export const cases = {
   'runtime-utilities': RuntimeUtilities,
   'event-files': EventFiles,
+  'drag-effects': DragEffects,
   'combined-portal-lifecycle': CombinedPortalLifecycle,
   'combined-portal-suspense': CombinedPortalSuspense,
   'memoized-portal': MemoizedPortal,

@@ -7,14 +7,56 @@ import java.util.List;
  *
  * <p>One interface covers every event family. An accessor that does not apply to
  * the event at hand returns an empty string, zero, {@code false}, an empty list or,
- * for targets, {@code null}. File snapshots additionally validate their explicit
- * count limit and require adapter support. Values are read from the browser
+ * for targets and absent drag effects, {@code null}. File snapshots and drag
+ * effects require explicit adapter support. Values are read from the browser
  * event when the accessor is called, so read what you need inside the handler and
  * keep the values, not the event.
  */
 public interface Event {
     /** One contact point of a touch event. */
     record Touch(int identifier, double clientX, double clientY) {}
+
+    /** Browser drag feedback. NONE is a real transfer value, not absence.
+     * UNKNOWN represents an unrecognized native value and cannot be assigned. */
+    enum DropEffect {
+        NONE("none"), COPY("copy"), LINK("link"), MOVE("move"), UNKNOWN(null);
+        private final String keyword;
+        DropEffect(String keyword) { this.keyword = keyword; }
+        /** Standard browser spelling; UNKNOWN throws IllegalArgumentException. */
+        public String keyword() {
+            if (keyword == null) throw new IllegalArgumentException("Unknown drop effect cannot be assigned");
+            return keyword;
+        }
+        /** Decodes a browser value; null denotes no drag transfer, not NONE.
+         * Unrecognized non-null strings map to UNKNOWN without coercion. */
+        public static DropEffect fromNative(String value) {
+            if (value == null) return null;
+            for (DropEffect effect : values()) if (value.equals(effect.keyword)) return effect;
+            return UNKNOWN;
+        }
+    }
+
+    /** Allowed drag operations. UNINITIALIZED is the browser's initial drag value;
+     * UNKNOWN represents an unrecognized native value and cannot be assigned. */
+    enum EffectAllowed {
+        NONE("none"), COPY("copy"), COPY_LINK("copyLink"), COPY_MOVE("copyMove"),
+        LINK("link"), LINK_MOVE("linkMove"), MOVE("move"), ALL("all"),
+        UNINITIALIZED("uninitialized"), UNKNOWN(null);
+        private final String keyword;
+        EffectAllowed(String keyword) { this.keyword = keyword; }
+        /** Standard browser spelling; UNKNOWN throws IllegalArgumentException. */
+        public String keyword() {
+            if (keyword == null) throw new IllegalArgumentException("Unknown allowed effect cannot be assigned");
+            return keyword;
+        }
+        /** Decodes a browser value; null denotes no drag transfer. Unrecognized
+         * non-null strings map to UNKNOWN; spellings are case-sensitive. */
+        public static EffectAllowed fromNative(String value) {
+            if (value == null) return null;
+            for (EffectAllowed effect : values()) if (value.equals(effect.keyword)) return effect;
+            return UNKNOWN;
+        }
+    }
 
     /** The event name without the {@code on} prefix, for example {@code click}. */
     String type();
@@ -88,6 +130,35 @@ public interface Event {
      * Existing event adapters must explicitly implement this additive capability. */
     default List<FormData.File> transferFiles(int maxFiles) {
         throw new UnsupportedOperationException("This event adapter does not expose transfer files");
+    }
+
+    /** Reads the drag transfer's current feedback while this handler runs.
+     * Returns null for an event without dataTransfer (including clipboard events),
+     * NONE for the native "none" value, or UNKNOWN for an unrecognized value.
+     * Existing adapters must implement this additive capability explicitly. */
+    default DropEffect dropEffect() {
+        throw new UnsupportedOperationException("This event adapter does not expose drag effects");
+    }
+    /** Requests native drag feedback during this handler. This does not accept a drop:
+     * use preventDefault where required, and the selected operation must be allowed
+     * by the browser's drag store. The browser owns validity and completion.
+     * Null throws NullPointerException and UNKNOWN throws IllegalArgumentException
+     * before any native write; an unrelated event throws IllegalStateException.
+     * Existing adapters without support throw UnsupportedOperationException. */
+    default void setDropEffect(DropEffect value) {
+        throw new UnsupportedOperationException("This event adapter does not expose drag effects");
+    }
+    /** Reads allowed drag operations during this handler; null means no dataTransfer,
+     * not NONE or UNINITIALIZED. Unrecognized values return UNKNOWN. */
+    default EffectAllowed effectAllowed() {
+        throw new UnsupportedOperationException("This event adapter does not expose drag effects");
+    }
+    /** Requests the allowed operations during a dragstart handler. The native setter
+     * leaves the value unchanged in read-only/protected stores; read effectAllowed()
+     * for the actual value. JX does not emulate a successful write or retain an event.
+     * Null/UNKNOWN/no-transfer/unsupported-adapter errors match setDropEffect. */
+    default void setEffectAllowed(EffectAllowed value) {
+        throw new UnsupportedOperationException("This event adapter does not expose drag effects");
     }
 
     String animationName();
