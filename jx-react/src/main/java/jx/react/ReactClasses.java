@@ -300,6 +300,9 @@ final class ReactClasses {
     private static Object read(JSObject object, String field, ClassSchema.Kind kind) {
         if (isNull(object, field)) return null;
         return switch (kind) {
+            case BYTE -> (byte) boundedInteger(object, field, Byte.MIN_VALUE, Byte.MAX_VALUE);
+            case SHORT -> (short) boundedInteger(object, field, Short.MIN_VALUE, Short.MAX_VALUE);
+            case CHARACTER -> character(object, field).charAt(0);
             case INTEGER -> integer(object, field);
             case LONG -> (long) exactLong(object, field);
             case DOUBLE -> number(object, field);
@@ -319,6 +322,8 @@ final class ReactClasses {
     @JSBody(params = "value", script = "if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('Class props/state must be an object');") private static native void requireObject(JSObject value);
     @JSBody(params = {"object", "field"}, script = "return !Object.prototype.hasOwnProperty.call(object, field) ? 0 : object[field] === undefined ? 1 : 2;") private static native int presence(JSObject object, String field);
     @JSBody(params = {"object", "field"}, script = "if (!Object.prototype.hasOwnProperty.call(object, field) || object[field] === undefined) throw new Error('Missing class field: ' + field); return object[field] === null;") private static native boolean isNull(JSObject object, String field);
+    @JSBody(params = {"object", "field", "minimum", "maximum"}, script = "var n = object[field]; if (!Number.isInteger(n) || n < minimum || n > maximum) throw new Error('Invalid bounded integer class field: ' + field); return n;") private static native int boundedInteger(JSObject object, String field, int minimum, int maximum);
+    @JSBody(params = {"object", "field"}, script = "var s = object[field]; if (typeof s !== 'string' || s.length !== 1) throw new Error('Invalid character class field: ' + field); return s;") private static native String character(JSObject object, String field);
     @JSBody(params = {"object", "field"}, script = "var n = object[field]; if (!Number.isInteger(n) || n < -2147483648 || n > 2147483647) throw new Error('Invalid integer class field: ' + field); return n;") private static native int integer(JSObject object, String field);
     @JSBody(params = {"object", "field"}, script = "var n = object[field]; if (!Number.isSafeInteger(n)) throw new Error('Invalid exact long class field: ' + field); return n;") private static native double exactLong(JSObject object, String field);
     @JSBody(params = {"object", "field"}, script = "var n = object[field]; if (typeof n !== 'number') throw new Error('Invalid numeric class field: ' + field); return n;") private static native double number(JSObject object, String field);

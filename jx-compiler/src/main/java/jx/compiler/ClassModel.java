@@ -230,9 +230,8 @@ final class ClassModel {
         tree = unannotated(tree);
         if (tree instanceof ArrayTypeTree array) return reifiable(array.getType());
         if (tree instanceof PrimitiveTypeTree)
-            return Set.of("int", "long", "float", "double", "boolean").contains(tree.toString());
-        String type = spelling(tree);
-        return reifiable(tree) && !Set.of("Byte", "Short", "Character", "java.lang.Byte", "java.lang.Short", "java.lang.Character").contains(type);
+            return !tree.toString().equals("void");
+        return reifiable(tree);
     }
 
     private static boolean reifiable(Tree tree) {

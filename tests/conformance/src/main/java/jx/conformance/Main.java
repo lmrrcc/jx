@@ -40,6 +40,7 @@ import jx.conformance.cases.ClassPurePolicy;
 import jx.conformance.cases.ClassLegacy;
 import jx.conformance.cases.ClassLegacyAuthoring;
 import jx.conformance.cases.ClassSparseAuthoring;
+import jx.conformance.cases.ClassSmallScalars;
 import jx.conformance.cases.ClassNullConfig;
 import jx.conformance.cases.ContextNested;
 import jx.conformance.cases.ControlledInput;
@@ -271,6 +272,7 @@ public final class Main {
             case "class-legacy-interrupted" -> ClassLegacy.INTERRUPTED;
             case "class-legacy-authoring" -> ClassLegacyAuthoring.JX;
             case "class-sparse-authoring" -> ClassSparseAuthoring.JX;
+            case "class-small-scalars" -> ClassSmallScalars.JX;
             case "class-null-config" -> ClassNullConfig.JX;
             default -> null;
         };
