@@ -440,14 +440,14 @@ Combined local qualification, 25 November 2026: source `cc929bb` integrates
 nullable class state/checkpoints, native defaults, typed copies, legacy callbacks,
 ViewTransition, files and native server delivery. **180 JVM tests, 1,041 full bench
 checks and 32 runtime checks pass**; all 64 registered interaction witnesses remain
-green. The first scoped campaign at `e296d4a` kills all eight selected mutants after a passing baseline; the remaining eight and focused publication gates are pending. See
+green. Two scoped campaigns at `e296d4a` and `4dcaf41` kill all sixteen selected mutants after their passing baselines, with no survivors or unusable mutations. Journal-specific mutations and focused publication gates remain pending. See
 [the exact source boundaries and remaining work](evidence/react-options-integration.md).
 This does not complete R-27–R-31 or G0.
 
 R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation with 32/32
 focused checks and package 47 core/8 React/52 compiler/15 plugin tests passed;
-combined full bench passes 1,041 checks on `cc929bb`; four curated mutants and
-publication gates remain open.
+combined full bench passes 1,041 checks on `cc929bb`; all four curated mutants
+are killed after a passing baseline at `4dcaf41`. Publication gates remain open.
 The old options constructor is preserved. The new options expose all five class
 props as strings/type maps, name tokens, refs and all four callbacks with native
 cleanup. Actual Java consumers exercise shared identity, classes, callback and
@@ -456,15 +456,16 @@ The time-based animation binding is an explicit WAAPI subset. React 19.3.1's
 object-name pseudo-selector mismatch is retained and documented rather than
 advertised as fixed. See [scope and evidence](evidence/view-transition-options.md).
 
-R-31-FORM-FILES, 25 November 2026: 🟡 focused qualification passed, integration pending.
+R-31-FORM-FILES, 25 November 2026: 🟡 focused and combined local qualification passed; publication pending.
 Typed `FormData.Value`/`Text`/`File` entries preserve order and duplicates while
 the existing text methods retain their first-entry/filter semantics. The Java-only
 consumer handles real files through native `useActionState`/`useFormStatus`, with
 generation-local file identity and fresh bounded binary reads. Final package:
 51 core, 48 compiler, 15 Maven tests; final focused consumer and five existing-form
 cases: 48/48 checks across eight React/JX projects, including signed timestamps,
-empty text and malformed/detached native-read results. Full bench, three curated
-mutants and Verify remain pending. The 8 MiB whole-file read policy does not qualify slicing,
+empty text and malformed/detached native-read results. Combined full bench passes
+1,041 checks and all three curated mutants are killed after a passing baseline
+at `4dcaf41`; publication gates and Verify remain pending. The 8 MiB whole-file read policy does not qualify slicing,
 streaming, cancellation, HTTP uploads or server security; R-31 remains open.
 See the [contract and evidence](evidence/form-data-files.md).
 
@@ -590,7 +591,7 @@ lifecycle parity or preserved class state across hot replacement.
 | R-28-03h | Remaining class options, split into nullable state runtime and further supported legacy/authoring options | 🟡 nullable state slice 03h1 passes combined local qualification; mutations/publication pending; no remaining-option acceptance implied |
 | R-28-03h1 | Explicit nullable aggregate class state and typed Absent/Undefined/Present fields, preserving native merge/Pure/lifecycle semantics | 🟡 combined source c205ca2 on f8565e6: package 69 core/11 React/7 Elm/54 compiler/15 Maven, 96 class checks and full953/199 across144 cases pass; original source-bypass and new checkpoint-admission JVM/browser regressions red then green; unsupported nullable/sparse checkpoints explicitly reject; two nullable mutants killed after a passing baseline at e296d4a; combined180JVM/1041bench/32runtime pass; two journal mutants and gate/Verify pending; manual descriptors only; see [contract](evidence/class-nullable-state.md) |
 | R-28-03h2 | Sparse `.jx` class authoring, nullable initial props, deprecated/UNSAFE lifecycles, class defaultProps and remaining general authoring limits | 🟡 partial: immutable native defaults and direct authoring are implemented in 03h3 below; legacy runtime callbacks are qualified separately in 03h2a; the remaining options stay open. See ADR 0006 inventory; React 19 removed legacy context APIs are not implementation targets; rejecting a supported option is not an accepted parity reduction |
-| R-28-03h2a | Six native deprecated/UNSAFE lifecycle callbacks and typed pending-context descriptor policies | 🟡 local runtime slice: package 72 core/11 React/54 compiler/15 Maven and 26 focused checks pass, 6 server-only n/a cells; both spellings, native queues, Pure/SCU, suppression, abandoned suspended mounts and server traces proved; combined full1041 checks and32runtime pass at cc929bb; unsafe-mount alias mutant killed after baseline at e296d4a; next-context mutation and publication gate/Verify pending; explicit Java consumer; see [contract](evidence/class-legacy-lifecycles.md) |
+| R-28-03h2a | Six native deprecated/UNSAFE lifecycle callbacks and typed pending-context descriptor policies | 🟡 local runtime slice: package 72 core/11 React/54 compiler/15 Maven and 26 focused checks pass, 6 server-only n/a cells; both spellings, native queues, Pure/SCU, suppression, abandoned suspended mounts and server traces proved; combined full1041 checks and32runtime pass at cc929bb; unsafe-mount alias mutant killed after baseline at e296d4a; next-context mutant killed after baseline at 4dcaf41; publication gate/Verify pending; explicit Java consumer; see [contract](evidence/class-legacy-lifecycles.md) |
 | R-28-03h2b | `.jx` declaration and typed next-context overload support for all six legacy lifecycle methods | ⬜ planned: preserve native method selection, checked signatures, descriptor composition and source mappings; runtime evidence alone does not complete compiler or IDE authoring |
 | R-28-03h3 | Schema-owned raw class input, native defaultProps, correct clone undefined timing and source-authored default metadata | 🟡 source7195939 passes 164 JVM tests, 16 focused mode checks, 32 runtime checks and full969/199/146; client144/143 hydrate108 static114 lazy119; 62 pairs unchanged. Three core contracts and five compiler tests cover ownership, static initialization, missing/invalid props, generated-name compatibility and editor projection. Three scoped mutants killed after baseline at e296d4a, combined180JVM/1041bench/32runtime pass; publication gates pending; native mutation/reassignment and broader authoring remain separate. See [contract](evidence/class-default-props.md) |
 | R-28-04 | Committed class checkpoints, concurrent/discard behavior, option matrix and mutation qualification | 🟡 partial: conservative opt-in foundation below; complete hidden/SCU-false/incoming-owner behavior remains required |

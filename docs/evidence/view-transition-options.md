@@ -2,8 +2,9 @@
 
 This local R-31 slice extends `React.viewTransition` through the actual pinned
 React 19.3.1 runtime. It does not introduce a renderer or call the browser's
-`startViewTransition` in application code. Full integration, mutation campaign and
-Verify qualification are pending; the global conformance result tables are unchanged.
+`startViewTransition` in application code. Combined integration passes 1,041 full bench and 32 runtime checks; all four
+scoped mutants are killed after a passing baseline at `4dcaf41`. Publication
+gates and Verify remain pending; see [combined evidence](react-options-integration.md).
 
 ## Contract
 
@@ -101,6 +102,8 @@ and separately asserts the actual animation's class through the public browser A
 `CheckBaseline`, `CheckAgentSetup` and `git diff --check` passed after the final
 fixture-only timing extension.
 
-Four curated regressions are registered but **not executed**: lost update callback,
-lost types, lost cleanup and lost name-token identity. No full bench, new interaction
-pair credit, local push gate or Verify result is claimed by this option-level slice.
+All four curated regressions were killed in the second isolated campaign on
+combined production `cc929bb`: lost update callback, lost types, lost cleanup
+and lost name-token identity. The unmodified baseline passed first. The combined
+full bench passes 1,041 checks; no new interaction pair, local push gate or Verify
+credit is added by this option-level evidence.

@@ -79,12 +79,33 @@ class-null-state-emptified,class-own-undefined-deleted,class-defaults-dropped,cl
 suffix: `jx-mutation-3306759765052529558`. Each mutant compiled before the browser
 failure was credited. This does not rerun the historical full mutation catalog.
 
+The second isolated campaign at evidence commit `4dcaf41` (the same production
+source `cc929bb`) also passed its unmodified JX baseline and finished with
+**8 killed, 0 survived, 0 unusable**, exit 0:
+
+| Mutant | Detecting cases |
+| --- | --- |
+| `view-transition-update-dropped` | view-transition-errors, view-transition-lifecycle |
+| `view-transition-types-dropped` | view-transition-lifecycle, view-transition-shared |
+| `view-transition-cleanup-dropped` | view-transition-errors, view-transition-lifecycle, view-transition-shared |
+| `view-transition-name-identity-lost` | view-transition-shared |
+| `form-file-high-bit-dropped` | form-files |
+| `form-file-identity-recreated` | form-files |
+| `form-file-buffer-brand-unchecked` | form-files |
+| `class-legacy-next-context-stale` | class-legacy |
+
+Command: `java tools/MutateBench.java --only
+class-legacy-next-context-stale,view-transition-update-dropped,view-transition-types-dropped,view-transition-cleanup-dropped,view-transition-name-identity-lost,form-file-high-bit-dropped,form-file-identity-recreated,form-file-buffer-brand-unchecked
+--keep`. Log: `/private/tmp/jx-react-options-mutations-second.log`; retained scratch
+suffix: `jx-mutation-11555765560754670867`. All eight mutations compiled and failed
+the intended behavioral assertions. The scratch runner reuses its detailed log;
+the campaign summary records every outcome, not separate retained logs per mutant.
+
 ## Remaining qualification
 
-The four ViewTransition, three file and remaining legacy next-context mutants
-have not run on this combined source yet. Class journal mutations require the
-actual hot/runtime harness and must not be credited from the conformance-only
-runner.
+The two scoped campaigns cover sixteen selected regressions, not the full
+historical catalog. Class journal mutations still require the actual hot/runtime
+harness and must not be credited from the conformance-only runner.
 
 This candidate does not include ServerFunctions/postback branches or the follow-up
 legacy `.jx` declarations. Their evidence remains separate. No full historical

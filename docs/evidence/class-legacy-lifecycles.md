@@ -4,8 +4,8 @@ R-28-03h2a, 25 November 2026. This is the explicit typed runtime slice for the
 three deprecated lifecycle methods and their three `UNSAFE_` counterparts.
 Package and focused differential tests pass. Combined source `cc929bb` passes
 180 JVM, 1,041 full bench and 32 runtime checks. The unsafe-mount alias mutant
-is killed after a passing baseline at `e296d4a`; the next-context mutant,
-push gate and Verify are pending. Compiler declaration sugar is R-28-03h2b.
+is killed after a passing baseline at `e296d4a`; the next-context mutant is
+killed after a passing baseline at `4dcaf41`. Push gate and Verify are pending. Compiler declaration sugar is R-28-03h2b.
 See [combined qualification](react-options-integration.md).
 
 ## Public contract
@@ -81,7 +81,8 @@ to the existing `new Context<>(...)` API before qualification. No runtime
 behavior or warning filter was changed to make the reference pass.
 
 Two curated mutations are registered: `class-legacy-unsafe-mount-aliased` is
-killed by all four legacy cases; `class-legacy-next-context-stale` remains unrun.
+killed by all four legacy cases; `class-legacy-next-context-stale` is killed by
+`class-legacy` in the second scoped campaign on combined production `cc929bb`.
 They target native callback selection and the pending context passed to user
 code. No new pair witness is claimed; the combined result table records all four cases.
 
