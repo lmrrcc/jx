@@ -7,6 +7,8 @@ import jx.fixture.rsc.CounterProps;
 import jx.fixture.rsc.CounterPropsReferences;
 import jx.fixture.rsc.DeferredProps;
 import jx.fixture.rsc.DeferredPropsReferences;
+import jx.fixture.rsc.FileProps;
+import jx.fixture.rsc.FilePropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -52,6 +54,8 @@ public final class ServerEntry {
                         owned::close, owned::snapshot);
             } catch (RuntimeException | Error failure) { owned.close(); throw failure; }
         });
+        registerFile((label, client, source) -> ReactServerComponents.element(Views.component(
+                FilePropsReferences.bindCONTRACT(client), new FileProps(label, React.file(source)))));
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -68,4 +72,6 @@ public final class ServerEntry {
     private static native void registerStream(StreamRender render);
     @JSBody(params = {"element", "close", "snapshot"}, script = "return {element, close, snapshot};")
     private static native JSObject streamHandle(JSObject element, Action close, Snapshot snapshot);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.file = render;")
+    private static native void registerFile(Render render);
 }

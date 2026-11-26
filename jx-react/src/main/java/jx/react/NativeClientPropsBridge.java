@@ -7,6 +7,8 @@ import jx.NativeClientPropsContract.Child;
 import jx.NativeClientPropsContract.FunctionSlot;
 import jx.NativeClientPropsContract.FormSlot;
 import jx.NativeClientPropsContract.PromiseSlot;
+import jx.NativeClientPropsContract.FileSlot;
+import jx.FormData;
 import jx.Promise;
 import jx.ServerFunction;
 import jx.ServerFormAction;
@@ -31,6 +33,7 @@ final class NativeClientPropsBridge {
                 case FunctionSlot<P,?,?> function -> function(function, props);
                 case FormSlot<P,?> form -> form(form, props);
                 case PromiseSlot<P,?> promise -> promise(promise, props);
+                case FileSlot<P> file -> BrowserFiles.encode(file.value().apply(props), file.maxBytes());
             };
             var metadata = contract.layout().get(i);
             append(slots, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), value);
@@ -77,6 +80,9 @@ final class NativeClientPropsBridge {
             }
             @Override public <T> Promise<T> get(PromiseSlot<P,T> field) {
                 return promise(field, value(checked, contract.index(field)));
+            }
+            @Override public FormData.File get(FileSlot<P> field) {
+                return BrowserFiles.decode(value(checked, contract.index(field)), field.maxBytes());
             }
         });
     }
@@ -174,6 +180,17 @@ final class NativeClientPropsBridge {
             }
             if (!then || !Object.prototype.hasOwnProperty.call(then,'value') || typeof then.value !== 'function')
               throw new TypeError('Invalid native promise slot');
+          }
+          else if (slot.kind === 'FILE') {
+            var file = fields(slot.value,['blob','name','modified']);
+            var limit = Number(slot.input), size, type;
+            try {
+              size = Object.getOwnPropertyDescriptor(Blob.prototype,'size').get.call(file.blob);
+              type = Object.getOwnPropertyDescriptor(Blob.prototype,'type').get.call(file.blob);
+            } catch (_) { throw new TypeError('Native file slot requires a Blob'); }
+            if (!Number.isSafeInteger(size) || size < 0 || size > limit ||
+                typeof file.name !== 'string' || file.name.length > 1024 || type.length > 256 ||
+                !Number.isSafeInteger(file.modified)) throw new TypeError('Native file metadata or size exceeds its contract');
           }
           else if (typeof slot.value !== 'function') throw new TypeError('Invalid native server reference');
           values.push(slot.value);

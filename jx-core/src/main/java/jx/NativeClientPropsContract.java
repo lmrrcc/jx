@@ -14,7 +14,7 @@ import java.util.function.Function;
  */
 public final class NativeClientPropsContract<P,D> {
     /** A declared native field. Slot identity belongs to its enclosing contract. */
-    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot {
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot {
         String name();
         Metadata metadata();
     }
@@ -70,7 +70,16 @@ public final class NativeClientPropsContract<P,D> {
         /** Bounds and immutable schema are checked before the result decoder executes. */
         public T decodeValue(String payload) { metadata(); return codec.decode(bounded(payload)); }
     }
-    public enum Kind { CHILD, FUNCTION, FORM, PROMISE }
+    /** One non-null native File with explicit metadata and a declared byte ceiling.
+     * Native Flight carries its bytes as Blob; this slot additionally preserves filename
+     * and lastModified. Names are untrusted text (at most 1024 UTF-16 units), MIME types
+     * at most 256 units, and timestamps exact safe integers. The receiving check is after
+     * Flight Blob allocation, not a wire-memory limit. Handles are generation-owned. */
+    public record FileSlot<P>(String name, int maxBytes, Function<P,FormData.File> value) implements Slot<P> {
+        public FileSlot { name = slotName(name); fileLimit(maxBytes); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() { return new Metadata(name, Kind.FILE, "", Integer.toString(maxBytes), "native-file.v1"); }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE }
     /** Public transport shape; IDs/schema metadata grant no server authority. */
     public record Metadata(String name, Kind kind, String id, String input, String output) {
         public Metadata {
@@ -81,6 +90,10 @@ public final class NativeClientPropsContract<P,D> {
             } else if (kind == Kind.PROMISE) {
                 if (!id.isEmpty() || !input.isEmpty()) throw new IllegalArgumentException("Promise slot has function metadata");
                 schema(output);
+            } else if (kind == Kind.FILE) {
+                if (!id.isEmpty() || !output.equals("native-file.v1") || !input.matches("0|[1-9][0-9]{0,6}"))
+                    throw new IllegalArgumentException("Invalid native file slot metadata");
+                fileLimit(Integer.parseInt(input));
             } else {
                 ServerContracts.id(id); schema(input); schema(output);
                 if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
@@ -98,6 +111,8 @@ public final class NativeClientPropsContract<P,D> {
         <S> ServerFormAction<S> get(FormSlot<P,S> field);
         /** Custom transport readers written before promise slots fail explicitly. */
         default <T> Promise<T> get(PromiseSlot<P,T> field) { throw new UnsupportedOperationException("Reader does not support promise slots"); }
+        /** Custom transport readers written before file slots fail explicitly. */
+        default FormData.File get(FileSlot<P> field) { throw new UnsupportedOperationException("Reader does not support file slots"); }
     }
     private final String id, schema, dataSchema;
     private final WireCodec<D> data;
@@ -151,12 +166,17 @@ public final class NativeClientPropsContract<P,D> {
             @Override public <I,O> ServerFunction<I,O> get(FunctionSlot<P,I,O> field) { index(field); return source.get(field); }
             @Override public <S> ServerFormAction<S> get(FormSlot<P,S> field) { index(field); return source.get(field); }
             @Override public <T> Promise<T> get(PromiseSlot<P,T> field) { index(field); return source.get(field); }
+            @Override public FormData.File get(FileSlot<P> field) { index(field); return source.get(field); }
         });
     }
     private static String bounded(String value) {
         if (Objects.requireNonNull(value, "Native props data payload").length() > WireCodec.MAX_CHARACTERS)
             throw new IllegalArgumentException("Native props data exceeds 65536 UTF-16 code units");
         return value;
+    }
+    private static void fileLimit(int limit) {
+        if (limit < 0 || limit > FormData.File.MAX_READ_BYTES)
+            throw new IllegalArgumentException("Native file limit must be in 0.." + FormData.File.MAX_READ_BYTES);
     }
     private static String schema(String value) {
         if (Objects.requireNonNull(value).isBlank() || value.length() > 128) throw new IllegalArgumentException("Invalid native props schema");

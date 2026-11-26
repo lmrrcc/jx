@@ -4,6 +4,7 @@ import java.util.List;
 import jx.fixture.rsc.CounterPropsReferences;
 import jx.fixture.rsc.NativeNotesPropsReferences;
 import jx.fixture.rsc.DeferredPropsReferences;
+import jx.fixture.rsc.FilePropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -15,7 +16,8 @@ public final class ClientEntry {
     private static final JSObject MODULE = ReactClientReferences.module(List.of(
             CounterPropsReferences.exportCONTRACT(Counter.JX, Counter.Props::new),
             NativeNotesPropsReferences.exportCONTRACT(NativeNotes.JX, NativeNotes.Props::new),
-            DeferredPropsReferences.exportCONTRACT(DeferredMessage.JX, DeferredMessage.Props::new)));
+            DeferredPropsReferences.exportCONTRACT(DeferredMessage.JX, DeferredMessage.Props::new),
+            FilePropsReferences.exportCONTRACT(FileViewer.JX, FileViewer.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
@@ -26,5 +28,8 @@ public final class ClientEntry {
     @JSExport public static boolean originalNativePropsFailure(JSObject error) { return NativePropsProbe.originalFailure(error); }
     @JSExport public static JSObject nativePropsElement(JSObject reference, JSObject preview, JSObject save, String mode) {
         return NativePropsProbe.element(reference, preview, save, mode);
+    }
+    @JSExport public static JSObject filePropsElement(JSObject reference, JSObject file, boolean foreign) {
+        return FilePropsProbe.element(reference, file, foreign);
     }
 }

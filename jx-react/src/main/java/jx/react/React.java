@@ -106,6 +106,13 @@ public final class React {
     /** The JavaScript promise that settles like {@code promise}, for explicit interop. The same
      * object is returned for the same promise. */
     public static JSObject thenable(Promise<?> promise) { return AsyncBridge.thenable(Objects.requireNonNull(promise)); }
+
+    /** Borrow a genuine native File for explicit framework/JavaScript interoperability.
+     * Intrinsic File brand checks reject arbitrary objects and Blob-only values. The Java
+     * handle remains stable for this File in the current TeaVM generation; retaining it
+     * retains the native immutable data. Metadata is untrusted and grants no filesystem
+     * authority. Reads use the bounded {@link FormData.File} API, not eager copying. */
+    public static FormData.File file(JSObject file) { return BrowserFiles.borrow(file); }
     /** React's {@code Activity}: while {@code visible} is false the children are hidden in the DOM
      * and their effects are cleaned up, but their state and DOM are kept; showing them again runs
      * the effects again. */

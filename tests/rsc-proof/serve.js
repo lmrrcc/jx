@@ -27,6 +27,8 @@ const references = Object.fromEntries(['jx', 'reference'].map((side, index) => {
 }));
 const deferred = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
   registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'DeferredMessage')]));
+const files = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
+  registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'FileViewer')]));
 // Test-owned gates are request-local and expire with the bounded Flight stream.
 // They exercise real native Promise transport; they are not an application API.
 const controls = new Map();
@@ -92,8 +94,9 @@ const http = createServer(async (request, response) => {
     const side = url.searchParams.get('side');
     const label = url.searchParams.get('request');
     const mode = url.searchParams.get('mode') || 'counter';
+    const fileKind = url.searchParams.get('file') || 'binary';
     if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
-        !['counter', 'promise', 'stream'].includes(mode)) {
+        !['counter', 'promise', 'stream', 'file'].includes(mode) || !['binary', 'empty'].includes(fileKind)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
     if (active >= 8 || mode === 'stream' && audits.size >= 32) { response.writeHead(503).end('Proof is busy'); return; }
@@ -105,7 +108,7 @@ const http = createServer(async (request, response) => {
     let settle;
     let owner;
     let releases = 0;
-    const pending = mode !== 'counter' ? new Promise((resolve, reject) => {
+    const pending = ['promise', 'stream'].includes(mode) ? new Promise((resolve, reject) => {
       token = randomUUID(); settle = resolve; controls.set(token, {resolve, reject});
     }) : null;
     const output = new Transform({transform(chunk, encoding, complete) {
@@ -136,7 +139,12 @@ const http = createServer(async (request, response) => {
         // Bounded test-only receipt; never a session or production request store.
         setTimeout(() => audits.delete(token), 10000).unref();
       }
-      const tree = mode === 'stream' ? owner.element : mode === 'promise'
+      const file = mode === 'file' ? new File([new Uint8Array(fileKind === 'empty' ? [] : [0, 255, 128, 65])],
+        fileKind === 'empty' ? '' : 'report<&>.bin', {type: 'application/octet-stream', lastModified: 123}) : null;
+      const tree = mode === 'file'
+        ? side === 'jx' ? java.file(label, files.jx, file)
+          : createElement(files.reference, {label, attachment: {blob: file, name: file.name, modified: file.lastModified}})
+        : mode === 'stream' ? owner.element : mode === 'promise'
         ? side === 'jx' ? java.promise(label, deferred.jx, pending)
           : createElement(deferred.reference, {request: label, message: pending})
         : side === 'jx' ? java.render(label, references.jx, null) : createElement(ReferencePage, {request: label});

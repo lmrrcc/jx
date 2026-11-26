@@ -2,6 +2,7 @@ package jx.react;
 
 import jx.FormData;
 import jx.Promise;
+import java.util.Objects;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
@@ -9,7 +10,22 @@ import org.teavm.jso.JSObject;
 /** Native immutable File ownership stays within this TeaVM generation. */
 final class BrowserFiles {
     private static final JSObject HANDLES = weakMap();
+    private static final JSObject ENVELOPES = weakMap(), RECEIVED = weakMap();
     private BrowserFiles() {}
+
+    static FormData.File borrow(JSObject value) {
+        requireFile(Objects.requireNonNull(value));
+        if (value(value) instanceof FormData.File file) return file;
+        throw new IllegalStateException("Native File did not produce a file handle");
+    }
+    static JSObject encode(FormData.File value, int limit) {
+        if (!(Objects.requireNonNull(value, "Native file slot") instanceof BrowserFile file))
+            throw new IllegalArgumentException("Native File slots require a framework native File handle");
+        return encode(ENVELOPES, file.value(), limit);
+    }
+    static FormData.File decode(JSObject envelope, int limit) {
+        return borrow(decode(RECEIVED, envelope, limit));
+    }
 
     static FormData.Value value(JSObject value) {
         if (isText(value)) return new FormData.Text(text(value));
@@ -56,6 +72,50 @@ final class BrowserFiles {
                 || (!signed && value < 0)) throw new IllegalStateException("File metadata is not an exact integer");
         return (long) value;
     }
+
+    @JSBody(params = "file", script = """
+        Object.getOwnPropertyDescriptor(File.prototype,'name').get.call(file);
+        Object.getOwnPropertyDescriptor(File.prototype,'lastModified').get.call(file);
+        Object.getOwnPropertyDescriptor(Blob.prototype,'size').get.call(file);
+        """) private static native void requireFile(JSObject file);
+    @JSBody(params = {"cache", "file", "limit"}, script = """
+        var name = Object.getOwnPropertyDescriptor(File.prototype,'name').get.call(file);
+        var modified = Object.getOwnPropertyDescriptor(File.prototype,'lastModified').get.call(file);
+        var size = Object.getOwnPropertyDescriptor(Blob.prototype,'size').get.call(file);
+        var type = Object.getOwnPropertyDescriptor(Blob.prototype,'type').get.call(file);
+        if (!Number.isSafeInteger(size) || size < 0 || size > limit || name.length > 1024 ||
+            type.length > 256 || !Number.isSafeInteger(modified))
+          throw new TypeError('Native file metadata or size exceeds its contract');
+        var result = cache.get(file);
+        if (!result) { result = Object.freeze({blob:file, name:name, modified:modified}); cache.set(file,result); }
+        return result;
+        """) private static native JSObject encode(JSObject cache, JSObject file, int limit);
+    @JSBody(params = {"cache", "envelope", "limit"}, script = """
+        if (envelope === null || typeof envelope !== 'object' || Array.isArray(envelope)) throw new TypeError('Invalid native file envelope');
+        var names = ['blob','name','modified'], keys = Reflect.ownKeys(envelope), values = [];
+        if (keys.length !== names.length || keys.some(function(key) { return names.indexOf(key) < 0; }))
+          throw new TypeError('Invalid native file envelope');
+        names.forEach(function(name) {
+          var field = Object.getOwnPropertyDescriptor(envelope,name);
+          if (!field || !Object.prototype.hasOwnProperty.call(field,'value')) throw new TypeError('Native file accessors are not supported');
+          values.push(field.value);
+        });
+        var blob = values[0], name = values[1], modified = values[2];
+        var size = Object.getOwnPropertyDescriptor(Blob.prototype,'size').get.call(blob);
+        var type = Object.getOwnPropertyDescriptor(Blob.prototype,'type').get.call(blob);
+        if (!Number.isSafeInteger(size) || size < 0 || size > limit || typeof name !== 'string' ||
+            name.length > 1024 || type.length > 256 || !Number.isSafeInteger(modified))
+          throw new TypeError('Native file metadata or size exceeds its contract');
+        var cached = cache.get(envelope);
+        if (cached) {
+          if (cached.blob !== blob || cached.name !== name || cached.modified !== modified)
+            throw new TypeError('Native file payload changed after decoding');
+          return cached.file;
+        }
+        var file = new File([blob], name, {type:type,lastModified:modified});
+        cache.set(envelope,{blob:blob,name:name,modified:modified,file:file});
+        return file;
+        """) private static native JSObject decode(JSObject cache, JSObject envelope, int limit);
 
     @JSFunctor interface Read extends JSObject { void done(JSObject bytes, JSObject error, boolean overLimit); }
     @JSBody(params = {"file", "limit", "done"}, script = """
