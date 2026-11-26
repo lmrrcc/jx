@@ -139,7 +139,7 @@ public final class NativeClientPropsContract<P,D> {
             return result;
         }
     }
-    /** A non-null native ArrayBuffer or Uint8Array span with a ceiling of 0..8 MiB. Only
+    /** A non-null native binary span with an explicit kind and ceiling of 0..8 MiB. Only
      * framework-bound handles of the declared kind are accepted. The receiving
      * check follows native Flight allocation and does not bound transport memory.
      * Native object identity is retained; original backing-buffer relationships
@@ -148,8 +148,7 @@ public final class NativeClientPropsContract<P,D> {
             Function<P,BinaryValue> value) implements Slot<P> {
         public BinarySlot { name = slotName(name); Objects.requireNonNull(kind); fileLimit(maxBytes); Objects.requireNonNull(value); }
         @Override public Metadata metadata() {
-            return new Metadata(name, Kind.BINARY, "", Integer.toString(maxBytes),
-                    kind == BinaryValue.Kind.ARRAY_BUFFER ? "arraybuffer.v1" : "uint8array.v1");
+            return new Metadata(name, Kind.BINARY, "", Integer.toString(maxBytes),kind.wireTag());
         }
     }
     public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE, DATE_HANDLE, BIG_INTEGER, BINARY }
@@ -178,7 +177,9 @@ public final class NativeClientPropsContract<P,D> {
                     throw new IllegalArgumentException("Invalid native BigInt metadata");
                 integerLimit(Integer.parseInt(input));
             } else if (kind == Kind.BINARY) {
-                if (!id.isEmpty() || !(output.equals("arraybuffer.v1") || output.equals("uint8array.v1")) ||
+                boolean binaryKind=false;
+                for(BinaryValue.Kind candidate:BinaryValue.Kind.values())if(candidate.wireTag().equals(output))binaryKind=true;
+                if (!id.isEmpty() || !binaryKind ||
                         !input.matches("0|[1-9][0-9]{0,6}"))
                     throw new IllegalArgumentException("Invalid native binary metadata");
                 fileLimit(Integer.parseInt(input));

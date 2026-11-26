@@ -20,6 +20,8 @@ import jx.fixture.rsc.BigIntegerValues;
 import jx.BinaryValue;
 import jx.fixture.rsc.BinaryProps;
 import jx.fixture.rsc.BinaryPropsReferences;
+import jx.fixture.rsc.BinaryKindsProps;
+import jx.fixture.rsc.BinaryKindsPropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -94,6 +96,15 @@ public final class ServerEntry {
                     new BinaryProps(label,first,first,other,React.binary(BinaryValue.Kind.ARRAY_BUFFER,
                             new byte[]{0,(byte)255,(byte)128,65,90,7}))));
         });
+        registerBinaryKinds((label,client,unused)->{
+            var values=new java.util.ArrayList<BinaryValue>();
+            for(var kind:BinaryKindsProps.KINDS){
+                byte[] bytes=BinaryKindsProps.bytes(kind);
+                values.add(React.binary(kind,bytes));bytes[0]=0;
+            }
+            return ReactServerComponents.element(Views.component(BinaryKindsPropsReferences.bindCONTRACT(client),
+                    new BinaryKindsProps(label,values,values)));
+        });
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -120,4 +131,6 @@ public final class ServerEntry {
     private static native void registerInteger(DateRender render);
     @JSBody(params = "render", script = "globalThis.__jxRscProof.binary = render;")
     private static native void registerBinary(Render render);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.binaryKinds = render;")
+    private static native void registerBinaryKinds(Render render);
 }

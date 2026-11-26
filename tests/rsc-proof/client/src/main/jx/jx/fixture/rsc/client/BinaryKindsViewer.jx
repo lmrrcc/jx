@@ -1,0 +1,40 @@
+package jx.fixture.rsc.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import jx.*;
+import jx.fixture.rsc.BinaryKindsProps;
+
+@Component
+public final class BinaryKindsViewer {
+    public record Props(BinaryKindsProps data) {}
+    public static View render(Props props){
+        BinaryKindsProps data=props.data();
+        Ref<List<BinaryValue>> initial=Hooks.useRef(data.values());
+        State<Integer> pulse=Hooks.useState(0);
+        var rows=new ArrayList<View>();
+        for(int index=0;index<BinaryKindsProps.KINDS.size();index++){
+            BinaryValue value=data.values().get(index),alias=data.aliases().get(index);
+            String kind=BinaryKindsProps.KINDS.get(index).name();
+            String identity=(value==alias?"alias":"different")+":"+(value==initial.current().get(index)?"stable":"changed");
+            rows.add(<section key={kind} data-testid={"binary-kind-"+kind}>
+                <h2>{kind}</h2>
+                <output data-testid={"binary-bytes-"+kind}>{bytes(value)}</output>
+                <output data-testid={"binary-alias-"+kind}>{bytes(alias)}</output>
+                <output data-testid={"binary-identity-"+kind}>{identity}</output>
+            </section>);
+        }
+        return <main>
+            <h1>Typed Flight binary kinds</h1>
+            <p data-testid="binary-kinds-label">{data.label()}</p>
+            {rows}
+            <button onClick={event->{for(BinaryValue value:data.values())value.setUnsignedByte(0,42);pulse.update(value->value+1);}}>Mutate all binary spans</button>
+            <output data-testid="binary-kinds-pulse">{pulse.value()}</output>
+        </main>;
+    }
+    private static String bytes(BinaryValue value){
+        StringBuilder result=new StringBuilder();
+        for(byte item:value.readBytes(64)){if(!result.isEmpty())result.append(',');result.append(Byte.toUnsignedInt(item));}
+        return result.toString();
+    }
+}

@@ -229,3 +229,44 @@ export function BinaryViewer({label, first, alias, other, buffer}) {
     createElement('output', {'data-testid': 'binary-copy'}, copied),
     createElement('output', {'data-testid': 'binary-pulse'}, pulse));
 }
+
+export function BinaryKindsViewer({label, values, aliases}) {
+  const initial = useRef(values);
+  const [pulse, setPulse] = useState(0);
+  const kinds = ['INT8_ARRAY', 'UINT8_CLAMPED_ARRAY', 'INT16_ARRAY', 'UINT16_ARRAY',
+    'INT32_ARRAY', 'UINT32_ARRAY', 'FLOAT32_ARRAY', 'FLOAT64_ARRAY',
+    'BIGINT64_ARRAY', 'BIGUINT64_ARRAY', 'DATA_VIEW'];
+  function span(value, kind) {
+    const prototype = kind === 'DATA_VIEW' ? DataView.prototype : Object.getPrototypeOf(Uint8Array.prototype);
+    if (kind !== 'DATA_VIEW') prototype.values.call(value);
+    const read = name => Object.getOwnPropertyDescriptor(prototype, name).get.call(value);
+    return new Uint8Array(read('buffer'), read('byteOffset'), read('byteLength'));
+  }
+  function bytes(value, kind) {
+    const view = span(value, kind);
+    if (view.byteLength > 64) throw new RangeError('Binary span exceeds the requested byte limit');
+    return new Uint8Array(view).join(',');
+  }
+  const rows = kinds.map((kind, index) => {
+    const value = values[index], alias = aliases[index];
+    return createElement('section', {key: kind, 'data-testid': `binary-kind-${kind}`},
+      createElement('h2', null, kind),
+      createElement('output', {'data-testid': `binary-bytes-${kind}`}, bytes(value, kind)),
+      createElement('output', {'data-testid': `binary-alias-${kind}`}, bytes(alias, kind)),
+      createElement('output', {'data-testid': `binary-identity-${kind}`},
+        `${value === alias ? 'alias' : 'different'}:${value === initial.current[index] ? 'stable' : 'changed'}`));
+  });
+  return createElement('main', null,
+    createElement('h1', null, 'Typed Flight binary kinds'),
+    createElement('p', {'data-testid': 'binary-kinds-label'}, label),
+    rows,
+    createElement('button', {onClick: () => {
+      values.forEach((value, index) => {
+        const view = span(value, kinds[index]);
+        if (view.byteLength === 0) throw new RangeError('Binary index is outside the span');
+        view[0] = 42;
+      });
+      setPulse(current => current + 1);
+    }}, 'Mutate all binary spans'),
+    createElement('output', {'data-testid': 'binary-kinds-pulse'}, pulse));
+}

@@ -20,7 +20,7 @@ const render = props => renderToStaticMarkup(createElement(Counter, props));
 test('generated normal-React bootstrap uses the real Java shared codec and stable native export', () => {
   const module = clientReferences();
   assert.equal(clientReferences(), module);
-  assert.deepEqual(Object.keys(module.byId), ['counter.client.v1', 'notes.native-client.v1', 'promise.client.v1', 'file.client.v1', 'date.client.v1', 'dates.client.v1','bigint.client.v1','binary.client.v1']);
+  assert.deepEqual(Object.keys(module.byId), ['counter.client.v1', 'notes.native-client.v1', 'promise.client.v1', 'file.client.v1', 'date.client.v1', 'dates.client.v1','bigint.client.v1','binary.client.v1','binary-kinds.client.v1']);
   assert.equal(module.byId['counter.client.v1'], Counter);
   assert.equal(Object.getPrototypeOf(module.byId), null);
   assert.ok(Object.isFrozen(module) && Object.isFrozen(module.byId));

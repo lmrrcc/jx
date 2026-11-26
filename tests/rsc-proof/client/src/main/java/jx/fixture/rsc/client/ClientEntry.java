@@ -9,6 +9,7 @@ import jx.fixture.rsc.DatePropsReferences;
 import jx.fixture.rsc.DateHandlePropsReferences;
 import jx.fixture.rsc.BigIntegerPropsReferences;
 import jx.fixture.rsc.BinaryPropsReferences;
+import jx.fixture.rsc.BinaryKindsPropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -25,7 +26,8 @@ public final class ClientEntry {
             DatePropsReferences.exportCONTRACT(DateViewer.JX, DateViewer.Props::new),
             DateHandlePropsReferences.exportCONTRACT(DateHandles.JX, DateHandles.Props::new),
             BigIntegerPropsReferences.exportCONTRACT(BigIntegerViewer.JX, BigIntegerViewer.Props::new),
-            BinaryPropsReferences.exportCONTRACT(BinaryViewer.JX, BinaryViewer.Props::new)));
+            BinaryPropsReferences.exportCONTRACT(BinaryViewer.JX, BinaryViewer.Props::new),
+            BinaryKindsPropsReferences.exportCONTRACT(BinaryKindsViewer.JX, BinaryKindsViewer.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
@@ -66,4 +68,6 @@ public final class ClientEntry {
     @JSExport public static int lengthNativeBinary(JSObject source) { return BinaryPropsProbe.length(source); }
     @JSExport public static int binaryFactory(String mode) { return BinaryPropsProbe.factory(mode); }
     @JSExport public static JSObject binaryIdentity(JSObject source) { return BinaryPropsProbe.identity(source); }
+    @JSExport public static JSObject binaryKindsElement(JSObject reference) { return BinaryKindsProbe.element(reference); }
+    @JSExport public static int binaryKindFactory(String kind,int length) { return BinaryKindsProbe.factory(kind,length); }
 }

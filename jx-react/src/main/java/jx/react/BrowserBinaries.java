@@ -16,9 +16,11 @@ final class BrowserBinaries {
         kind = Objects.requireNonNull(kind, "Binary kind");
         bytes = Objects.requireNonNull(bytes, "Binary bytes");
         limit(bytes.length);
+        if(bytes.length % kind.bytesPerElement() != 0)
+            throw new IllegalArgumentException("Binary byte length must align to its element size");
         JSObject view = allocate(bytes.length);
         for (int index = 0; index < bytes.length; index++) write(view, index, Byte.toUnsignedInt(bytes[index]));
-        return borrow(kind == BinaryValue.Kind.ARRAY_BUFFER ? buffer(view) : view);
+        return borrow(reinterpret(view,kind.wireTag()));
     }
     static BinaryValue borrow(JSObject source) {
         source = Objects.requireNonNull(source, "Native binary value");
@@ -27,7 +29,9 @@ final class BrowserBinaries {
         Object previous = lookup(HANDLES, source);
         if (previous instanceof NativeBinary value) return value;
         if (previous != null) throw new IllegalStateException("Invalid native binary handle mapping");
-        BinaryValue.Kind kind = shape.equals("arraybuffer.v1") ? BinaryValue.Kind.ARRAY_BUFFER : BinaryValue.Kind.UINT8_ARRAY;
+        BinaryValue.Kind kind = null;
+        for(BinaryValue.Kind candidate:BinaryValue.Kind.values())if(candidate.wireTag().equals(shape))kind=candidate;
+        if(kind==null)throw new IllegalArgumentException("Unknown native binary kind");
         NativeBinary result = new NativeBinary(source, kind);
         remember(HANDLES, source, result);
         return result;
@@ -44,7 +48,7 @@ final class BrowserBinaries {
         return borrow(source);
     }
     private static String shape(BinaryValue.Kind kind) {
-        return kind == BinaryValue.Kind.ARRAY_BUFFER ? "arraybuffer.v1" : "uint8array.v1";
+        return kind.wireTag();
     }
     private static void limit(int value) {
         if (value < 0 || value > MAX_BYTES) throw new IllegalArgumentException("Binary byte limit must be 0..8388608");
@@ -78,13 +82,29 @@ final class BrowserBinaries {
     @JSBody(params = {"cache", "source", "value"}, script = "cache.set(source,value);")
     private static native void remember(JSObject cache, JSObject source, Object value);
     @JSBody(params = "size", script = "return new Uint8Array(size);") private static native JSObject allocate(int size);
-    @JSBody(params = "view", script = "return view.buffer;") private static native JSObject buffer(JSObject view);
+    @JSBody(params = {"view","kind"}, script = """
+        var constructors={'uint8array.v1':Uint8Array,'int8array.v1':Int8Array,
+          'uint8clampedarray.v1':Uint8ClampedArray,'int16array.v1':Int16Array,
+          'uint16array.v1':Uint16Array,'int32array.v1':Int32Array,'uint32array.v1':Uint32Array,
+          'float32array.v1':Float32Array,'float64array.v1':Float64Array,
+          'bigint64array.v1':BigInt64Array,'biguint64array.v1':BigUint64Array,'dataview.v1':DataView};
+        if(kind==='arraybuffer.v1')return view.buffer;
+        var construct=constructors[kind];
+        if(!construct)throw new TypeError('Unknown native binary kind');
+        return new construct(view.buffer);
+        """) private static native JSObject reinterpret(JSObject view,String kind);
     @JSBody(params = "view", script = "return view.byteLength;") private static native int length(JSObject view);
     @JSBody(params = {"view", "index"}, script = "return view[index];") private static native int read(JSObject view, int index);
     @JSBody(params = {"view", "index", "value"}, script = "view[index]=value;") private static native void write(JSObject view, int index, int value);
     @JSBody(params = "value", script = """
         try { Object.getOwnPropertyDescriptor(ArrayBuffer.prototype,'byteLength').get.call(value); return 'arraybuffer.v1'; }
-        catch (_) { return 'uint8array.v1'; }
+        catch (_) {}
+        try { Object.getOwnPropertyDescriptor(DataView.prototype,'byteLength').get.call(value); return 'dataview.v1'; }
+        catch (_) {}
+        var typed=Object.getPrototypeOf(Uint8Array.prototype);
+        var tag=Object.getOwnPropertyDescriptor(typed,Symbol.toStringTag).get.call(value);
+        if(typeof tag!=='string')throw new TypeError('Invalid native binary kind');
+        return tag.toLowerCase()+'.v1';
         """) private static native String shape(JSObject value);
     @JSBody(params = {"inspect", "source", "kind", "maximum"}, script = "return inspect(source,kind,maximum);")
     private static native JSObject inspect(JSObject inspect, JSObject source, String kind, int maximum);
@@ -96,11 +116,22 @@ final class BrowserBinaries {
         var typedOffset=Object.getOwnPropertyDescriptor(typed,'byteOffset').get;
         var typedLength=Object.getOwnPropertyDescriptor(typed,'byteLength').get;
         var validateTyped=typed.values;
+        var viewBuffer=Object.getOwnPropertyDescriptor(DataView.prototype,'buffer').get;
+        var viewOffset=Object.getOwnPropertyDescriptor(DataView.prototype,'byteOffset').get;
+        var viewLength=Object.getOwnPropertyDescriptor(DataView.prototype,'byteLength').get;
+        var names={'uint8array.v1':'Uint8Array','int8array.v1':'Int8Array','uint8clampedarray.v1':'Uint8ClampedArray',
+          'int16array.v1':'Int16Array','uint16array.v1':'Uint16Array','int32array.v1':'Int32Array',
+          'uint32array.v1':'Uint32Array','float32array.v1':'Float32Array','float64array.v1':'Float64Array',
+          'bigint64array.v1':'BigInt64Array','biguint64array.v1':'BigUint64Array'};
         return function(value,kind,maximum) {
           var backing,offset=0,length;
           if (kind === 'arraybuffer.v1') { length=arrayLength.call(value); backing=value; }
-          else if (kind === 'uint8array.v1') {
-            if (tag.call(value) !== 'Uint8Array') throw new TypeError('Native binary requires Uint8Array');
+          else if(kind==='dataview.v1'){
+            backing=viewBuffer.call(value); arrayLength.call(backing);
+            offset=viewOffset.call(value); length=viewLength.call(value);
+          }
+          else if (Object.prototype.hasOwnProperty.call(names,kind)) {
+            if (tag.call(value) !== names[kind]) throw new TypeError('Native binary kind differs');
             // Intrinsic validation rejects a fixed view made out-of-bounds by a
             // resize. Its byteLength getter alone would misleadingly return zero.
             validateTyped.call(value);

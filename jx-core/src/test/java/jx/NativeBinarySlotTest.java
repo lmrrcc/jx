@@ -10,7 +10,7 @@ class NativeBinarySlotTest {
                 var slot=new NativeClientPropsContract.BinarySlot<BinaryValue>("bytes",kind,limit,value->value);
                 assertEquals(NativeClientPropsContract.Kind.BINARY,slot.metadata().kind());
                 assertEquals(Integer.toString(limit),slot.metadata().input());
-                assertEquals(kind==BinaryValue.Kind.ARRAY_BUFFER?"arraybuffer.v1":"uint8array.v1",slot.metadata().output());
+                assertEquals(kind.wireTag(),slot.metadata().output());
             }
             for(int limit:new int[]{-1,8388609,Integer.MAX_VALUE})assertThrows(IllegalArgumentException.class,
                     ()->new NativeClientPropsContract.BinarySlot<BinaryValue>("bytes",kind,limit,value->value));
@@ -22,7 +22,7 @@ class NativeBinarySlotTest {
         for(String limit:new String[]{"-1","01","8388609","99999999","unknown"})
             assertThrows(IllegalArgumentException.class,()->new NativeClientPropsContract.Metadata("bytes",
                     NativeClientPropsContract.Kind.BINARY,"",limit,"uint8array.v1"));
-        for(String shape:new String[]{"","Uint8Array","dataview.v1","arraybuffer.v2"})
+        for(String shape:new String[]{"","Uint8Array","unknown.v1","arraybuffer.v2"})
             assertThrows(IllegalArgumentException.class,()->new NativeClientPropsContract.Metadata("bytes",
                     NativeClientPropsContract.Kind.BINARY,"","16",shape));
         assertThrows(IllegalArgumentException.class,()->new NativeClientPropsContract.Metadata("bytes",

@@ -126,11 +126,13 @@ public final class React {
     /** Creates a new native Invalid Date identity, recoverable through setInstant. */
     public static jx.DateValue invalidDate() { return BrowserDates.invalid(); }
 
-    /** Copies bytes immediately into a new native ArrayBuffer or Uint8Array identity.
-     * Null and contents above 8 MiB fail before native allocation. */
+    /** Copies raw bytes immediately into a new native binary identity of the declared
+     * kind. Null, contents above 8 MiB and typed-array lengths not divisible by
+     * bytesPerElement fail before native allocation. Bytes are not numerically
+     * converted; typed-array element interpretation uses the native platform order. */
     public static jx.BinaryValue binary(jx.BinaryValue.Kind kind, byte[] bytes) { return BrowserBinaries.create(kind, bytes); }
 
-    /** Borrows a genuine native ArrayBuffer or Uint8Array without copying. The same
+    /** Borrows a genuine native value of a declared BinaryValue.Kind without copying. The same
      * object retains handle identity; only its byte span is exposed. Detached buffers,
      * SharedArrayBuffer backing and spans above 8 MiB are rejected. */
     public static jx.BinaryValue binary(JSObject value) { return BrowserBinaries.borrow(value); }

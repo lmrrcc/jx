@@ -41,6 +41,22 @@ const integerValues=Object.freeze({zero:0n,above53:9007199254740993n,longmin:-92
   longmax:9223372036854775807n,max:(1n<<4096n)-1n,min:-(1n<<4096n)+1n});
 const binaries=Object.fromEntries(['jx','reference'].map((side,index)=>[side,
   registerClientReference(()=>{throw new Error('Client reference invoked on server');},modules[index],'BinaryViewer')]));
+const binaryKinds=Object.fromEntries(['jx','reference'].map((side,index)=>[side,
+  registerClientReference(()=>{throw new Error('Client reference invoked on server');},modules[index],'BinaryKindsViewer')]));
+function nativeBinaryKinds(label){
+  const constructors=[Int8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,
+    Float32Array,Float64Array,BigInt64Array,BigUint64Array,DataView];
+  const values=constructors.map(construct=>{
+    const length=construct===DataView?5:construct.BYTES_PER_ELEMENT*2;
+    const input=Uint8Array.from({length},(_,index)=>(index*37+128)&255);
+    // Use non-zero native offsets; only the span crosses Flight.
+    const backing=new Uint8Array(length+16);backing.fill(99);backing.set(input,8);
+    const result=construct===DataView?new DataView(backing.buffer,8,length):new construct(backing.buffer,8,length/construct.BYTES_PER_ELEMENT);
+    input[0]=0;
+    return result;
+  });
+  return {label,values,aliases:values};
+}
 function nativeBinaryProps(label) {
   const buffer=new Uint8Array([0,255,128,65,90,7]).buffer;
   const first=new Uint8Array(buffer,1,3),other=new Uint8Array(first);
@@ -117,7 +133,7 @@ const http = createServer(async (request, response) => {
     const datesKind = url.searchParams.get('dates') || 'epoch';
     const integerKind = url.searchParams.get('integer') || 'above53';
     if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
-        !['counter', 'promise', 'stream', 'file', 'date', 'dates','integer','binary'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
+        !['counter', 'promise', 'stream', 'file', 'date', 'dates','integer','binary','binary-kinds'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
         !Object.hasOwn(dateMillis, dateKind) || !['epoch', 'invalid'].includes(datesKind) || !Object.hasOwn(integerValues,integerKind)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
@@ -163,7 +179,9 @@ const http = createServer(async (request, response) => {
       }
       const file = mode === 'file' ? new File([new Uint8Array(fileKind === 'empty' ? [] : [0, 255, 128, 65])],
         fileKind === 'empty' ? '' : 'report<&>.bin', {type: 'application/octet-stream', lastModified: 123}) : null;
-      const tree = mode === 'binary'
+      const tree = mode === 'binary-kinds'
+        ? side === 'jx' ? java.binaryKinds(label,binaryKinds.jx,null):createElement(binaryKinds.reference,nativeBinaryKinds(label))
+        : mode === 'binary'
         ? side === 'jx' ? java.binary(label,binaries.jx,null) : createElement(binaries.reference,nativeBinaryProps(label))
         : mode === 'integer'
         ? side === 'jx' ? java.integer(label, integers.jx, integerKind)
