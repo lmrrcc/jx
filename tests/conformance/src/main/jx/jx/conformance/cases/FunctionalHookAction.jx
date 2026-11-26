@@ -1,0 +1,18 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Memo;
+import jx.View;
+import jx.conformance.Bench;
+
+@Component
+@Memo
+public final class FunctionalHookAction {
+    public record Props(Runnable increment) {}
+
+    public static View render(Props props) {
+        // Test observation only: a memo bailout must not enter the child render.
+        Bench.log("action render");
+        return <button onClick={event -> props.increment().run()}>Increment through memo</button>;
+    }
+}
