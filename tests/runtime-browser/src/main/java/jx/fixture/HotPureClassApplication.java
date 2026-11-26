@@ -7,6 +7,7 @@ import jx.*;
 import jx.react.React;
 import jx.react.ReactTesting;
 import org.teavm.jso.JSBody;
+import org.teavm.jso.JSBodyImport;
 import org.teavm.jso.JSFunctor;
 import org.teavm.jso.JSObject;
 
@@ -105,6 +106,8 @@ public final class HotPureClassApplication {
     });
     private static final ComponentType<String> ERROR = new ComponentType<>("hot.PureAdmissionError", error ->
             Views.element("output", Attributes.create().attr("id", "pure-status"), "rejected: " + error));
+    private static final ComponentType<Void> EXTERNAL = new ComponentType<>("hot.ExternalPureCheckpoint", ignored ->
+            Views.component(type, new Props("External", 0), "external-pure", null));
     public static void main() {
         PureCheckpointNativeProbe.install();
         boolean custom = customPolicy();
@@ -124,11 +127,28 @@ public final class HotPureClassApplication {
         install(() -> REF.current() != null && REF.current() == first,
                 () -> REF.current().state().count(),
                 () -> React.thenable(ReactTesting.act((Runnable) () -> retained.triple())));
+        installExternal(React.exportComponent(EXTERNAL, ignored -> null), nativeReact(), nativeCreateRoot());
         React.mountStrict("root", APP, null);
     }
     private static View button(String id, String label, Runnable action) {
         return Views.element("button", Attributes.create().attr("id", id).on("onClick", event -> action.run()), label);
     }
+    @JSBody(script = "return Runtime;", imports = @JSBodyImport(alias = "Runtime", fromModule = "react"))
+    private static native JSObject nativeReact();
+    @JSBody(script = "return Client.createRoot;", imports = @JSBodyImport(alias = "Client", fromModule = "react-dom/client"))
+    private static native JSObject nativeCreateRoot();
+    @JSBody(params = {"component", "runtime", "createRoot"}, script = """
+        globalThis.hotPureExternalMount = function() {
+            var container = document.createElement('div');
+            container.id = 'external-pure-root'; document.body.appendChild(container);
+            var root = createRoot(container);
+            root.render(runtime.createElement(component));
+            globalThis.hotPureExternalUnmount = function() {
+                root.unmount(); container.remove();
+                globalThis.hotPureExternalUnmount = null;
+            };
+        };
+        """) private static native void installExternal(JSObject component, JSObject runtime, JSObject createRoot);
     @JSFunctor interface Same extends JSObject { boolean same(); }
     @JSFunctor interface Count extends JSObject { int count(); }
     @JSFunctor interface Hidden extends JSObject { JSObject run(); }

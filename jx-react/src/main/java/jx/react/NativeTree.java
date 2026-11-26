@@ -41,8 +41,8 @@ final class NativeTree {
     int bindDescription(int original, int description, int category, JSObject root) {
         return bindDescription(instructions, original, description, category, root);
     }
-    int classOwner(int original, JSObject type, String path) {
-        return classOwner(instructions, original, type, path);
+    int classOwner(int original, JSObject type, String path, boolean trackSkipped) {
+        return classOwner(instructions, original, type, path, trackSkipped);
     }
     int portal(int child, JSObject target, PortalSlot slot) {
         return portal(instructions, child, target, Objects.requireNonNull(slot).state);
@@ -69,8 +69,8 @@ final class NativeTree {
     private static native int copyDescription(JSObject steps, int original, int description, boolean replaceRef);
     @JSBody(params = {"steps", "original", "description", "category", "root"}, script = "return steps.push({kind: 7, original: original, description: description, category: category, root: root}) - 1;")
     private static native int bindDescription(JSObject steps, int original, int description, int category, JSObject root);
-    @JSBody(params = {"steps", "original", "type", "path"}, script = "return steps.push({kind: 8, original: original, type: type, path: path}) - 1;")
-    private static native int classOwner(JSObject steps, int original, JSObject type, String path);
+    @JSBody(params = {"steps", "original", "type", "path", "trackSkipped"}, script = "return steps.push({kind: 8, original: original, type: type, path: path, trackSkipped: trackSkipped}) - 1;")
+    private static native int classOwner(JSObject steps, int original, JSObject type, String path, boolean trackSkipped);
     @JSBody(params = {"steps", "child", "target", "slot"}, script = "return steps.push({kind: 4, child: child, target: target, slot: slot}) - 1;")
     private static native int portal(JSObject steps, int child, JSObject target, JSObject slot);
     @JSBody(params = {"steps", "root"}, script = "return {steps: steps, root: root};")
@@ -169,7 +169,7 @@ final class NativeTree {
                         break;
                     case 8:
                         var original = prior(step.original, i);
-                        values[i] = React.createElement(step.type, {element: original, path: step.path,
+                        values[i] = React.createElement(step.type, {element: original, path: step.path, trackSkipped: step.trackSkipped,
                             key: original.key === null ? undefined : original.key});
                         break;
                     default: throw new Error('Unknown JX native instruction');

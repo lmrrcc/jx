@@ -35,12 +35,12 @@ final class ClassCheckpoints<S> {
         return restored;
     }
 
-    static int prepare(NativeTree tree, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides) {
+    static int prepare(NativeTree tree, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides, boolean trackSkipped) {
         int original = tree.element(constructor, elementProps(props, key, ref));
         if (overrides != null) original = tree.copy(original, overrides);
-        return bind(tree, original, path);
+        return bind(tree, original, path, trackSkipped);
     }
-    static int bind(NativeTree tree, int original, String path) { return tree.classOwner(original, OWNER, path); }
+    static int bind(NativeTree tree, int original, String path, boolean trackSkipped) { return tree.classOwner(original, OWNER, path, trackSkipped); }
     @JSBody(script = """
         return function ClassCheckpointOwner(input) {
             var hot = globalThis.__JX_HOT__;
@@ -67,11 +67,15 @@ final class ClassCheckpoints<S> {
             }, [owner, input.path, root]);
             // A native class may receive a props copy for ref/default resolution.
             // The attempt token survives that public operation; props identity need not.
-            var attempt = {};
+            // Default native Pure must see stable framework props. Its own commits
+            // observe changes; a same-fields bailout keeps the immutable payload.
+            var attempt = input.trackSkipped ? {} : null;
             var childProps = {__jxPath: input.path, __jxRootToken: root,
-                __jxCheckpointOwner: owner, __jxCheckpointAttempt: attempt};
+                __jxCheckpointOwner: owner};
+            if (attempt !== null) childProps.__jxCheckpointAttempt = attempt;
             var element = React.cloneElement(input.element, childProps);
             React.useInsertionEffect(function() {
+                if (attempt === null) return;
                 if (hot.classOwners.get(owner.path) !== owner
                     || !owner.root || hot.roots.get(owner.root.id) !== owner.root) return;
                 var journal = owner.journal;

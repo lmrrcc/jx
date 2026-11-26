@@ -30,8 +30,9 @@ final class HotViewBindings {
         };
         int result;
         if (descriptor != null && descriptor.checkpoint() != null) {
+            boolean trackSkipped = !descriptor.pure() || descriptor.lifecycle(ClassComponentType.Lifecycle.SHOULD_UPDATE);
             result = ClassCheckpoints.bind(tree, React.withKey(tree, base, key),
-                    HotReload.childPath(descriptor.name(), key, position, container));
+                    HotReload.childPath(descriptor.name(), key, position, container), trackSkipped);
         } else if (React.opaqueElement(underlying)) {
             result = React.withKey(tree, base, replacementKey);
         } else {

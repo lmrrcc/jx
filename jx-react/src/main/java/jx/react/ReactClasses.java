@@ -159,7 +159,8 @@ final class ReactClasses {
         }
         JSObject ref = javaRef == null ? null : ref(REFS, javaRef, instance ->
                 javaRef.attach(instance == null ? null : peer(instance)));
-        if (checkpoint && !ReactCreations.neutral()) return ClassCheckpoints.prepare(tree, constructor, encodedProps, key, path, ref, overrides);
+        boolean trackSkipped = !type.pure() || type.lifecycle(ClassComponentType.Lifecycle.SHOULD_UPDATE);
+        if (checkpoint && !ReactCreations.neutral()) return ClassCheckpoints.prepare(tree, constructor, encodedProps, key, path, ref, overrides, trackSkipped);
         int original = tree.element(constructor, elementProps(encodedProps, key, path, ref));
         return overrides == null ? original : tree.copy(original, overrides);
     }
