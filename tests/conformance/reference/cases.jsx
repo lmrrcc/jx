@@ -5,6 +5,7 @@ import { RuntimeUtilities } from './cases/runtime-utilities.jsx';
 import { CombinedPortalLifecycle } from './cases/combined-portal-lifecycle.jsx';
 import { EventFiles } from './cases/event-files.jsx';
 import { EventDispatch } from './cases/event-dispatch.jsx';
+import { EventTargetIdentity } from './cases/event-target-identity.jsx';
 import { CombinedPortalSuspense } from './cases/combined-portal-suspense.jsx';
 import { MemoizedPortal } from './cases/memoized-portal.jsx';
 import { CombinedResourceHydration } from './cases/combined-resource-hydration.jsx';
@@ -136,6 +137,7 @@ export const cases = {
   'runtime-utilities': RuntimeUtilities,
   'event-files': EventFiles,
   'event-dispatch': EventDispatch,
+  'event-target-identity': EventTargetIdentity,
   'combined-portal-lifecycle': CombinedPortalLifecycle,
   'combined-portal-suspense': CombinedPortalSuspense,
   'memoized-portal': MemoizedPortal,

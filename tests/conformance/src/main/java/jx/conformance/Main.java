@@ -20,6 +20,7 @@ import jx.conformance.cases.CombinedImperativeHandles;
 import jx.conformance.cases.CombinedPortalLifecycle;
 import jx.conformance.cases.EventFiles;
 import jx.conformance.cases.EventDispatch;
+import jx.conformance.cases.EventTargetIdentity;
 import jx.conformance.cases.CombinedPortalSuspense;
 import jx.conformance.cases.MemoizedPortal;
 import jx.conformance.cases.CombinedActionQueue;
@@ -148,6 +149,7 @@ public final class Main {
             case "runtime-utilities" -> RuntimeUtilities.JX;
             case "event-files" -> EventFiles.JX;
             case "event-dispatch" -> EventDispatch.JX;
+            case "event-target-identity" -> EventTargetIdentity.JX;
             case "combined-portal-lifecycle" -> CombinedPortalLifecycle.JX;
             case "combined-portal-suspense" -> CombinedPortalSuspense.JX;
             case "memoized-portal" -> MemoizedPortal.JX;
