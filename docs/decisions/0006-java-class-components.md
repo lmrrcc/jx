@@ -9,6 +9,9 @@ qualifies those state shapes through declared typed codecs and exact descriptor
 validation, including independent-generation restoration over a different
 constructor value. Pure/hidden behavior and candidate decoder preflight remain
 separate R-28-04 requirements; readiness failure after teardown is not preflight.
+The subsequent [native Pure checkpoint slice](../evidence/pure-class-checkpoint.md)
+qualifies default and explicit-policy comparison/commit paths with actual native
+controls while leaving hidden and complete incoming/discarded behavior open.
 
 Date: 24 November 2026. Status: R-28-01 merged in PR #48 on 25 November after
 local verification, scoped mutation, push gate and Verify passed. R-28-02a merged

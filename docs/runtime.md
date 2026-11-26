@@ -718,6 +718,17 @@ Typed candidate decoder validation before teardown is separate planned work.
 The candidate constructors start with a deliberately different value, so restored
 null is distinguished from resetting to a constructor default.
 
+The [Pure checkpoint extension](evidence/pure-class-checkpoint.md) preserves
+React's own shallow comparison on `d2bc44c`. Default Pure classes receive stable
+framework props and no artificial should-update policy. An unchanged-fields
+bailout keeps the same checkpoint under the required immutable state/codec
+contract. Explicit custom policies retain the exact-owner path and React's own
+warning. Five focused native-control cases and the preceding 39 runtime cases pass
+on Chrome, including queued callbacks, context, derivation, independent-generation
+restoration and external-root rejection. Hidden updates and unmatched discarded
+attempts remain conservatively rejected. Mutation, full integration and release
+verification are pending; candidate decoder preflight is still separate.
+
 ## Runtime metadata and test scopes
 
 The R-29 APIs below have compiling consumers and differential evidence:
