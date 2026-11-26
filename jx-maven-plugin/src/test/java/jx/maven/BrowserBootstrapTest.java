@@ -5,6 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.List;
+import java.util.ArrayList;
+import jx.compiler.ComponentMetadata;
 import jx.compiler.Compilation;
 import jx.compiler.JxCompiler;
 import jx.compiler.SourceFile;
@@ -38,13 +40,23 @@ class BrowserBootstrapTest {
                 @jx.Component public final class Other { public static jx.View render() { return <p/>; } }
                 """)));
         assertTrue(compiled.successful(), compiled.diagnostics().toString());
+        // A dependency index can carry checkpoint metadata; it is not an authored source
+        // and must not initialize library descriptors implicitly during preflight.
+        var panel = compiled.components().stream().filter(component -> component.simpleName().equals("Panel")).findFirst().orElseThrow();
+        var components = new ArrayList<>(compiled.components());
+        components.add(new ComponentMetadata("library.Indexed", "Indexed", "library", List.of(), true,
+                panel.props(), directory.resolve("dependency.jar"), panel.declaration(), -1,
+                panel.memo(), panel.propsTypeParameters(), panel.classSpec()));
+        compiled = new Compilation(compiled.generatedSources(), components, compiled.diagnostics());
         generate(compiled, "demo.Main", List.of("library.Types.COUNTER"));
         String source = Files.readString(output());
         assertTrue(source.contains("java.util.List.of(demo.Panel.JX, library.Types.COUNTER)"));
         assertFalse(source.contains("Other.JX"));
+        assertFalse(source.contains("Indexed.JX"));
         assertEquals(1, source.split("demo.Main", -1).length - 1);
         assertTrue(source.contains("public static void main(String[] arguments) { demo.Main.main(arguments); }"));
-        assertThrows(IllegalArgumentException.class, () -> generate(compiled, "demo.Main", List.of("demo.Panel.JX")));
+        Compilation finalCompiled = compiled;
+        assertThrows(IllegalArgumentException.class, () -> generate(finalCompiled, "demo.Main", List.of("demo.Panel.JX")));
         assertEquals(source, Files.readString(output()));
     }
 

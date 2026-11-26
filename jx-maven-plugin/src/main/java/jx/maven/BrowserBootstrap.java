@@ -31,7 +31,9 @@ final class BrowserBootstrap {
         if (mainClass == null && !extraDescriptors.isEmpty())
             throw new IllegalArgumentException("Browser checkpoint descriptors require jx.browserMainClass");
         List<String> descriptors = new ArrayList<>();
-        compilation.components().stream().filter(component -> component.classSpec() != null
+        var authored = compilation.generatedSources().stream().map(source -> source.source().path())
+                .collect(java.util.stream.Collectors.toSet());
+        compilation.components().stream().filter(component -> authored.contains(component.source()) && component.classSpec() != null
                 && component.classSpec().stateCheckpoint()).map(component -> component.qualifiedName() + ".JX")
                 .sorted().forEach(descriptors::add);
         descriptors.addAll(extraDescriptors.stream().sorted().toList());
