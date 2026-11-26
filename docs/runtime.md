@@ -737,6 +737,19 @@ an owner insertion effect nor a class commit callback. These probes establish
 why subtree profiling and live state sampling cannot qualify those checkpoints;
 hidden support remains open and capture still rejects unproved updates.
 
+The explicit [candidate preflight slice](evidence/class-checkpoint-preflight.md)
+validates captured class state in the new generation before the actual development
+loader disposes the old root. `ClassCheckpointRegistry` selects a declared
+descriptor by checkpoint signature/schema, decodes and validates its exact state
+contract without constructing a peer. An exported `JxClassCheckpoints.validate`
+uses `ClassCheckpointPreflight`; the application provides a neutral TeaVM entry
+class so export calls do not initialize its startup class. Missing or rejecting
+registries leave the old DOM and event handlers live, and a corrected generation
+captures their latest state. This explicit setup has local JVM, ESM and actual
+Maven-bootstrap evidence on `a3c1539`; automatic compiler discovery, the combined
+hot-protocol migration, mutation/integration gate and publication remain pending.
+It does not sandbox arbitrary application initializers or qualify hidden commits.
+
 ## Runtime metadata and test scopes
 
 The R-29 APIs below have compiling consumers and differential evidence:

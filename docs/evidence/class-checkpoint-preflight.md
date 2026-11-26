@@ -1,11 +1,13 @@
 # Candidate class checkpoint preflight
 
-R-28-04b3 bounded vertical, based on `ba77b43`. Implementation and execution are
-pending. Hidden commit support remains a separate open task.
+R-28-04b3 bounded vertical, based on `ba77b43`, implemented locally in `a3c1539`.
+Integration and publication remain pending. Hidden commit support is separate.
 
 ## Contract before implementation
 
 A candidate declares a typed immutable registry of checkpointed class descriptors.
+These must be the same declared descriptor instances used by the candidate app;
+the registry does not automatically establish coverage of dynamic rendering.
 Before disposing the old root, the actual development loader validates every
 captured class payload using that candidate generation's codec and exact state
 schema. Missing registry, unknown or ambiguous signature/schema, oversized input,
@@ -43,6 +45,99 @@ separate integration task.
 - Missing registry and malformed/unknown class entries fail before dispose.
 - Existing functional-only updates retain their current entrypoint contract.
 
+## Explicit consumer
+
+Declare the candidate registry separately from the class that starts the app:
+
+```java
+@JSClass(name = "JxClassCheckpoints")
+public final class CandidateRegistry {
+    private static final ClassCheckpointRegistry REGISTRY =
+        new ClassCheckpointRegistry(List.of(CounterTypes.TYPE));
+
+    @JSExport
+    public static void validate(JSObject checkpoint) {
+        ClassCheckpointPreflight.validate(REGISTRY, checkpoint);
+    }
+}
+
+@JSExportClasses(CandidateRegistry.class)
+public final class BrowserEntry {
+    public static void main(String[] arguments) {
+        Application.main(arguments);
+    }
+}
+```
+
+Configure TeaVM's `mainClass` as the neutral `BrowserEntry`. Its class initializer
+must not initialize `Application`; the descriptor/codec declarations must also be
+pure. The browser Maven goal discovers the optional `JxClassCheckpoints` export
+and passes it through the development bundle to the loader. Export discovery does
+not invoke the validator or an accessor-valued `validate` property. Initial
+startup and functional-only checkpoints need no class registry. This explicit
+setup is demonstrated by `RuntimeEntry`, `CheckpointCandidateRegistry`,
+`CheckpointCandidateTypes`, and `CheckpointCandidateApplication`.
+
+The loader retains its existing failed-update recovery. A preflight failure does
+not set the teardown-started flag, so a later update captures the still-live
+application's latest state. It requires synchronous validation, and rejects a
+missing registry for non-empty captured class state. Unknown/changed class
+identities require a deliberate fresh-page reset in this bounded slice; they are
+not silently accepted as compatible.
+
 ## Execution
 
-Pending. No preflight support or integration gate is claimed yet.
+26 November 2026:
+
+| Check | Actual result |
+| --- | --- |
+| Existing loader, new compiled candidate regression | 3 failures: throwing/invalid candidate removed the old DOM; missing registry was accepted |
+| Final reactor package including Maven plugin and real TeaVM | 190 JVM checks pass: 92 core, 17 React, 7 Elm, 59 compiler, 15 Maven; 15.444 s |
+| New ESM runtime cases | 5 pass in 3.5 s: four Chrome scenarios plus one pure export-discovery contract |
+| Remaining runtime cases after neutral-entry change | 47 Chrome checks pass in 10.1 s |
+| Actual browser Maven goal, shared vendor and independent generated IIFE generations | Same five checks pass in 3.1 s |
+
+The six new JVM contracts exercise registry ownership, exact identity, capacities,
+UTF-16 payload bounds, strict and nullable/Presence schemas, unchanged exception
+identity, recovery, and no component construction/encoding. The browser controls
+prove old node identity and interaction after rejected decode, corrected runtime
+restoration of the latest state, distinct null/Absent/Undefined/PresentNull/value,
+and successful/malformed preflight without candidate main/application initializer
+or any observed DOM mutation. The candidate constructor's value 41 cannot mask a
+null restoration. Unknown signature/schema, duplicate path, malformed payload,
+oversized payload and missing export are explicit failures.
+
+The local plugin was installed into this worktree's private Maven repository
+after its tests passed, with tests skipped only for the packaging/install repeat.
+No shared SNAPSHOT coordinates were overwritten. Reproduce the optional generated
+bootstrap transport after building and installing that plugin locally:
+
+```sh
+./mvnw -B -ntp -Dmaven.repo.local="$PWD/.cache/maven-repository" \
+  -f tests/runtime-browser/pom.xml \
+  dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:browser -Djx.hotReload=true \
+  -Djx.browserDirectory="$PWD/tests/runtime-browser/target/preflight-maven-site" \
+  -Djx.browserMetadataDirectory="$PWD/tests/runtime-browser/target/preflight-maven-metadata"
+PREFLIGHT_MAVEN=1 RUNTIME_PORT=59192 node_modules/.bin/playwright test \
+  -c tests/runtime-browser/playwright.config.js \
+  tests/runtime-browser/tests/class-checkpoint-preflight.spec.js
+```
+
+Normal `npm run test:runtime` exercises the ESM transport; the extra Maven
+transport is a separately executed qualification, not an added CI step. Local
+logs use `/private/tmp/jx-class-checkpoint-preflight-` with `red-build.log`,
+`red-results`, `final-build.log`, `final-results`, `runtime-results`,
+`maven-bootstrap.log`, and `maven-results` suffixes.
+
+Independent source review found no concrete defect in the declared boundary;
+metadata/link checks, baseline ledger structure, gate-step alignment and diff
+whitespace checks passed. These checks do not replace the pending publication gate.
+
+No full conformance matrix, mutation campaign, push gate or Verify ran for this
+slice. A loader-preflight-bypass mutation is prepared but unrun. Before publication,
+integrate the concurrent root-binding hot protocol change and bump the combined
+protocol (at least version 4), then qualify a fresh development session. This
+branch deliberately preserves its version-2 base to avoid silently colliding
+with the separate version-3 work. Compiler registry discovery/generated neutral
+entrypoints, incoming owner presence, hidden/discarded work and arbitrary
+initializer/codec safety remain separate open requirements.
