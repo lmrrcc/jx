@@ -28,4 +28,14 @@ class NativeDateSlotTest {
         assertThrows(IllegalArgumentException.class,()->new NativeClientPropsContract.Metadata("date",
                 NativeClientPropsContract.Kind.DATE,"","nanoseconds","instant-ms.v1"));
     }
+    @Test void mutableDateHandlesHaveADistinctDeclaredLayout() {
+        var handle = new NativeClientPropsContract.DateHandleSlot<DateValue>("date", value -> value);
+        assertEquals(new NativeClientPropsContract.Metadata("date",NativeClientPropsContract.Kind.DATE_HANDLE,
+                "","","native-date.v1"), handle.metadata());
+        assertNotEquals(slot.metadata(),handle.metadata());
+        assertThrows(IllegalArgumentException.class,()->new NativeClientPropsContract.Metadata("date",
+                NativeClientPropsContract.Kind.DATE_HANDLE,"","","instant-ms.v1"));
+        assertThrows(IllegalArgumentException.class,()->new NativeClientPropsContract.Metadata("date",
+                NativeClientPropsContract.Kind.DATE_HANDLE,"authority","","native-date.v1"));
+    }
 }

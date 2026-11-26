@@ -9,6 +9,8 @@ import jx.NativeClientPropsContract.FormSlot;
 import jx.NativeClientPropsContract.PromiseSlot;
 import jx.NativeClientPropsContract.FileSlot;
 import jx.NativeClientPropsContract.DateSlot;
+import jx.NativeClientPropsContract.DateHandleSlot;
+import jx.DateValue;
 import java.time.Instant;
 import jx.FormData;
 import jx.Promise;
@@ -37,6 +39,7 @@ final class NativeClientPropsBridge {
                 case PromiseSlot<P,?> promise -> promise(promise, props);
                 case FileSlot<P> file -> BrowserFiles.encode(file.value().apply(props), file.maxBytes());
                 case DateSlot<P> date -> BrowserDates.encode(date, date.value().apply(props));
+                case DateHandleSlot<P> date -> BrowserDates.encode(date.value().apply(props));
             };
             var metadata = contract.layout().get(i);
             append(slots, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), value);
@@ -89,6 +92,9 @@ final class NativeClientPropsBridge {
             }
             @Override public Instant get(DateSlot<P> field) {
                 return BrowserDates.decode(field, value(checked, contract.index(field)));
+            }
+            @Override public DateValue get(DateHandleSlot<P> field) {
+                return BrowserDates.decodeHandle(value(checked, contract.index(field)));
             }
         });
     }
@@ -197,6 +203,13 @@ final class NativeClientPropsBridge {
             if (!Number.isSafeInteger(size) || size < 0 || size > limit ||
                 typeof file.name !== 'string' || file.name.length > 1024 || type.length > 256 ||
                 !Number.isSafeInteger(file.modified)) throw new TypeError('Native file metadata or size exceeds its contract');
+          }
+          else if (slot.kind === 'DATE_HANDLE') {
+            var date = fields(slot.value,['date']).date;
+            if (date !== null) {
+              try { Date.prototype.getTime.call(date); }
+              catch (_) { throw new TypeError('Native Date handle requires a Date or encoded invalid value'); }
+            }
           }
           else if (slot.kind === 'DATE') {
             var millis;

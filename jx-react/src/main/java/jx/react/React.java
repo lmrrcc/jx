@@ -113,6 +113,18 @@ public final class React {
      * retains the native immutable data. Metadata is untrusted and grants no filesystem
      * authority. Reads use the bounded {@link FormData.File} API, not eager copying. */
     public static FormData.File file(JSObject file) { return BrowserFiles.borrow(file); }
+
+    /** Creates a new native Date identity from an exact millisecond Instant. Null,
+     * finer precision and instants outside the native Date range are rejected. */
+    public static jx.DateValue date(java.time.Instant instant) { return BrowserDates.create(instant); }
+
+    /** Adapts a genuine native Date without copying. Repeated adaptation retains
+     * Java handle identity; native and Java aliases observe mutations. Invalid Date
+     * is represented explicitly by DateValue.instant() returning Optional.empty(). */
+    public static jx.DateValue date(JSObject date) { return BrowserDates.borrow(date); }
+
+    /** Creates a new native Invalid Date identity, recoverable through setInstant. */
+    public static jx.DateValue invalidDate() { return BrowserDates.invalid(); }
     /** Create an immutable native File from Java bytes in a browser or a host with File support.
      * Copies all bytes synchronously before returning; later changes to {@code contents} and
      * arrays returned by {@link FormData.File#readBytes(int)} cannot alter the file. Contents

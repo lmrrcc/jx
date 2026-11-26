@@ -15,7 +15,7 @@ import java.time.Instant;
  */
 public final class NativeClientPropsContract<P,D> {
     /** A declared native field. Slot identity belongs to its enclosing contract. */
-    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot {
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot, DateHandleSlot {
         String name();
         Metadata metadata();
     }
@@ -104,7 +104,17 @@ public final class NativeClientPropsContract<P,D> {
                 throw new IllegalArgumentException("Instant exceeds native Date range");
         }
     }
-    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE }
+    /** A generation-owned native Date identity, including native Invalid Date. The
+     * renderer requires a framework-bound DateValue; custom implementations do not
+     * grant a native binding. Native mutation is visible through the handle. The
+     * declared wire envelope contains one date field; native Flight's null encoding
+     * represents Invalid Date explicitly. Identity follows the received native Date
+     * or invalid envelope, never an inferred alias across Flight requests. */
+    public record DateHandleSlot<P>(String name, Function<P,DateValue> value) implements Slot<P> {
+        public DateHandleSlot { name = slotName(name); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() { return new Metadata(name, Kind.DATE_HANDLE, "", "", "native-date.v1"); }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE, DATE_HANDLE }
     /** Public transport shape; IDs/schema metadata grant no server authority. */
     public record Metadata(String name, Kind kind, String id, String input, String output) {
         public Metadata {
@@ -122,6 +132,9 @@ public final class NativeClientPropsContract<P,D> {
             } else if (kind == Kind.DATE) {
                 if (!id.isEmpty() || !input.isEmpty() || !output.equals("instant-ms.v1"))
                     throw new IllegalArgumentException("Invalid native Date slot metadata");
+            } else if (kind == Kind.DATE_HANDLE) {
+                if (!id.isEmpty() || !input.isEmpty() || !output.equals("native-date.v1"))
+                    throw new IllegalArgumentException("Invalid native Date handle metadata");
             } else {
                 ServerContracts.id(id); schema(input); schema(output);
                 if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
@@ -143,6 +156,8 @@ public final class NativeClientPropsContract<P,D> {
         default FormData.File get(FileSlot<P> field) { throw new UnsupportedOperationException("Reader does not support file slots"); }
         /** Custom transport readers fail explicitly until they implement native Date slots. */
         default Instant get(DateSlot<P> field) { throw new UnsupportedOperationException("Reader does not support Date slots"); }
+        /** Custom transport readers fail explicitly until they implement Date handles. */
+        default DateValue get(DateHandleSlot<P> field) { throw new UnsupportedOperationException("Reader does not support Date handles"); }
     }
     private final String id, schema, dataSchema;
     private final WireCodec<D> data;
@@ -198,6 +213,7 @@ public final class NativeClientPropsContract<P,D> {
             @Override public <T> Promise<T> get(PromiseSlot<P,T> field) { index(field); return source.get(field); }
             @Override public FormData.File get(FileSlot<P> field) { index(field); return source.get(field); }
             @Override public Instant get(DateSlot<P> field) { index(field); return source.get(field); }
+            @Override public DateValue get(DateHandleSlot<P> field) { index(field); return source.get(field); }
         });
     }
     private static String bounded(String value) {

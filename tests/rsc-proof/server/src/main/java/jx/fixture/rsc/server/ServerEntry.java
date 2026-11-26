@@ -12,6 +12,8 @@ import jx.fixture.rsc.FilePropsReferences;
 import java.time.Instant;
 import jx.fixture.rsc.DateProps;
 import jx.fixture.rsc.DatePropsReferences;
+import jx.fixture.rsc.DateHandleProps;
+import jx.fixture.rsc.DateHandlePropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -71,6 +73,10 @@ public final class ServerEntry {
             return ReactServerComponents.element(Views.component(DatePropsReferences.bindCONTRACT(client),
                     new DateProps(label, Instant.ofEpochMilli(milliseconds))));
         });
+        registerDates((label, client, mode) -> ReactServerComponents.element(Views.component(
+                DateHandlePropsReferences.bindCONTRACT(client), new DateHandleProps(label,
+                    mode.equals("invalid") ? React.invalidDate() : React.date(Instant.EPOCH),
+                    React.date(Instant.EPOCH)))));
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -91,4 +97,6 @@ public final class ServerEntry {
     private static native void registerFile(Render render);
     @JSBody(params = "render", script = "globalThis.__jxRscProof.date = render;")
     private static native void registerDate(DateRender render);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.dates = render;")
+    private static native void registerDates(DateRender render);
 }

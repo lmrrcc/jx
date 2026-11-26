@@ -6,6 +6,7 @@ import jx.fixture.rsc.NativeNotesPropsReferences;
 import jx.fixture.rsc.DeferredPropsReferences;
 import jx.fixture.rsc.FilePropsReferences;
 import jx.fixture.rsc.DatePropsReferences;
+import jx.fixture.rsc.DateHandlePropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -19,7 +20,8 @@ public final class ClientEntry {
             NativeNotesPropsReferences.exportCONTRACT(NativeNotes.JX, NativeNotes.Props::new),
             DeferredPropsReferences.exportCONTRACT(DeferredMessage.JX, DeferredMessage.Props::new),
             FilePropsReferences.exportCONTRACT(FileViewer.JX, FileViewer.Props::new),
-            DatePropsReferences.exportCONTRACT(DateViewer.JX, DateViewer.Props::new)));
+            DatePropsReferences.exportCONTRACT(DateViewer.JX, DateViewer.Props::new),
+            DateHandlePropsReferences.exportCONTRACT(DateHandles.JX, DateHandles.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
@@ -41,4 +43,9 @@ public final class ClientEntry {
     @JSExport public static JSObject datePropsElement(JSObject reference, String mode) {
         return DatePropsProbe.element(reference, mode);
     }
+    @JSExport public static JSObject dateHandlesElement(JSObject reference, String mode) {
+        return DateHandlesProbe.element(reference, mode);
+    }
+    @JSExport public static boolean sameNativeDate(JSObject source) { return DateHandlesProbe.sameNative(source); }
+    @JSExport public static void mutateNativeDate(JSObject source, String mode) { DateHandlesProbe.mutateNative(source, mode); }
 }

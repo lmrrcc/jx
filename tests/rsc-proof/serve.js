@@ -32,6 +32,8 @@ const files = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
 const dates = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
   registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'DateViewer')]));
 const dateMillis = Object.freeze({epoch: 0, before: -1, max: 8640000000000000, min: -8640000000000000});
+const dateHandles = Object.fromEntries(['jx', 'reference'].map((side, index) => [side,
+  registerClientReference(() => { throw new Error('Client reference invoked on server'); }, modules[index], 'DateHandles')]));
 // Test-owned gates are request-local and expire with the bounded Flight stream.
 // They exercise real native Promise transport; they are not an application API.
 const controls = new Map();
@@ -99,9 +101,10 @@ const http = createServer(async (request, response) => {
     const mode = url.searchParams.get('mode') || 'counter';
     const fileKind = url.searchParams.get('file') || 'binary';
     const dateKind = url.searchParams.get('date') || 'epoch';
+    const datesKind = url.searchParams.get('dates') || 'epoch';
     if (!['jx', 'reference'].includes(side) || !/^[a-z]{1,32}$/.test(label || '') ||
-        !['counter', 'promise', 'stream', 'file', 'date'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
-        !Object.hasOwn(dateMillis, dateKind)) {
+        !['counter', 'promise', 'stream', 'file', 'date', 'dates'].includes(mode) || !['binary', 'empty'].includes(fileKind) ||
+        !Object.hasOwn(dateMillis, dateKind) || !['epoch', 'invalid'].includes(datesKind)) {
       response.writeHead(400).end('Invalid proof props'); return;
     }
     if (active >= 8 || mode === 'stream' && audits.size >= 32) { response.writeHead(503).end('Proof is busy'); return; }
@@ -146,7 +149,10 @@ const http = createServer(async (request, response) => {
       }
       const file = mode === 'file' ? new File([new Uint8Array(fileKind === 'empty' ? [] : [0, 255, 128, 65])],
         fileKind === 'empty' ? '' : 'report<&>.bin', {type: 'application/octet-stream', lastModified: 123}) : null;
-      const tree = mode === 'date'
+      const tree = mode === 'dates'
+        ? side === 'jx' ? java.dates(label, dateHandles.jx, datesKind)
+          : createElement(dateHandles.reference, {label, first:{date:new Date(datesKind === 'invalid' ? NaN : 0)}, second:{date:new Date(0)}})
+        : mode === 'date'
         ? side === 'jx' ? java.date(label, dates.jx, dateKind)
           : createElement(dates.reference, {label, value: new Date(dateMillis[dateKind])})
         : mode === 'file'

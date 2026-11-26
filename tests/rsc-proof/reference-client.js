@@ -108,3 +108,47 @@ export function DateViewer({label, value}) {
     createElement('button', {onClick: () => setPulse(current => current + 1)}, 'Rerender date'),
     createElement('output', {'data-testid': 'date-pulse'}, pulse));
 }
+
+export function DateHandles({label, first, second}) {
+  const firstDate = useMemo(() => first.date === null ? new Date(NaN) : first.date, [first]);
+  const secondDate = useMemo(() => second.date === null ? new Date(NaN) : second.date, [second]);
+  const initial = useRef(firstDate);
+  const [pulse, setPulse] = useState(0);
+  const [checked, setChecked] = useState('unchecked');
+  function text(date) {
+    const millis = date.getTime();
+    return Number.isNaN(millis) ? 'invalid' : String(millis);
+  }
+  function setExact(date, millis) {
+    if (!Number.isInteger(millis) || Math.abs(millis) > 8640000000000000)
+      throw new RangeError('Date requires exact in-range milliseconds');
+    date.setTime(millis);
+  }
+  function change(millis) {
+    firstDate.setTime(millis);
+    setPulse(value => value + 1);
+  }
+  function rejectFinerPrecision() {
+    try {
+      setExact(firstDate, 0.000001);
+      setChecked('accepted');
+    } catch (failure) {
+      if (!(failure instanceof RangeError)) throw failure;
+      setChecked('rejected');
+    }
+  }
+  return createElement('main', null,
+    createElement('h1', null, 'Native Date identity'),
+    createElement('p', {'data-testid': 'dates-label'}, label),
+    createElement('output', {'data-testid': 'dates-first'}, text(firstDate)),
+    createElement('output', {'data-testid': 'dates-second'}, text(secondDate)),
+    createElement('output', {'data-testid': 'dates-distinct'}, firstDate === secondDate ? 'same' : 'distinct'),
+    createElement('output', {'data-testid': 'dates-stable'}, initial.current === firstDate ? 'same' : 'changed'),
+    createElement('button', {onClick: () => change(1)}, 'Set first date'),
+    createElement('button', {onClick: () => change(NaN)}, 'Invalidate first date'),
+    createElement('button', {onClick: () => change(-1)}, 'Restore first date'),
+    createElement('button', {onClick: rejectFinerPrecision}, 'Reject finer date precision'),
+    createElement('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender dates'),
+    createElement('output', {'data-testid': 'dates-pulse'}, pulse),
+    createElement('output', {'data-testid': 'dates-checked'}, checked));
+}
