@@ -746,9 +746,20 @@ uses `ClassCheckpointPreflight`; the application provides a neutral TeaVM entry
 class so export calls do not initialize its startup class. Missing or rejecting
 registries leave the old DOM and event handlers live, and a corrected generation
 captures their latest state. This explicit setup has local JVM, ESM and actual
-Maven-bootstrap evidence on `a3c1539`; automatic compiler discovery, the combined
-hot-protocol migration, mutation/integration gate and publication remain pending.
+Maven-bootstrap evidence on `a3c1539`; the subsequent
+[protocol-4 integration](evidence/class-checkpoint-hot-integration.md) passed 208 JVM,
+71 runtime and five actual Maven-bootstrap checks. Automatic compiler discovery,
+mutation/integration gate and publication remain pending.
 It does not sandbox arbitrary application initializers or qualify hidden commits.
+
+The [functional boundary ownership correction](evidence/hot-boundary-ownership.md)
+uses protocol 5. Fallback conversion inherits its exact receiving position and
+public root context. Functional instance registration survives Activity disconnection
+until actual unmount; capture rejects external or disconnected owners and duplicate
+paths instead of losing one owner's state. The isolated slice passes 126 JVM and all
+75 runtime checks, including two independent boundary counters restored through a
+new TeaVM generation and portal placement. Frameless exported-wrapper hook
+preservation remains separate; this does not infer root ownership from DOM paths.
 
 ## Runtime metadata and test scopes
 
