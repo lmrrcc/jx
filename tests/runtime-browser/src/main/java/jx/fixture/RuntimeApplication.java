@@ -158,6 +158,7 @@ public final class RuntimeApplication {
     private static View button(String id, String label, EventHandler handler) { return Views.element("button", Attributes.create().attr("id", id).on("onClick", handler), label); }
     private static View elm() { return Programs.useProgram(PROGRAM); }
     public static void main(String[] args) {
+        if (hotRetainedKeyedFixture()) { HotRetainedKeyedApplication.main(); return; }
         if (hotRetainedLifecycleFixture()) { HotRetainedLifecycleApplication.main(); return; }
         if (hotViewFixture()) { HotViewApplication.main(); return; }
         if (classJournalFixture()) { HotClassApplication.main(); return; }
@@ -168,6 +169,8 @@ public final class RuntimeApplication {
         exported(React.exportComponent(COUNTER, props -> new CounterProps("Export", initial(props))));
     }
     @JSFunctor interface Task extends JSObject { void run(); }
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'retained-keyed';")
+    private static native boolean hotRetainedKeyedFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'retained-lifecycle';")
     private static native boolean hotRetainedLifecycleFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'view-binding';")
