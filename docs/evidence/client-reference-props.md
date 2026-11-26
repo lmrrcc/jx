@@ -142,6 +142,10 @@ were exercised instead of treating compilation as proof.
 
 ## Remaining scope
 
+The subsequent [native client props slice](native-client-props.md) adds a separate
+typed contract for child/function/form slots with its own local evidence. The
+data-only envelope and historical checks described above remain unchanged.
+
 No new conformance feature-pair credit is added. The current envelope deliberately
 does not represent native elements/children, server-function handles, promises,
 files, arbitrary object graphs or opaque Java identities. The notes/postback

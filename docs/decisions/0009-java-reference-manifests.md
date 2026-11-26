@@ -97,8 +97,11 @@ Generated local variables and export aliases avoid collisions with names such as
 
 R-30-04c2a generates and exercises typed native function/form factories from
 producer JARs. R-30-04c2b1 adds shared data-props codecs and generated client
-proxies/bootstrap; 04c2b2 retains native Flight value/reference codec ownership
-and broader transport compatibility. Application handlers and request-context injection remain
+proxies/bootstrap. The [04c2b2 native-slot slice](../evidence/native-client-props.md)
+adds shared schema-owned child/function/form slots. It separates bounded data
+strings from native references and leaves opaque child resolution to React at
+its rendered position. General native-value codecs and broader transport
+compatibility remain open. Application handlers and request-context injection remain
 explicit Java; small framework adapters still expose their runtime functions.
 Generated metadata is not a substitute for Spring authentication, authorization,
 tenant isolation, file policy, production streaming, deployment compatibility or
