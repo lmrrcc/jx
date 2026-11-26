@@ -1,6 +1,8 @@
 # Class configuration absence and the actual React props aggregate
 
-26 November 2026. Source-only proof preparation; no test results yet.
+26 November 2026. Source `ee25548` passes all eight differential browser projects,
+alongside the live-default case: **16/16 checks in 25.7 seconds**. The selected
+reactor passes 192 JVM tests and builds actual TeaVM browser/server consumers.
 
 React documents `createElement(Type, null)` as equivalent to an empty
 configuration object. This concerns the element factory argument, not a null
@@ -9,7 +11,7 @@ allocates a props object before copying an optional configuration; its undefined
 configuration path will also be exercised against the pinned runtime.
 [React createElement reference](https://react.dev/reference/react/createElement)
 
-The proposed `class-null-config` differential case uses actual native
+The `class-null-config` differential case uses actual native
 `createElement` calls with null, undefined and empty configuration objects.
 JX expresses each absence form as the existing typed
 `ClassProps.empty(schema)`. No production API or validation is weakened.
@@ -27,6 +29,9 @@ from absent configuration and from a null aggregate. Required resolved Java prop
 stay strict; the equivalent empty-input API already exists.
 
 This is a native-contract proof, not an accepted feature exclusion. ADR0006's
-remaining “null initial props” wording must be reconciled with the actual
-contract only after the differential test passes. No feature/pair denominator,
-acceptance flag or existing complete result table changes during preparation.
+“null initial props” inventory now distinguishes absent element configuration
+(proved equivalent through typed empty input) from nullable properties and direct
+constructor invocation. No feature/pair denominator, acceptance flag or existing
+complete result table changes in this partial run. Full regression and publication
+remain pending. The [live-default evidence](class-live-defaults.md) records the
+combined command, source boundary and package counts.

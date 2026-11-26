@@ -1,7 +1,7 @@
 # Live class defaults
 
-R-28-03h6, 26 November 2026. Source and tests are prepared; **nothing in this
-slice has executed yet**. Full comparison, targeted mutation and publication
+R-28-03h6, 26 November 2026. Source `ee25548` passes the selected JVM reactor and
+eight differential browser projects. Full comparison, targeted mutation and publication
 qualification remain pending. The preceding immutable-default contract is
 [recorded separately](class-default-props.md).
 
@@ -30,14 +30,16 @@ required input on the next render, just as absent unresolved input can already d
 React owns resolution timing. Changing defaults does not rewrite an element whose
 props were already resolved. An explicit null property is a value, whereas an
 undefined clone override can remain unresolved until class rendering. The planned
-tests compare ordinary state updates and forceUpdate against the actual pin;
-source inspection is not evidence of the exact observed values.
+tests compare ordinary state updates and forceUpdate against the actual pin.
+Retained unresolved inputs observe replacement defaults on the next render;
+already resolved inputs retain their earlier value. Both normal and Pure classes
+preserve their state and native identity through replacement, removal and retry.
 
 React's [class defaultProps contract](https://react.dev/reference/react/Component#static-defaultprops)
 documents default resolution for omitted and undefined properties. The existing
 native class property, not a shadow Java merge, remains the resolution owner.
 
-## Prepared qualification
+## Executed qualification
 
 - Four JVM contracts cover schema rejection before host work, binding failure and
   retry, callback failure identity, publication order and snapshot-copy independence.
@@ -47,6 +49,18 @@ native class property, not a shadow Java merge, remains the resolution owner.
   explicit null, DOM/state retention and failed locked-property assignment.
 - `class-live-defaults-host-dropped` removes the live native notification. It must
   compile and be detected only after an unmodified passing browser baseline.
+
+The four focused core tests pass. The combined selected reactor
+`-pl tests/conformance,tests/runtime-browser -am package` passes **192 JVM tests**:
+86 core, 17 React, 7 Elm, 67 compiler and 15 Maven plugin, in 29.967 seconds.
+Browser, server and lazy bundles build successfully. The shared focused command
+`BENCH_PORT=59190 node_modules/.bin/playwright test -c tests/conformance/playwright.config.js
+-g 'class-live-defaults:|class-null-config:' --workers=1` passes **16/16 checks**
+in 25.7 seconds: eight projects per case, including exact initial static HTML.
+There is no full conformance-table or interaction-pair update from this partial
+run. Logs: `/private/tmp/jx-class-live-defaults-core.log` and
+`/private/tmp/jx-class-live-defaults-build.log`. Targeted mutation and native IDE
+qualification have not run.
 
 The caller-facing Java API is additive. Ordinary writable `.jx` static field
 assignment, arbitrary native accessor/proxy metaprogramming, general class
