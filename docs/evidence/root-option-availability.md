@@ -21,6 +21,11 @@ receives the actual child error, hydration retains the original input node, and
 layout cleanup is observed. These controls prevent an unexecuted root or broken
 options object from masquerading as an unavailable option.
 
+The negative browser observation is limited to these exercised roots and their
+synchronous transition/error lifecycle. Asynchronous or suspending transition
+paths require separate evidence. The source audit supplies additional context
+for this pin; another React release must be investigated independently.
+
 The profile is pinned explicitly to 19.3.1 and must be reviewed on a React version
 change. Missing public profiling exports are reported as unavailable evidence;
 build failures are not skipped. Each test attaches the actual package versions,
