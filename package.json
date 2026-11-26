@@ -12,6 +12,7 @@
     "build:runtime": "esbuild tests/runtime-browser/browser-entry.js --bundle --format=esm --sourcemap --outfile=tests/runtime-browser/target/site/application.js",
     "test:runtime": "playwright test -c tests/runtime-browser/playwright.config.js",
     "test:counter": "playwright test -c examples/counter-app/playwright.config.js",
+    "test:library": "playwright test -c examples/library-consumer/playwright.config.js",
     "test:todo": "playwright test -c examples/todo-app/playwright.config.js",
     "test:hot": "playwright test -c tests/hot-reload/playwright.config.js",
     "build:bench": "esbuild tests/conformance/reference/entry.jsx --bundle --format=esm --jsx=automatic --sourcemap --outfile=tests/conformance/target/reference-site/application.js && esbuild tests/conformance/reference/server.jsx --bundle --platform=node --format=cjs --jsx=automatic --outfile=tests/conformance/target/reference-site/server.cjs",
