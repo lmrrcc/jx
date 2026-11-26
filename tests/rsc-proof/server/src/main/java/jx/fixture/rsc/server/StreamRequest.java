@@ -33,8 +33,9 @@ public final class StreamRequest {
         Objects.requireNonNull(current, "Active React server cache is required");
         if (signal != null && signal.nativeSignal() != current.nativeSignal())
             throw new IllegalStateException("A stream operation belongs to one React request");
-        if (signal != null || !active) return;
+        if (signal != null) return;
         signal = current;
+        if (!active) return;
         attached++;
         Runnable remove = current.onAbort(() -> { signalAborts++; close(); });
         // onAbort may run synchronously for a scope that already ended.

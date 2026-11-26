@@ -69,7 +69,9 @@ export function createRequest(request, sourcePromise, release) {
     };
     signal.addEventListener('abort', onAbort, {once: true});
     attached++;
-    if (signal.aborted) close(); // No synthetic event credit in signalAborts.
+    // Match CacheSignal.onAbort's documented immediate notification when the
+    // scope has already ended; this counter observes notifications, not events.
+    if (signal.aborted) onAbort();
   }
 
   // A late result observes the retired owner but cannot settle its promise again.
