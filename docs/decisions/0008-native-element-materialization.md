@@ -62,3 +62,7 @@ require a separate creation-ownership design: materializing a description later
 does not by itself record where the application originally constructed it. That
 gap must have an explicit differential regression and cannot be hidden by adding
 a forwarding component's name to a fabricated stack.
+
+The [creation-ownership follow-up plan](../native-view-creation-plan.md) records a
+proposed construction boundary, clone provenance, hot subtree path binding and
+observable acceptance criteria. It is source-only design, not a delivered fix.
