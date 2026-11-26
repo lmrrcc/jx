@@ -1,6 +1,7 @@
 package jx.fixture.rsc.client;
 
 import jx.Component;
+import jx.ActionState;
 import jx.Hooks;
 import jx.ServerFormAction;
 import jx.View;
@@ -13,6 +14,9 @@ public final class PostbackForm {
                         String note, String csrf, String operation, String build, boolean disabled) {}
     public static View render(Props props) {
         var action = Hooks.useActionState(props.action(), NoteContracts.INITIAL, props.permalink());
+        return form(props, action);
+    }
+    static View form(Props props, ActionState<NoteState> action) {
         return (
             <section data-testid={props.name()}>
                 <h2>{props.name()}</h2>

@@ -2,6 +2,7 @@ import {createFromFetch, createFromReadableStream, encodeReply} from 'react-serv
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {createElement, useEffect, StrictMode, Suspense} from 'react';
 import {manifest} from '../client/target/jx/references/public.mjs';
+import {replayTree, replayGate} from './hydration-replay.js';
 const contracts = new Map(manifest.entries.filter(entry => entry.kind === 'FUNCTION' || entry.kind === 'FORM').map(entry => [entry.id, entry]));
 const side = new URL(location.href).searchParams.get('side');
 const csrf = document.querySelector('meta[name="csrf"]').content;
@@ -49,7 +50,13 @@ if (new URL(location.href).searchParams.get('nativeProbe') === '1') {
     }, []);
     return children;
   }
-  const tree = createElement(Committed, null, envelope.tree);
+  let content = envelope.tree;
+  if (new URL(location.href).searchParams.get('replay') === '1') {
+    const gate = replayGate();
+    globalThis.__postbackReplay = gate;
+    content = replayTree(content, gate);
+  }
+  const tree = createElement(Committed, null, content);
   if (side === 'jx') {
     const java = await import('./jx-client.js');
     java.runtime.hydrate(tree, envelope.formState, message => globalThis.__postbackErrors.push(message), strict);

@@ -246,7 +246,8 @@ async function start() {
         const save = exported(side, 'notes.save.v1');
         const props = {save, other: otherAction, bound: save.bind(null, 'signature-probe'), note: value.subject + '-note', build: metadata.build,
           csrf: value.csrf, operation: token(), permalink: automatic ? null : '/notes' + suffix, otherPermalink: automatic ? null : '/other' + suffix,
-          primaryKey: automatic && url.searchParams.get('shift') === '1' && request.method === 'POST' ? 'moved' : 'original'};
+          primaryKey: automatic && url.searchParams.get('shift') === '1' && request.method === 'POST' ? 'moved' : 'original',
+          replay: url.searchParams.get('replay') === '1'};
         let tree;
         if (nativeProps) {
           const preview = exported(side, 'notes.preview.v1'), note = value.subject + '-note';
@@ -264,7 +265,7 @@ async function start() {
         });
         stream = collected;
         const flight = await Promise.race([collected.promise, ended]);
-        const rendering = ssr.render(flight, side, mode, strict); cancelSsr = rendering.cancel;
+        const rendering = ssr.render(flight, side, mode, strict, url.searchParams.get('replay') === '1'); cancelSsr = rendering.cancel;
         const html = await Promise.race([rendering.promise, ended]);
         if (closed) throw new Rejection(408);
         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});

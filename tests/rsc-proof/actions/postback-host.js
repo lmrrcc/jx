@@ -15,11 +15,11 @@ export function createSsrHost(directory, references) {
     else job.resolve(message.html);
   });
   return {
-    render(flight, side, mode, strict) {
+    render(flight, side, mode, strict, replay = false) {
       if (failure || jobs.size >= 8) throw failure || new Error('SSR host busy');
       const id = randomBytes(12).toString('hex'); let reject;
       const promise = new Promise((resolve, fail) => { reject = fail; jobs.set(id, {resolve, reject: fail}); });
-      worker.postMessage({type: 'render', id, flight, side, mode, strict});
+      worker.postMessage({type: 'render', id, flight, side, mode, strict, replay});
       return {promise, cancel() { if (jobs.delete(id)) { worker.postMessage({type: 'cancel', id}); reject(new Error('SSR request ended')); } }};
     },
     close() { failed(new Error('SSR host closed')); return worker.terminate(); }

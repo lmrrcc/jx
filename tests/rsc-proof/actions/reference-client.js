@@ -26,8 +26,9 @@ export function NotesForm({preview: previewAction, save, note}) {
     h('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender form'),
     h('p', {'data-testid': 'state-identity'}, sameSnapshot ? 'same' : 'changed'), h('p', {'data-testid': 'pulse'}, pulse));
 }
-function PostbackForm({action: server, name, permalink, note, csrf, operation, build, disabled}) {
-  const [state, action, pending] = useActionState(server, '0\nREADY\nFirst note', permalink === null ? undefined : permalink);
+function PostbackForm({action: server, name, permalink, note, csrf, operation, build, disabled, replay}) {
+  const clientAction = (previous, fields) => server(previous, fields);
+  const [state, action, pending] = useActionState(replay ? clientAction : server, '0\nREADY\nFirst note', permalink === null ? undefined : permalink);
   const split = state.indexOf('\n'), second = state.indexOf('\n', split + 1);
   return h('section', {'data-testid': name}, h('h2', null, name), h('form', {action},
     h('input', {type: 'hidden', name: 'note', value: note}),
