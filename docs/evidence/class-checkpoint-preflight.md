@@ -134,10 +134,37 @@ metadata/link checks, baseline ledger structure, gate-step alignment and diff
 whitespace checks passed. These checks do not replace the pending publication gate.
 
 No full conformance matrix, mutation campaign, push gate or Verify ran for this
-standalone slice. A loader-preflight-bypass mutation is prepared but unrun. The
+standalone slice. The loader-preflight-bypass mutation was subsequently executed
+on the later integrated source as recorded below. The
 subsequent [protocol-4 integration](class-checkpoint-hot-integration.md) preserves
 the root-binding checks and passes 208 JVM tests, all 71 runtime checks and the
 five checks against an actual Maven-generated hot bootstrap. The original
 standalone version-2 evidence above is retained separately. Compiler registry discovery/generated neutral
 entrypoints, incoming owner presence, hidden/discarded work and arbitrary
 initializer/codec safety remain separate open requirements.
+
+## Focused loader mutation on the later integrated source
+
+On `89e71df`, **126 JVM checks** and actual TeaVM compilation passed in 5.588 s,
+followed by all five preflight and five Pure checkpoint checks in Chrome (3.9 s).
+The `loader-preflight-bypass` mutation changes the non-empty-class branch in
+`jx-dev-client.js` to `if (false && checkpoint.classes.length)`. The actual loader
+is loaded by the unchanged test harness; no simulated replacement algorithm is
+used.
+
+The mutation was **killed**, with three failures and two passes in 14.1 s.
+Throwing and invalid candidate decoders lost the old live DOM, while a missing
+registry was incorrectly accepted. Direct registry validation and export
+discovery remained green. Restoring the loader returned the combined selection
+to **10 passes in 3.4 s**. Source and compiled TeaVM/browser output were restored
+before releasing the exclusive mutation window.
+
+This closes the prepared focused mutation, not the full conformance, incoming
+ownership, hidden/discarded state, release gate or Verify requirements. The
+preflight test used the ESM transport; the earlier actual Maven bootstrap proof
+remains separate. No pair or historical conformance mutation credit is added.
+The simultaneous Pure qualification has its own [complete record](pure-class-checkpoint.md#mutation-qualification-after-retained-view-integration),
+including an older target that survived after its path was superseded.
+
+Logs use `/private/tmp/jx-checkpoint-mutants-` with `baseline-build.log`,
+`initial.log`, `preflight.log`, `restored-build.log`, and `baseline.log` (restored).
