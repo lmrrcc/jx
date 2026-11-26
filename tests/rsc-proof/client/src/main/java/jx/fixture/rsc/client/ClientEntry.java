@@ -48,4 +48,7 @@ public final class ClientEntry {
     }
     @JSExport public static boolean sameNativeDate(JSObject source) { return DateHandlesProbe.sameNative(source); }
     @JSExport public static void mutateNativeDate(JSObject source, String mode) { DateHandlesProbe.mutateNative(source, mode); }
+    @JSExport public static JSObject temporaryApplication() {
+        return jx.react.React.element(jx.Views.component(TemporaryApp.JX,null));
+    }
 }

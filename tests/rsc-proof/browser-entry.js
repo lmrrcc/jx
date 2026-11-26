@@ -3,6 +3,12 @@ import {Children, cloneElement, createElement, Fragment, isValidElement, use, us
 import {createRoot} from 'react-dom/client';
 import {createFromFetch} from 'react-server-dom-webpack/client.browser';
 const parameters = new URLSearchParams(location.search);
+if (parameters.get('mode') === 'temporary') {
+  const tree = parameters.get('side') === 'reference'
+    ? createElement((await import('./temporary-reference-client.js')).TemporaryApp)
+    : (await import('./client/target/browser/application.js')).temporaryApplication();
+  createRoot(document.getElementById('app')).render(tree);
+} else {
 const query = new URLSearchParams({side: parameters.get('side') || 'jx', request: parameters.get('request') || 'alpha'});
 if (parameters.has('mode')) query.set('mode', parameters.get('mode'));
 if (parameters.has('file')) query.set('file', parameters.get('file'));
@@ -30,3 +36,4 @@ globalThis.__rscCaught = [];
 createRoot(document.getElementById('app'), {onCaughtError(error) {
   globalThis.__rscCaught.push({message: String(error.message), digest: error.digest || null});
 }}).render(createElement(Suspense, {fallback: 'Loading Flight'}, createElement(Page)));
+}

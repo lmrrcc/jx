@@ -11,6 +11,7 @@ import {renderToPipeableStream, registerClientReference} from 'react-server-dom-
 import {server as java} from './target/server.cjs';
 import {validateManifest} from './manifest.js';
 import {createRequest} from './request-reference.js';
+import {handleTemporary} from './temporary-host.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(here, 'target/site');
@@ -50,6 +51,7 @@ const http = createServer(async (request, response) => {
       response.writeHead(400).end('Invalid request'); return;
     }
     const url = new URL(request.url, origin);
+    if (await handleTemporary(request,response,url,origin)) return;
     if (request.method === 'GET' && url.pathname === '/stream-state') {
       const token = url.searchParams.get('token');
       const audit = audits.get(token);
