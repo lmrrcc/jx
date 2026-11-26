@@ -7,9 +7,9 @@ react:useInsertionEffect	hook	supported	insertion-effect	Hooks.useInsertionEffec
 react:useEffectEvent	hook	supported	effect-event	Hooks.useEffectEvent		Typed for Runnable and Consumer callbacks
 react:useRef	hook	supported	ref-persist,dom-ref-focus,combined-transition-cancel	Hooks.useRef, Hooks.useDomRef		A ref retains the fixture-local operation owner across urgent and transition renders
 react:useImperativeHandle	hook	supported	imperative-handle,combined-imperative-handles	Hooks.useImperativeHandle		The handle is published through a Ref passed as a prop
-react:useContext	hook	supported	context-nested,combined-keyed-context,combined-portal-lifecycle,combined-server-stream	Hooks.useContext		Memoized consumers retain local state while context changes
+react:useContext	hook	supported	context-nested,combined-keyed-context,combined-portal-lifecycle,combined-server-stream,memoized-portal	Hooks.useContext		Memoized consumers retain local state while context changes
 react:createContext	api	supported	context-nested,class-context	Hooks.createContext, Context.provide, ClassComponentType.normalWithContext, ClassComponentType.pureWithContext	R-28	Native class contextType merged in PR53 with green local gate and both Verify checks; consumer passes eight integrated React/JX projects and captured-context mutant killed after a passing baseline
-react:useMemo	hook	supported	memo-recompute	Hooks.useMemo		
+react:useMemo	hook	supported	memo-recompute,memoized-portal	Hooks.useMemo		Retained values include portal descriptions
 react:useCallback	hook	supported	callback-identity,combined-keyed-refs	Hooks.useCallback		Memoized callback refs replace attachments only when dependencies change
 react:useId	hook	supported	use-id,hydrate-server	Hooks.useId		Server and client identifiers compared across hydration
 react:useSyncExternalStore	hook	supported	external-store,hydrate-server,combined-activity-store,combined-optimistic-store	Hooks.useSyncExternalStore, ExternalStore.serverSnapshot		Activity hides subscriptions and restores the latest snapshot
@@ -46,7 +46,7 @@ react:version	constant	supported	runtime-utilities,server-runtime-versions,runti
 react/jsx-runtime:jsx	compiler	equivalent	attributes	Markup lowering		JX lowers markup to Views calls, not to the JSX runtime
 react/jsx-runtime:jsxs	compiler	equivalent	children-prop	Markup lowering		
 react/jsx-runtime:Fragment	compiler	equivalent	fragment	<>...</>		
-react-dom:createPortal	api	supported	portal,combined-portal-lifecycle	React.portal, React.documentBody		A view factory; the target is a DomElement
+react-dom:createPortal	api	supported	portal,combined-portal-lifecycle,memoized-portal	React.portal, React.documentBody		A view factory; the target is a DomElement
 react-dom:flushSync	api	supported	flush-sync	React.flushSync		
 react-dom:useFormStatus	hook	supported	form-status,combined-action-queue,form-files	Hooks.useFormStatus, FormStatus		Typed action identity and separate actionUrl for URL submissions; primary/override/dispatcher/native replay and URL paths pass focused modes; typed files and stable handles pass focused modes; integration/full bench pending
 react-dom:requestFormReset	api	supported	form-reset	React.requestFormReset		

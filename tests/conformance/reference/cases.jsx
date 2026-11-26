@@ -3,6 +3,7 @@
 import { StateCounter } from './cases/state-counter.jsx';
 import { RuntimeUtilities } from './cases/runtime-utilities.jsx';
 import { CombinedPortalLifecycle } from './cases/combined-portal-lifecycle.jsx';
+import { MemoizedPortal } from './cases/memoized-portal.jsx';
 import { CombinedResourceHydration } from './cases/combined-resource-hydration.jsx';
 import { StateLazyInit } from './cases/state-lazy-init.jsx';
 import { CallableState } from './cases/callable-state.jsx';
@@ -130,6 +131,7 @@ import { ClassNullConfig } from './cases/class-null-config.jsx';
 export const cases = {
   'runtime-utilities': RuntimeUtilities,
   'combined-portal-lifecycle': CombinedPortalLifecycle,
+  'memoized-portal': MemoizedPortal,
   'combined-keyed-context': CombinedKeyedContext,
   'combined-activity-store': CombinedActivityStore,
   'combined-children-map': CombinedChildrenMap,
