@@ -1,0 +1,38 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Context;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.react.React;
+
+/** The same portal value is reused across parent renders and at two React positions. */
+@Component
+public final class MemoizedPortal {
+    static final Context<String> THEME = Hooks.createContext("outside");
+
+    public static View render() {
+        State<Boolean> opened = Hooks.useState(false);
+        State<Boolean> duplicate = Hooks.useState(false);
+        State<Integer> pulse = Hooks.useState(0);
+        State<String> theme = Hooks.useState("light");
+        // Opening after an event keeps initial server rendering free of DOM operations.
+        View portal = Hooks.useMemo(() -> opened.value()
+                ? React.portal(React.documentBody(), <MemoizedPortalChild />) : null,
+                Dependencies.of(opened.value()));
+        return (
+            <main>
+                <button onClick={event -> opened.set(true)}>Open memoized portal</button>
+                <button onClick={event -> opened.set(false)}>Close memoized portal</button>
+                <button onClick={event -> pulse.update(value -> value + 1)}>Pulse portal parent</button>
+                <button onClick={event -> theme.set("dark")}>Change memoized portal context</button>
+                <button onClick={event -> duplicate.update(value -> !value)}>Toggle duplicate portal</button>
+                <output data-testid="portal-parent-pulse">{pulse.value()}</output>
+                <output data-testid="portal-copies">{duplicate.value() ? "two" : "one"}</output>
+                {THEME.provide(theme.value(), portal, duplicate.value() ? portal : null)}
+            </main>
+        );
+    }
+}
