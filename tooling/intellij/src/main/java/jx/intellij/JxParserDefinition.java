@@ -35,6 +35,14 @@ public final class JxParserDefinition implements ParserDefinition {
         return node.getElementType() == JAVA_HOST ? new JxJavaInjectionHost(node) : new com.intellij.extapi.psi.ASTWrapperPsiElement(node);
     }
     @Override public @NotNull PsiFile createFile(@NotNull FileViewProvider provider) {
-        return new PsiFileBase(provider, JxLanguage.INSTANCE) { @Override public @NotNull FileType getFileType() { return JxFileType.INSTANCE; } };
+        var file = new PsiFileBase(provider, JxLanguage.INSTANCE) { @Override public @NotNull FileType getFileType() { return JxFileType.INSTANCE; } };
+        // IU 261 validates injected marker offsets against the shorter host before
+        // mapping them back. Even a signatures-only projection fails for authored
+        // methods after expanded markup. Set the public, file-local gutter flag at
+        // creation: setting it during injection is too late for the first daemon pass.
+        // Java inspections/quick fixes and authored JX Run markers remain enabled;
+        // native injected override/annotation gutters remain a compatibility limit.
+        com.intellij.util.InjectionUtils.setCollectLineMarkersForInjectedFiles(file, false);
+        return file;
     }
 }

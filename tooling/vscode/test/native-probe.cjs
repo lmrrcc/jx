@@ -2,9 +2,9 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const { runTests } = require('@vscode/test-electron');
 
-(async () => {
+async function run() {
   const base = path.resolve(__dirname, '..');
-  const root = path.join(base, '.vscode-test/native-java');
+  const root = path.join(base, '.vscode-test/jdt');
   const workspace = path.join(root, 'workspace');
   const extension = path.join(root, 'probe');
   const extensions = path.join(root, 'extensions');
@@ -27,8 +27,13 @@ const { runTests } = require('@vscode/test-electron');
     (await fs.readdir(installed)).find(name => name.startsWith('redhat.java-1.58.0')) ?? 'missing-redhat.java-1.58.0');
   const link = path.join(extensions, path.basename(javaExtension));
   try { await fs.symlink(javaExtension, link, 'dir'); } catch (error) { if (error.code !== 'EEXIST') throw error; }
-  await runTests({ vscodeExecutablePath: process.env.VSCODE_EXECUTABLE_PATH,
+  const executableOption = process.argv.indexOf('--vscode');
+  const executable = executableOption < 0 ? process.env.VSCODE_EXECUTABLE_PATH : process.argv[executableOption + 1];
+  if (!executable) throw new Error('Pass --vscode or set VSCODE_EXECUTABLE_PATH; the native probe does not silently choose another IDE.');
+  await runTests({ vscodeExecutablePath: executable,
     extensionDevelopmentPath: extension, extensionTestsPath: path.join(__dirname, 'native-probe-suite.cjs'),
-    launchArgs: [workspace, '--extensions-dir', extensions, '--user-data-dir', path.join(root, 'user-data'), '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes'],
+    launchArgs: [workspace, '--extensions-dir', extensions, '--user-data-dir', path.join(root, 'u'), '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes'],
     extensionTestsEnv: { JX_NATIVE_PROBE: '1' } });
-})().catch(failure => { console.error(failure); process.exitCode = 1; });
+}
+module.exports = { run };
+if (require.main === module) run().catch(failure => { console.error(failure); process.exitCode = 1; });

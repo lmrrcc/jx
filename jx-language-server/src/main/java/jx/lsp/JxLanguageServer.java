@@ -113,9 +113,12 @@ public final class JxLanguageServer implements LanguageServer, TextDocumentServi
                 String sourceUri = generated.source().path().toAbsolutePath().normalize().toUri().toString();
                 Document sourceDocument = analysis.documents().values().stream()
                         .filter(document -> document.path().equals(generated.source().path())).findFirst().orElse(null);
+                var tags = params.includeComponentTags() ? EditorTags.collect(generated.source(), analysis.compilation())
+                        : new EditorTags.Result(false, List.of());
                 files.add(new EditorProjectionResult.File(sourceUri, sourceDocument == null ? null : sourceDocument.version(),
                         generated.source().content(), generated.relativePath().toString().replace('\\', '/'),
-                        generated.javaSource(), generated.sourceMap().segments(), generated.sourceMap().sourceLength(), generated.topLevelTypes()));
+                        generated.javaSource(), generated.sourceMap().segments(), generated.sourceMap().sourceLength(), generated.topLevelTypes(),
+                        tags.complete(), tags.tags()));
             }
             var represented = files.stream().map(EditorProjectionResult.File::sourceUri).collect(java.util.stream.Collectors.toSet());
             var unavailable = analysis.project().sources().stream().map(source -> source.path().toAbsolutePath().normalize().toUri().toString())

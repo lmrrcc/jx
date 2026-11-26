@@ -9,9 +9,11 @@ interface Segment { generatedStart: number; length: number; sourceStart: number;
 interface ProjectionFile {
   sourceUri: string; version: number | null; sourceText: string; relativeJavaPath: string; javaText: string;
   segments: Segment[]; sourceLength: number; topLevelTypes: string[];
+  tagsComplete?: boolean; componentTags?: { qualifiedName: string; span: { start: number; end: number } }[];
 }
 interface Projection { protocolVersion: number; projectUri: string; files: ProjectionFile[]; unavailable?: string[] }
 interface NativeFile { sourceUri: string; javaUri: string }
+interface RenameTarget { javaUri: string; qualifiedName: string; name: string }
 interface JavaApi { serverReady(): Promise<boolean>; serverMode: string }
 interface Prepared { file: MappedFile; position: protocol.Position; client: LanguageClient; version: number; document: vscode.TextDocument }
 
@@ -64,7 +66,7 @@ export class MappedFile {
     const range = this.sourceRange(edit.range);
     return range ? { ...edit, range } : undefined;
   }
-  renameEdits(edit: protocol.TextEdit, oldName: string, newName: string): protocol.TextEdit[] | undefined {
+  renameEdits(edit: protocol.TextEdit, oldName: string, newName: string, provenType = false): protocol.TextEdit[] | undefined {
     const direct = this.edit(edit);
     if (direct) return [direct];
     // JDT may coalesce several replacements into one edit spanning unchanged generated markup.
@@ -80,7 +82,15 @@ export class MappedFile {
       if (before[index][0] !== oldName || after[index][0] !== newName) return undefined;
       const begin = start + before[index].index!;
       const mapped = this.edit({ range: { start: position(this.projection.javaText, begin), end: position(this.projection.javaText, begin + oldName.length) }, newText: newName });
-      if (!mapped) return undefined;
+      if (!mapped) {
+        // Only native IType rename may touch generated references to that type.
+        // They are regenerated, never copied to authored source. An edit crossing
+        // a copied/synthetic boundary remains invalid, even for a type rename.
+        const synthetic = this.projection.segments.find(segment => !segment.linear
+          && begin >= segment.generatedStart && begin + oldName.length <= segment.generatedStart + segment.length);
+        if (!provenType || !synthetic) return undefined;
+        continue;
+      }
       result.push(mapped);
     }
     return result;
@@ -94,6 +104,7 @@ export class JavaEditing implements vscode.Disposable {
   private readonly diagnostics = vscode.languages.createDiagnosticCollection('jx-java');
   private readonly sessions = new Map<string, string>();
   private readonly projectSources = new Map<string, Set<string>>();
+  private readonly incompleteProjects = new Set<string>();
   private readonly files = new Map<string, MappedFile>();
   private readonly sources = new Map<string, MappedFile>();
   private readonly completions = new WeakMap<vscode.CompletionItem, { prepared: Prepared; raw: protocol.CompletionItem }>();
@@ -176,12 +187,12 @@ export class JavaEditing implements vscode.Disposable {
   private invoke<T>(name: string, value: unknown, token?: vscode.CancellationToken): Promise<T> {
     return Promise.resolve(vscode.commands.executeCommand<T>('java.execute.workspaceCommand', `jx.java.${name}`, value, ...(token ? [token] : [])));
   }
-  private async sync(document: vscode.TextDocument, token?: vscode.CancellationToken): Promise<LanguageClient | undefined> {
+  private async sync(document: vscode.TextDocument, token?: vscode.CancellationToken, includeComponentTags = false): Promise<LanguageClient | undefined> {
     await this.initialize();
     const client = this.getClient();
     if (!client?.isRunning() || token?.isCancellationRequested) return undefined;
     const version = document.version;
-    const params = { uri: document.uri.toString(), version };
+    const params = { uri: document.uri.toString(), version, includeComponentTags };
     const projection = token
       ? await client.sendRequest<Projection>('jx/editorProjection', params, token)
       : await client.sendRequest<Projection>('jx/editorProjection', params);
@@ -204,6 +215,8 @@ export class JavaEditing implements vscode.Disposable {
       if (!projection.files.some(file => key(file.sourceUri) === uri)) this.diagnostics.delete(vscode.Uri.parse(uri));
     }
     this.projectSources.set(projection.projectUri, new Set(projection.files.map(file => key(file.sourceUri))));
+    if (projection.unavailable?.length) this.incompleteProjects.add(projection.projectUri);
+    else this.incompleteProjects.delete(projection.projectUri);
     for (const uri of projection.unavailable ?? []) this.diagnostics.delete(vscode.Uri.parse(uri));
     for (const input of projection.files) {
       const destination = native.find(value => key(value.sourceUri) === key(input.sourceUri));
@@ -219,9 +232,9 @@ export class JavaEditing implements vscode.Disposable {
     this.serial = next;
     return next;
   }
-  private prepare(document: vscode.TextDocument, at: vscode.Position, token: vscode.CancellationToken): Promise<Prepared | undefined> {
+  private prepare(document: vscode.TextDocument, at: vscode.Position, token: vscode.CancellationToken, includeComponentTags = false): Promise<Prepared | undefined> {
     return (async () => {
-      const client = await this.sync(document, token);
+      const client = await this.sync(document, token, includeComponentTags);
       const file = this.sources.get(document.uri.toString());
       if (!client || !file || file.projection.version !== document.version) return undefined;
       const generated = file.generatedPosition(at);
@@ -234,7 +247,8 @@ export class JavaEditing implements vscode.Disposable {
       && this.sources.get(prepared.document.uri.toString())?.projection.javaText === prepared.file.projection.javaText
       && [...(this.projectSources.get(prepared.file.projectUri ?? '') ?? [])].every(uri => {
         const open = vscode.workspace.textDocuments.find(document => document.uri.toString() === uri);
-        return !open || open.version === this.sources.get(uri)?.projection.version;
+        const projection = this.sources.get(uri)?.projection;
+        return !open || (projection?.version == null ? open.getText() === projection?.sourceText : open.version === projection.version);
       });
   }
   private locations(locations: protocol.Location[]): vscode.Location[] {
@@ -300,39 +314,111 @@ export class JavaEditing implements vscode.Disposable {
     return this.current(entry.prepared, token) ? this.mappedCompletion(raw, entry.prepared) ?? item : item;
   }
   private async rename(document: vscode.TextDocument, at: vscode.Position, newName: string, token: vscode.CancellationToken): Promise<vscode.WorkspaceEdit | undefined> {
-    const prepared = await this.prepare(document, at, token); if (!prepared) return undefined;
+    const prepared = await this.prepare(document, at, token, true); if (!prepared) return undefined;
+    const selected = await this.invoke<RenameTarget | null>('renameTarget', { ...this.params(prepared), newName }, token);
+    const structural = selected ? this.files.get(key(selected.javaUri)) : undefined;
+    if (selected && (!structural || structural.projectUri !== prepared.file.projectUri || !structural.projection.topLevelTypes.includes(selected.qualifiedName)))
+      throw new Error('Native class rename target is not in the current JX projection');
+    const oldName = selected?.name ?? document.getText(document.getWordRangeAtPosition(at));
+    let destination: vscode.Uri | undefined;
+    if (structural) {
+      const source = vscode.Uri.parse(structural.projection.sourceUri);
+      if (path.posix.basename(source.path) !== oldName + '.jx' || !/^[\p{ID_Start}_$][\p{ID_Continue}$]*$/u.test(newName))
+        throw new Error('Class rename requires a matching top-level .jx filename and Java identifier');
+      destination = source.with({ path: path.posix.join(path.posix.dirname(source.path), newName + '.jx') });
+      if (destination.toString() === source.toString()) return new vscode.WorkspaceEdit();
+      try { await vscode.workspace.fs.stat(destination); throw new Error('The class rename destination already exists'); }
+      catch (error) { if (!(error instanceof vscode.FileSystemError) || error.code !== 'FileNotFound') throw error; }
+      if (this.incompleteProjects.has(prepared.file.projectUri ?? '')
+          || [...(this.projectSources.get(prepared.file.projectUri ?? '') ?? [])].some(uri => this.sources.get(uri)?.projection.tagsComplete !== true))
+        throw new Error('Complete and resolve all component tags before a structural class rename');
+    }
     const ordinaryVersions = new Map(vscode.workspace.textDocuments.filter(value => value.languageId === 'java')
       .map(value => [value.uri.toString(), { version: value.version, text: value.getText() }]));
     const raw = await this.invoke<protocol.WorkspaceEdit>('rename', { ...this.params(prepared), newName }, token);
     if (!this.current(prepared, token)) throw new Error('The JX document changed during rename; try again');
+    // JDT returns an empty edit for rejected refactorings (for example a type
+    // collision). Never manufacture tag/file changes after that native refusal.
+    if (structural && (!raw || !Object.values(raw.changes ?? {}).some(edits => edits.length > 0)
+        && !(raw.documentChanges ?? []).some(change => 'textDocument' in change && change.edits.length > 0)))
+      throw new Error('Native Java class rename was rejected; no files were changed');
     const changes: Record<string, protocol.TextEdit[]> = {};
-    const oldName = document.getText(document.getWordRangeAtPosition(at));
+    const checked = new Map<string, { document: vscode.TextDocument; version: number; text: string }>();
+    const checkSource = async (file: MappedFile) => {
+      const open = await vscode.workspace.openTextDocument(vscode.Uri.parse(file.projection.sourceUri));
+      if (open.getText() !== file.projection.sourceText || file.projection.version != null && open.version !== file.projection.version)
+        throw new Error('A JX document changed during rename; try again');
+      checked.set(file.projection.sourceUri, { document: open, version: open.version, text: open.getText() });
+    };
     const add = async (uri: string, edits: protocol.TextEdit[], nativeVersion?: number | null) => {
       const file = this.files.get(key(uri));
-      const chunks = file ? edits.map(edit => file.renameEdits(edit, oldName, newName)) : edits.map(edit => [edit]);
+      if (structural && file && file.projectUri !== prepared.file.projectUri)
+        throw new Error('Structural JX class rename across Maven modules is not supported; no files were changed');
+      if (!file && /\/target\/generated-(?:test-)?sources\/jx\//.test(vscode.Uri.parse(uri).path))
+        throw new Error('Rename cannot edit unowned generated JX Java output');
+      const chunks = file ? edits.map(edit => file.renameEdits(edit, oldName, newName, !!structural)) : edits.map(edit => [edit]);
       if (chunks.some(chunk => !chunk)) throw new Error('This Java rename changes generated markup; rename the component or prop in JX source instead');
       const mapped = chunks.flatMap(chunk => chunk ?? []);
       const target = file?.projection.sourceUri ?? uri;
       if (file) {
-        const open = await vscode.workspace.openTextDocument(vscode.Uri.parse(target));
-        if (open.getText() !== file.projection.sourceText || file.projection.version !== null && open.version !== file.projection.version)
-          throw new Error('A JX document changed during rename; try again');
+        await checkSource(file);
       } else {
         const captured = ordinaryVersions.get(key(target));
         const open = vscode.workspace.textDocuments.find(value => value.uri.toString() === key(target));
         if (!captured || !open) throw new Error('Rename affects a closed Java file. Open it and retry.');
         if (open.version !== captured.version || open.getText() !== captured.text || nativeVersion != null && nativeVersion !== open.version)
           throw new Error('A Java document changed during rename; try again');
+        checked.set(target, { document: open, ...captured });
       }
       changes[target] = [...(changes[target] ?? []), ...mapped];
     };
     for (const [uri, edits] of Object.entries(raw.changes ?? {})) await add(uri, edits);
     for (const change of raw.documentChanges ?? []) {
-      if (!('textDocument' in change)) throw new Error('Java file moves are not supported for JX source');
+      if (!('textDocument' in change)) {
+        if (!structural || change.kind !== 'rename' || key(change.oldUri) !== key(structural.javaUri)
+            || key(change.newUri) !== key(vscode.Uri.parse(structural.javaUri).with({
+              path: path.posix.join(path.posix.dirname(vscode.Uri.parse(structural.javaUri).path), newName + '.java') }).toString()))
+          throw new Error('Native rename requires an unsupported file operation');
+        continue; // The corresponding authored file moves only after all checks below.
+      }
       if (change.edits.some(edit => !('newText' in edit))) throw new Error('Snippet edits are not supported during JX rename');
       await add(change.textDocument.uri, change.edits.filter((edit): edit is protocol.TextEdit => 'newText' in edit), change.textDocument.version);
     }
-    return prepared.client.protocol2CodeConverter.asWorkspaceEdit({ changes }, token);
+    if (structural && selected) {
+      for (const uri of this.projectSources.get(prepared.file.projectUri ?? '') ?? []) {
+        const file = this.sources.get(uri)!;
+        await checkSource(file);
+        for (const tag of file.projection.componentTags ?? []) if (tag.qualifiedName === selected.qualifiedName) {
+          if (!/^[\p{Lu}\p{Lt}]/u.test(newName) || file.projection.sourceText.slice(tag.span.start, tag.span.end) !== oldName)
+            throw new Error('The component tag changed or its new name is not an uppercase Java identifier');
+          const range = { start: position(file.projection.sourceText, tag.span.start), end: position(file.projection.sourceText, tag.span.end) };
+          (changes[file.projection.sourceUri] ??= []).push({ range, newText: newName });
+        }
+      }
+    }
+    if (!this.current(prepared, token) || [...checked.values()].some(value => value.document.version !== value.version || value.document.getText() !== value.text))
+      throw new Error('A source document changed during rename; try again');
+    for (const edits of Object.values(changes)) {
+      edits.sort((a, b) => a.range.start.line - b.range.start.line || a.range.start.character - b.range.start.character);
+      for (let index = 1; index < edits.length; index++) {
+        const previous = edits[index - 1], current = edits[index];
+        if (previous.range.end.line > current.range.start.line || previous.range.end.line === current.range.start.line && previous.range.end.character > current.range.start.character)
+          throw new Error('Native and markup rename edits overlap');
+      }
+    }
+    const converted = await prepared.client.protocol2CodeConverter.asWorkspaceEdit({ changes }, token);
+    // The real converter yields between files. Revalidate after conversion as well;
+    // otherwise typing/cancellation during that await could publish a stale edit.
+    if (!this.current(prepared, token) || [...checked.values()].some(value => value.document.version !== value.version || value.document.getText() !== value.text))
+      throw new Error('A source document changed during rename; try again');
+    if (!structural || !destination) return converted;
+    // File operations precede text edits in the editor's bulk-edit application.
+    // Target the moved document explicitly instead of editing the now absent old URI.
+    const result = new vscode.WorkspaceEdit();
+    result.renameFile(vscode.Uri.parse(structural.projection.sourceUri), destination, { overwrite: false });
+    for (const [uri, edits] of converted.entries())
+      result.set(key(uri.toString()) === key(structural.projection.sourceUri) ? destination : uri, edits);
+    return result;
   }
   private schedule(): void {
     if (this.timer) clearTimeout(this.timer);
@@ -369,7 +455,7 @@ export class JavaEditing implements vscode.Disposable {
         const owned = this.projectSources.get(project) ?? new Set<string>();
         if (vscode.workspace.textDocuments.some(document => document.languageId === 'jx' && owned.has(document.uri.toString()))) continue;
         await this.invoke('close', session);
-        this.sessions.delete(project); this.projectSources.delete(project);
+        this.sessions.delete(project); this.projectSources.delete(project); this.incompleteProjects.delete(project);
         for (const uri of owned) {
           const file = this.sources.get(uri);
           if (file) this.files.delete(key(file.javaUri));
@@ -429,7 +515,7 @@ export class JavaEditing implements vscode.Disposable {
     await this.serial.catch(() => undefined);
     const failures: unknown[] = [];
     for (const session of this.sessions.values()) try { await this.invoke('close', session); } catch (error) { failures.push(error); }
-    this.sessions.clear(); this.projectSources.clear(); this.files.clear(); this.sources.clear();
+    this.sessions.clear(); this.projectSources.clear(); this.incompleteProjects.clear(); this.files.clear(); this.sources.clear();
     if (failures.length) throw new AggregateError(failures, 'Could not release every native Java working copy');
   }
   async shutdown(): Promise<void> { this.dispose(); await this.shutdownCopies(); }

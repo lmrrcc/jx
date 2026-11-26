@@ -73,8 +73,13 @@ Main and test projections retain their separate Maven source scopes. References
 and edits map back to `.jx`. Edits that would
 change generated markup fail atomically; ordinary Java targets must be open before
 renaming a method from JX so their versions can be checked. Local-variable and method
-rename use native JDT references. Class/file rename, generated component
-references, formatting, and arbitrary Java refactorings are not advertised.
+rename use native JDT references. Class/file rename also maps constructors,
+self types and compiler-resolved opening/closing component tags within the same
+Maven project. It rejects name collisions, unresolved/incomplete tag mappings,
+cross-project JX references and changed document snapshots before returning edits.
+The source filename must match the owned top-level Java class. Ordinary Java
+targets must be open for class rename too. Formatting and arbitrary Java
+refactorings are not advertised. The internal JDT bridge bundle is 0.2.1.
 Closed sessions release their working copies. The bridge accepts up to 256 files
 and 16 Mi UTF-16 code units per project, with a 1 Mi code-unit limit per file and
 32 concurrent project sessions. Changed document versions invalidate pending results.
@@ -103,6 +108,16 @@ native editing fixture first builds the application and explicitly imports its
 generated source root with Maven's build-helper plugin. It verifies that native
 editing preserves generated files, maps Java-to-JX navigation, and renames a method
 across JX and an open ordinary Java file.
+The shared class fixture exercises typed context, derived/nullable state,
+generated state patches, incomplete Java expressions, imports and diagnostics.
+Its structural rename updates a paired-tag consumer that was not open in an
+editor, preserves strings/text with the same spelling, and moves the `.jx` file.
+Use `npm test -- --vscode /path/to/Code`; append `--classes` for only the class
+fixture plus restricted-workspace checks. The complete suite also runs the dev
+process checks above.
+`--restricted-only` resumes that profile after a trusted run has prepared the
+workspace and installed package; `--native` runs the independent JDT probe
+without a Maven application build.
 The installed Red Hat Java extension is included in the isolated test environment.
 `npm run test:native` separately exercises the native JDT bridge, including
 ordinary-Java source collision protection, separate main/test scopes, and working-copy cleanup.
