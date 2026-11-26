@@ -14,9 +14,9 @@ final class BrowserFiles {
     private BrowserFiles() {}
 
     static FormData.File create(byte[] contents, String name, String type, long modified) {
-        Objects.requireNonNull(contents, "File contents");
-        Objects.requireNonNull(name, "File name");
-        Objects.requireNonNull(type, "File type");
+        contents = Objects.requireNonNull(contents, "File contents");
+        name = Objects.requireNonNull(name, "File name");
+        type = Objects.requireNonNull(type, "File type");
         if (contents.length > FormData.File.MAX_READ_BYTES || name.length() > 1024 || type.length() > 256)
             throw new IllegalArgumentException("File contents or metadata exceeds its creation limit");
         if (modified < -9_007_199_254_740_991L || modified > 9_007_199_254_740_991L)
