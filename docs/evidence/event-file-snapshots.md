@@ -80,6 +80,34 @@ Logs: `/private/tmp/jx-event-files-red.log`,
 `/private/tmp/jx-event-files-focused.log`, and
 `/private/tmp/jx-event-files-full.log`.
 
-The curated count-budget mutant is registered. Its execution, together with the
-existing file-handle identity mutant, will be recorded separately; registration
-alone is not a kill result.
+## Scoped mutation qualification
+
+An isolated worktree at `3b7957c` first passes the same eight focused Chrome
+projects in **13.4 s**, using physically copied, byte-identical qualified browser
+and lazy artifacts. Each subsequent mutation rebuilds the Java/TeaVM artifacts
+and server/lazy bundles before executing the shared differential journey:
+
+| Curated mutation | Observed result |
+| --- | --- |
+| `event-file-count-bypassed` | Killed: all three interactive JX modes accept five files instead of rejecting the four-file budget; five reference/static projects pass, in 22.6 s |
+| `form-file-identity-recreated` | Killed: all three interactive JX modes report `same=false` for repeated input queries; five reference/static projects pass, in 21.6 s |
+
+The second mutation runs only after restoring the first. These are **two killed,
+zero survived, zero unusable** selected mutants, not a full-catalog result.
+The intentional mutation builds use `-DskipTests` and establish no additional
+JVM-test result. The earlier 213 passing JVM checks are the ordinary qualification.
+After restoring both sources, `git diff --exit-code` is clean. A fresh Java/TeaVM
+package passes in **18.702 s**, the server/lazy bundles are rebuilt, and all eight
+focused projects pass again in **12.4 s**. No mutated artifact remains in use.
+
+Commands, from the isolated mutation worktree:
+
+```sh
+./mvnw -B -ntp -Dmaven.repo.local=/private/tmp/jx-event-file-mutants/.cache/maven-repository -DskipTests -pl jx-maven-plugin,tests/conformance -am package
+npm run build:bench-server
+npm run build:bench-lazy
+env BENCH_PORT=59193 node_modules/.bin/playwright test -c tests/conformance/playwright.config.js tests/conformance/specs/event-files.spec.js
+```
+
+Logs are `/private/tmp/jx-event-files-mutants-baseline.log` and the
+`/private/tmp/jx-event-files-mutants-{count,identity,restore}-{build,test}.log` files.
