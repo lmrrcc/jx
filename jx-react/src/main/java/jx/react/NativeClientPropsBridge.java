@@ -8,6 +8,8 @@ import jx.NativeClientPropsContract.FunctionSlot;
 import jx.NativeClientPropsContract.FormSlot;
 import jx.NativeClientPropsContract.PromiseSlot;
 import jx.NativeClientPropsContract.FileSlot;
+import jx.NativeClientPropsContract.DateSlot;
+import java.time.Instant;
 import jx.FormData;
 import jx.Promise;
 import jx.ServerFunction;
@@ -34,6 +36,7 @@ final class NativeClientPropsBridge {
                 case FormSlot<P,?> form -> form(form, props);
                 case PromiseSlot<P,?> promise -> promise(promise, props);
                 case FileSlot<P> file -> BrowserFiles.encode(file.value().apply(props), file.maxBytes());
+                case DateSlot<P> date -> BrowserDates.encode(date, date.value().apply(props));
             };
             var metadata = contract.layout().get(i);
             append(slots, metadata.name(), metadata.kind().name(), metadata.id(), metadata.input(), metadata.output(), value);
@@ -83,6 +86,9 @@ final class NativeClientPropsBridge {
             }
             @Override public FormData.File get(FileSlot<P> field) {
                 return BrowserFiles.decode(value(checked, contract.index(field)), field.maxBytes());
+            }
+            @Override public Instant get(DateSlot<P> field) {
+                return BrowserDates.decode(field, value(checked, contract.index(field)));
             }
         });
     }
@@ -191,6 +197,13 @@ final class NativeClientPropsBridge {
             if (!Number.isSafeInteger(size) || size < 0 || size > limit ||
                 typeof file.name !== 'string' || file.name.length > 1024 || type.length > 256 ||
                 !Number.isSafeInteger(file.modified)) throw new TypeError('Native file metadata or size exceeds its contract');
+          }
+          else if (slot.kind === 'DATE') {
+            var millis;
+            try { millis = Date.prototype.getTime.call(slot.value); }
+            catch (_) { throw new TypeError('Native Date slot requires a Date'); }
+            if (!Number.isSafeInteger(millis) || Math.abs(millis) > 8640000000000000)
+              throw new TypeError('Invalid native Date instant');
           }
           else if (typeof slot.value !== 'function') throw new TypeError('Invalid native server reference');
           values.push(slot.value);

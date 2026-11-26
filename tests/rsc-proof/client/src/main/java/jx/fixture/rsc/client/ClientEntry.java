@@ -5,6 +5,7 @@ import jx.fixture.rsc.CounterPropsReferences;
 import jx.fixture.rsc.NativeNotesPropsReferences;
 import jx.fixture.rsc.DeferredPropsReferences;
 import jx.fixture.rsc.FilePropsReferences;
+import jx.fixture.rsc.DatePropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -17,7 +18,8 @@ public final class ClientEntry {
             CounterPropsReferences.exportCONTRACT(Counter.JX, Counter.Props::new),
             NativeNotesPropsReferences.exportCONTRACT(NativeNotes.JX, NativeNotes.Props::new),
             DeferredPropsReferences.exportCONTRACT(DeferredMessage.JX, DeferredMessage.Props::new),
-            FilePropsReferences.exportCONTRACT(FileViewer.JX, FileViewer.Props::new)));
+            FilePropsReferences.exportCONTRACT(FileViewer.JX, FileViewer.Props::new),
+            DatePropsReferences.exportCONTRACT(DateViewer.JX, DateViewer.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
@@ -36,4 +38,7 @@ public final class ClientEntry {
         return FilePropsProbe.createdElement(reference, mode);
     }
     @JSExport public static int maximumFileSize() { return FilePropsProbe.maximumFileSize(); }
+    @JSExport public static JSObject datePropsElement(JSObject reference, String mode) {
+        return DatePropsProbe.element(reference, mode);
+    }
 }

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.time.Instant;
 
 /** Shared client props with a bounded data codec and separately declared native Flight slots.
  * The data codec serializes only D. It never serializes a View, function, form or promise handle.
@@ -14,7 +15,7 @@ import java.util.function.Function;
  */
 public final class NativeClientPropsContract<P,D> {
     /** A declared native field. Slot identity belongs to its enclosing contract. */
-    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot {
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot, PromiseSlot, FileSlot, DateSlot {
         String name();
         Metadata metadata();
     }
@@ -79,7 +80,31 @@ public final class NativeClientPropsContract<P,D> {
         public FileSlot { name = slotName(name); fileLimit(maxBytes); Objects.requireNonNull(value); }
         @Override public Metadata metadata() { return new Metadata(name, Kind.FILE, "", Integer.toString(maxBytes), "native-file.v1"); }
     }
-    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE }
+    /** An immutable Java instant carried as a native Date. Only exact milliseconds
+     * within the native Date range are admitted; sub-millisecond precision is never
+     * silently discarded. A repeated native payload retains its Java identity, and
+     * mutating that native Date after adaptation is rejected. */
+    public record DateSlot<P>(String name, Function<P,Instant> value) implements Slot<P> {
+        private static final long LIMIT = 8_640_000_000_000_000L;
+        public DateSlot { name = slotName(name); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() { return new Metadata(name, Kind.DATE, "", "", "instant-ms.v1"); }
+        public long encodeValue(Instant instant) {
+            instant = Objects.requireNonNull(instant, "Native Date instant");
+            if (instant.getNano() % 1_000_000 != 0)
+                throw new IllegalArgumentException("Native Date requires exact millisecond precision");
+            final long millis;
+            try { millis = instant.toEpochMilli(); }
+            catch (ArithmeticException overflow) { throw new IllegalArgumentException("Instant exceeds native Date range", overflow); }
+            dateRange(millis);
+            return millis;
+        }
+        public Instant decodeValue(long milliseconds) { dateRange(milliseconds); return Instant.ofEpochMilli(milliseconds); }
+        private static void dateRange(long milliseconds) {
+            if (milliseconds < -LIMIT || milliseconds > LIMIT)
+                throw new IllegalArgumentException("Instant exceeds native Date range");
+        }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM, PROMISE, FILE, DATE }
     /** Public transport shape; IDs/schema metadata grant no server authority. */
     public record Metadata(String name, Kind kind, String id, String input, String output) {
         public Metadata {
@@ -94,6 +119,9 @@ public final class NativeClientPropsContract<P,D> {
                 if (!id.isEmpty() || !output.equals("native-file.v1") || !input.matches("0|[1-9][0-9]{0,6}"))
                     throw new IllegalArgumentException("Invalid native file slot metadata");
                 fileLimit(Integer.parseInt(input));
+            } else if (kind == Kind.DATE) {
+                if (!id.isEmpty() || !input.isEmpty() || !output.equals("instant-ms.v1"))
+                    throw new IllegalArgumentException("Invalid native Date slot metadata");
             } else {
                 ServerContracts.id(id); schema(input); schema(output);
                 if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
@@ -113,6 +141,8 @@ public final class NativeClientPropsContract<P,D> {
         default <T> Promise<T> get(PromiseSlot<P,T> field) { throw new UnsupportedOperationException("Reader does not support promise slots"); }
         /** Custom transport readers written before file slots fail explicitly. */
         default FormData.File get(FileSlot<P> field) { throw new UnsupportedOperationException("Reader does not support file slots"); }
+        /** Custom transport readers fail explicitly until they implement native Date slots. */
+        default Instant get(DateSlot<P> field) { throw new UnsupportedOperationException("Reader does not support Date slots"); }
     }
     private final String id, schema, dataSchema;
     private final WireCodec<D> data;
@@ -167,6 +197,7 @@ public final class NativeClientPropsContract<P,D> {
             @Override public <S> ServerFormAction<S> get(FormSlot<P,S> field) { index(field); return source.get(field); }
             @Override public <T> Promise<T> get(PromiseSlot<P,T> field) { index(field); return source.get(field); }
             @Override public FormData.File get(FileSlot<P> field) { index(field); return source.get(field); }
+            @Override public Instant get(DateSlot<P> field) { index(field); return source.get(field); }
         });
     }
     private static String bounded(String value) {

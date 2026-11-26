@@ -9,6 +9,9 @@ import jx.fixture.rsc.DeferredProps;
 import jx.fixture.rsc.DeferredPropsReferences;
 import jx.fixture.rsc.FileProps;
 import jx.fixture.rsc.FilePropsReferences;
+import java.time.Instant;
+import jx.fixture.rsc.DateProps;
+import jx.fixture.rsc.DatePropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import org.teavm.jso.JSBody;
@@ -28,6 +31,7 @@ public final class ServerEntry {
     @JSFunctor interface Note extends JSObject { void accept(String event); }
     @JSFunctor interface ObserverError extends JSObject { JSObject create(Note note); }
     @JSFunctor interface StreamRender extends JSObject { JSObject render(String label, JSObject client, JSObject source, Action release); }
+    @JSFunctor interface DateRender extends JSObject { JSObject render(String label, JSObject client, String mode); }
     public static void main(String[] arguments) {
         register((request, counter, data) -> {
             ComponentType<CounterProps> component = counter == null ? null : CounterPropsReferences.bindCONTRACT(counter);
@@ -56,6 +60,17 @@ public final class ServerEntry {
         });
         registerFile((label, client, source) -> ReactServerComponents.element(Views.component(
                 FilePropsReferences.bindCONTRACT(client), new FileProps(label, React.file(source)))));
+        registerDate((label, client, mode) -> {
+            long milliseconds = switch (mode) {
+                case "epoch" -> 0;
+                case "before" -> -1;
+                case "max" -> 8_640_000_000_000_000L;
+                case "min" -> -8_640_000_000_000_000L;
+                default -> throw new IllegalArgumentException("Unknown date fixture mode");
+            };
+            return ReactServerComponents.element(Views.component(DatePropsReferences.bindCONTRACT(client),
+                    new DateProps(label, Instant.ofEpochMilli(milliseconds))));
+        });
     }
     @JSBody(params = {"render", "cache", "outside", "asyncContext", "asyncShared", "observerError"}, script = "globalThis.__jxRscProof = {render, cache, outside, asyncContext, asyncShared, observerError};")
     private static native void register(Render render, CacheRender cache, Outside outside, AsyncContext asyncContext,
@@ -74,4 +89,6 @@ public final class ServerEntry {
     private static native JSObject streamHandle(JSObject element, Action close, Snapshot snapshot);
     @JSBody(params = "render", script = "globalThis.__jxRscProof.file = render;")
     private static native void registerFile(Render render);
+    @JSBody(params = "render", script = "globalThis.__jxRscProof.date = render;")
+    private static native void registerDate(DateRender render);
 }

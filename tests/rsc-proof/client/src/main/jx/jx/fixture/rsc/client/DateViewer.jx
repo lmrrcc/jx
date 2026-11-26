@@ -1,0 +1,23 @@
+package jx.fixture.rsc.client;
+
+import jx.*;
+import jx.fixture.rsc.DateProps;
+import java.time.Instant;
+
+@Component
+public final class DateViewer {
+    public record Props(DateProps data) {}
+    public static View render(Props props) {
+        Instant instant=props.data().value();
+        Ref<Instant> first=Hooks.useRef(instant);
+        State<Integer> pulse=Hooks.useState(0);
+        return <main>
+            <h1>Typed Flight date</h1>
+            <p data-testid="date-label">{props.data().label()}</p>
+            <output data-testid="date-millis">{instant.toEpochMilli()}</output>
+            <output data-testid="date-identity">{first.current()==instant?"same":"changed"}</output>
+            <button onClick={event -> pulse.update(value -> value+1)}>Rerender date</button>
+            <output data-testid="date-pulse">{pulse.value()}</output>
+        </main>;
+    }
+}

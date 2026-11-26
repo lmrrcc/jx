@@ -96,3 +96,15 @@ export function FileViewer({label, attachment}) {
     createElement('output', {'data-testid': 'file-pulse'}, pulse),
     createElement('output', {'data-testid': 'file-result'}, result));
 }
+
+export function DateViewer({label, value}) {
+  const first = useRef(value);
+  const [pulse, setPulse] = useState(0);
+  return createElement('main', null,
+    createElement('h1', null, 'Typed Flight date'),
+    createElement('p', {'data-testid': 'date-label'}, label),
+    createElement('output', {'data-testid': 'date-millis'}, value.getTime()),
+    createElement('output', {'data-testid': 'date-identity'}, first.current === value ? 'same' : 'changed'),
+    createElement('button', {onClick: () => setPulse(current => current + 1)}, 'Rerender date'),
+    createElement('output', {'data-testid': 'date-pulse'}, pulse));
+}
