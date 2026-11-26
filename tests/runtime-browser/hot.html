@@ -3,7 +3,9 @@ globalThis.__JX_HOT__ = {enabled: true, deferMain: true};
 globalThis.hotFixture = true;
 const initial = await import('/application.js?initial');
 globalThis.hotFixtureModule = initial;
-if (new URLSearchParams(location.search).get('fixture') === 'retained-lifecycle'
+if (new URLSearchParams(location.search).get('fixture') === 'retained-keyed'
+    && new URLSearchParams(location.search).get('reference') === '1') initial.mountNativeRetainedKeyedFixture();
+else if (new URLSearchParams(location.search).get('fixture') === 'retained-lifecycle'
     && new URLSearchParams(location.search).get('reference') === '1') initial.mountNativeRetainedLifecycleFixture();
 else if (new URLSearchParams(location.search).get('fixture') === 'view-binding'
     && new URLSearchParams(location.search).get('reference') === '1') initial.mountNativeViewFixture();
