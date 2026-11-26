@@ -106,8 +106,10 @@ the historical full campaign of 100. See the
 [class-runtime decision](decisions/0006-java-class-components.md) and the
 [interaction evidence record](ga-react-interactions.md) for the unchanged eventual
 118-feature / 6,903-pair scope and its limits. G0 remains open: the serialized lazy
-boundary and basic Node rendering/hydration proofs are delivered, while component
-JARs, exact shared contracts, authenticated packaging and protected SSR data still
+boundary and basic Node rendering/hydration proofs are delivered. Component JAR
+source `2545bf1` now passes 178 JVM checks and a standalone Maven/Chrome consumer;
+its integration/gate/Verify remain pending ([evidence](evidence/component-library-jar.md)).
+Exact shared contracts, authenticated packaging and protected SSR data still
 need their complete evidence. Existing editor packages,
 the todo API and hot updates are useful baselines, not completion of their GA
 qualification packages. The Cherry Test unit/coverage baseline is delivered;
@@ -262,7 +264,7 @@ exists, not when its document or skeleton module lands.
 | GA-02 | Portfolio routes, owners and pilot selection / M | — | M1 / M | Canonical deployments and required journeys agreed; old-UI behavior/performance captured. **Done 2026-11-21** — [task file](ga-02-portfolio.md) | ✅ done |
 | GA-03 | Browser async ownership design / R | GA-01 | M1 / S | One HTTP/Elm/loader/Suspense cancellation/error model demonstrated in a spike | ⬜ planned |
 | GA-04 | Shared contract, codec and exact-value spike / C | GA-03 | M1 / M | One DTO/operation definition; real Spring/browser round trip, decimal/long/null boundaries | ⬜ planned |
-| GA-05 | Component-library JAR ABI spike / L | GA-01 | M1 / S | Independent producer and consumer, no source copying, metadata version failure tested | ⬜ planned |
+| GA-05 | Component-library JAR ABI spike / L | GA-01 | M1 / S | Independent producer and consumer, no source copying, metadata version failure tested | 🟡 local proof passes at `2545bf1`: ABI1, 178 JVM checks, standalone Maven package and Chrome; integration/gate/Verify pending |
 | GA-06 | Lazy-chunk Java identity spike / R | GA-05 | M1 / M | Lazy route absent initially; domain values/context/callbacks cross safely; no duplicate React. M1-22/M1-23 prove the serialized boundary; independent library consumption and automatic application packaging remain | 🟡 partial |
 | GA-07 | React SSR→hydration spike / W | GA-03 | M1 / M | Protected data-dependent route, scoped API/auth, two simultaneous identities, immutable hydration snapshot, abort and no duplicate fetch/mutation. Basic Node rendering/hydration is delivered; protected data isolation remains | 🟡 partial |
 | GA-08 | Native editor architecture/performance decision / T | GA-01 | M1 / M | Scale baseline; precise projection limits; source-preserving structural proof or explicit revised design | ⬜ planned |
