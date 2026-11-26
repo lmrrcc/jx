@@ -21,7 +21,8 @@ test('runtime-utilities: actual runtime versions, owner stack and legacy batchin
   await expect(page.getByTestId('class-forwarded-owner-stack')).toHaveAttribute('title', /ClassForwardedDiagnosticOwner/);
   await expect(page.getByTestId('class-forwarded-owner-stack')).not.toHaveAttribute('title', /ClassOwnerForwarder/);
   await expect(page.getByTestId('outside-owner-stack')).toHaveText('present');
-  await expect(page.getByTestId('outside-owner-stack')).toHaveAttribute('title', '');
+  await expect(page.getByTestId('outside-owner-stack')).toHaveAttribute('title', /DiagnosticOwner/);
+  await expect(page.getByTestId('outside-owner-stack')).not.toHaveAttribute('title', /OwnerForwarder|RuntimeUtilities/);
   const retained = page.getByTestId('retained-view-child');
   await expect(retained).toHaveText(['light:0', 'light:0']);
   await retained.first().click();

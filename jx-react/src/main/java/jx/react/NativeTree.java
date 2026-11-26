@@ -121,6 +121,7 @@ final class NativeTree {
                         if (!React.isValidElement(description)) throw new Error('Only native elements can be copied');
                         props = Object.assign({}, description.props);
                         if (!step.replaceRef) delete props.ref;
+                        else if (!Object.prototype.hasOwnProperty.call(props, 'ref')) props.ref = null;
                         if (description.key !== null) props.key = description.key;
                         values[i] = React.cloneElement(prior(step.original, i), props);
                         break;
