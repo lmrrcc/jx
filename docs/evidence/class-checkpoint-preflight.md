@@ -134,10 +134,10 @@ metadata/link checks, baseline ledger structure, gate-step alignment and diff
 whitespace checks passed. These checks do not replace the pending publication gate.
 
 No full conformance matrix, mutation campaign, push gate or Verify ran for this
-slice. A loader-preflight-bypass mutation is prepared but unrun. Before publication,
-integrate the concurrent root-binding hot protocol change and bump the combined
-protocol (at least version 4), then qualify a fresh development session. This
-branch deliberately preserves its version-2 base to avoid silently colliding
-with the separate version-3 work. Compiler registry discovery/generated neutral
+standalone slice. A loader-preflight-bypass mutation is prepared but unrun. The
+subsequent [protocol-4 integration](class-checkpoint-hot-integration.md) preserves
+the root-binding checks and passes 208 JVM tests, all 71 runtime checks and the
+five checks against an actual Maven-generated hot bootstrap. The original
+standalone version-2 evidence above is retained separately. Compiler registry discovery/generated neutral
 entrypoints, incoming owner presence, hidden/discarded work and arbitrary
 initializer/codec safety remain separate open requirements.

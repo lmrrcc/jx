@@ -54,14 +54,15 @@ Functional native wrappers read the existing root context through one stable,
 development-only native `useContext`, passing the actual token into the Java
 frame. There is no extra reconciliation component or fabricated diagnostic owner.
 Class checkpoint bindings cache only the outer owner element. Its actual React
-invocation still allocates a fresh attempt token and clones the original native
+invocation still allocates a fresh attempt token where its update policy requires
+one and clones the original native
 class element, preserving creation-time defaults, ref and owner. No inner attempt
 or journal is cached by the construction layer.
 
-Protocol **3** distinguishes roots with this namespace from older compiled
-runtimes. The compiled attestation and development guard reject incompatible
-generations before replacement. The separate candidate-decoder preflight branch
-will require a further protocol integration rather than silently sharing version 3.
+Protocol **3** introduced roots with this namespace. The subsequent
+[protocol-4 integration](class-checkpoint-hot-integration.md) adds candidate-decoder
+preflight and preserves those root checks. The compiled attestation and development
+guard reject incompatible generations before replacement.
 
 ## Executed checks so far
 
@@ -94,13 +95,14 @@ runtime qualification.
 A retained View/root admits at most 4,096 distinct completed receiving positions;
 the encoded position identity is limited to 32,768 characters. No active or
 suspended position is evicted on an abandoned render. Weak View keys and root
-disposal provide retirement. The bounds require direct capacity/failure/retry and
-same-id-remount evidence before acceptance; no global exact live allocation count
+disposal provide retirement. Direct [capacity/failure/retry and same-id-remount
+checks](hot-binding-limits.md) now pass in the combined 71-check runtime run;
+no global exact live allocation count
 or performance claim is inferred from a WeakMap.
 
-Complete conformance, capacity/retry/close qualification,
-integration with nullable/Pure checkpoints and candidate preflight, focused
-mutants, push gate and Verify remain pending. Frame-less exported components and
+Complete combined conformance, focused mutants, push gate and Verify remain
+pending. Nullable/Pure checkpoints and candidate preflight now pass the
+protocol-4 integration qualification linked above. Frame-less exported components and
 opaque native/Flight children do not yet have a qualified recursive checkpoint
 binding contract. Authored diagnostic locations remain open. These limitations
 must not be marked as completed React parity, G0 or new fast autoreload work.
