@@ -3,5 +3,7 @@ globalThis.__JX_HOT__ = {enabled: true, deferMain: true};
 globalThis.hotFixture = true;
 const initial = await import('/application.js?initial');
 globalThis.hotFixtureModule = initial;
-initial.main([]);
+if (new URLSearchParams(location.search).get('fixture') === 'view-binding'
+    && new URLSearchParams(location.search).get('reference') === '1') initial.mountNativeViewFixture();
+else initial.main([]);
 </script></body></html>
