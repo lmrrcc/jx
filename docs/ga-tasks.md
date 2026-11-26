@@ -444,6 +444,14 @@ green. Two scoped campaigns at `e296d4a` and `4dcaf41` kill all sixteen selected
 [the exact source boundaries and remaining work](evidence/react-options-integration.md).
 This does not complete R-27–R-31 or G0.
 
+Follow-up integration, 26 November 2026: source `5b2b024` combines class
+authoring/live defaults, absent configuration, native materialization/portal
+identity and exact skipped-owner checkpoints. **192 JVM, 1,081 complete bench
+checks and 34 runtime checks pass**; 223 mode exclusions and 64/6,328 pair
+witnesses remain unchanged. Five new result rows are recorded. New/retargeted
+mutations and focused publication gates remain pending; see
+[combined class/owner evidence](evidence/react-class-owner-integration.md).
+
 R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation with 32/32
 focused checks and package 47 core/8 React/52 compiler/15 plugin tests passed;
 combined full bench passes 1,041 checks on `cc929bb`; all four curated mutants
