@@ -64,14 +64,14 @@ async function edit(file, transform) {
 
 test('runtime attestation accepts one version marker without invoking exports or getters', () => {
   function compiled() {}
-  compiled.protocol2 = () => { throw new Error('entry initializer must not run'); };
+  compiled.protocol4 = () => { throw new Error('entry initializer must not run'); };
   compiled.teavmMetadata = {};
-  expect(compiledHotRuntimeVersion(compiled)).toBe(2);
+  expect(compiledHotRuntimeVersion(compiled)).toBe(4);
   compiled.protocol1 = () => {};
   expect(() => compiledHotRuntimeVersion(compiled)).toThrow('Invalid compiled JX hot runtime attestation');
   expect(() => compiledHotRuntimeVersion(function missing() {})).toThrow('Invalid compiled JX hot runtime attestation');
   function accessor() {}
-  Object.defineProperty(accessor, 'protocol2', {get() { throw new Error('getter must not run'); }});
+  Object.defineProperty(accessor, 'protocol4', {get() { throw new Error('getter must not run'); }});
   expect(() => compiledHotRuntimeVersion(accessor)).toThrow('Invalid compiled JX hot runtime attestation');
 });
 
@@ -159,12 +159,12 @@ test('compiled runtime drift and a missing attestation reject replacement before
     });
     const runtime = path.join(project, 'src/main/java/jx/react/HotRuntime.java');
     const validRuntime = await readFile(runtime, 'utf8');
-    expect(validRuntime).toContain('VERSION = 3');
+    expect(validRuntime).toContain('VERSION = 4');
     // Maven/javac/TeaVM rebuild the real JX runtime with its preceding protocol identifier.
-    await writeFile(runtime, validRuntime.replace('VERSION = 3', 'VERSION = 1'));
+    await writeFile(runtime, validRuntime.replace('VERSION = 4', 'VERSION = 3'));
     await expect(page.locator('#__jx_dev_notice')).toContainText('JX hot update failed');
     expect(await page.evaluate(() => globalThis.hotProtocolCalls)).toEqual([]);
-    expect(errors).toEqual([expect.stringContaining('active 2, candidate 1')]);
+    expect(errors).toEqual([expect.stringContaining('active 4, candidate 3')]);
     expect(await first.getByRole('status').evaluate((current, old) => current === old, originalNode)).toBe(true);
     await originalNode.dispose();
     await first.getByRole('button', { name: 'Increment First counter', exact: true }).click();

@@ -6,6 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class HotRuntimeTest {
     @Test void protocolAttestationDoesNotInitializeTheBrowserRuntime() {
         // HotReload/React initialization requires native browser methods, unavailable on this JVM.
-        assertEquals(3, HotRuntime.version());
+        assertEquals(4, HotRuntime.version());
     }
 }
