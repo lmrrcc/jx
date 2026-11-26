@@ -5,6 +5,8 @@ import jx.ComponentType;
 import jx.View;
 import jx.Views;
 import jx.react.React;
+import jx.conformance.OwnerSiteGenerator;
+import org.teavm.backend.javascript.spi.GeneratedBy;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSBodyImport;
 import org.teavm.jso.JSObject;
@@ -13,7 +15,9 @@ import org.teavm.jso.JSObject;
 @Component
 public final class NativeFactorySites {
     public static View render() {
-        return <section data-testid="factory-probe">{Views.component(COMPONENT, null)}</section>;
+        return <section data-testid="factory-probe">
+            {Views.component(COMPONENT, null)}
+        </section>;
     }
 
     private static final JSObject FIRST = firstSite(); // factory-first
@@ -24,14 +28,11 @@ public final class NativeFactorySites {
                     props -> new DiagnosticOwner.Props(id(props))), FIRST, SECOND, RETAINED),
             ignored -> props());
 
-    @JSBody(script = "return function firstSite(child, id) { return React.createElement(child, {id: id}); };",
-            imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    @GeneratedBy(OwnerSiteGenerator.class)
     private static native JSObject firstSite();
-    @JSBody(script = "return function secondSite(child, id) { return React.createElement(child, {id: id}); };",
-            imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    @GeneratedBy(OwnerSiteGenerator.class)
     private static native JSObject secondSite();
-    @JSBody(script = "return function retainedSite(child, id) { return React.createElement(child, {id: id}); };",
-            imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    @GeneratedBy(OwnerSiteGenerator.class)
     private static native JSObject retainedSite();
     @JSBody(params = {"child", "first", "second", "retained"}, script = """
         function FactoryForwarder(props) { return props.content; }

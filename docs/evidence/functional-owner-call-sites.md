@@ -77,3 +77,60 @@ source locations. Neither the expected positions nor the source maps were change
 to hide the failure. The next isolated experiment can emit the original bytecode
 location through TeaVM's public JavaScript generator SPI, or emit an actual
 factory module with an original source map. Neither approach has passed yet.
+
+## Public generator experiment: distinct, correctly mapped factory locations
+
+The test-only `OwnerSiteGenerator` uses TeaVM 0.16.0's public `Generator`,
+`GeneratorContext`, bytecode `TextLocation` and `SourceWriter` APIs. It finds the
+single actual call to each factory in the owner's bytecode initializer, then
+emits that location for the native function which calls `React.createElement`.
+It loads no application class and does not construct or alter React stack data.
+
+The first generator attempt added a new debug-location layer with
+`enterLocation`. It compiled (191 JVM checks and TeaVM, 1 minute 3 seconds), but
+the same two client checks remained native-pass/JX-fail: all factory bodies mapped
+to Java line 18. Inspection of the pinned source explains this result: the
+source-map iterator selects debug layers using class/method identity; the new
+location-only layer was not selected. Emitting the original location on the
+current writer layer, including statement boundaries and an explicit location
+reset afterwards, fixes this narrow experiment. No TeaVM implementation is
+modified.
+
+The initial corrected run passed **191 JVM checks and TeaVM in 34.182 seconds**
+and **both Chrome client checks in 2.0 seconds**. A stronger final probe makes the
+preceding markup multiline, so source-map composition cannot succeed merely
+because Java and `.jx` line numbers happen to match. It passes the same **191 JVM
+checks and TeaVM in 1 minute 1 second**, then **both Chrome checks in 3.5 seconds**:
+
+| Factory | Generated Java declaration | Authored `.jx` declaration |
+| --- | --- | --- |
+| First | `NativeFactorySites.java:21` | `NativeFactorySites.jx:23` |
+| Second | `NativeFactorySites.java:22` | `NativeFactorySites.jx:24` |
+| Retained and forwarded | `NativeFactorySites.java:23` | `NativeFactorySites.jx:25` |
+
+Every assertion follows the actual captured native stack frame, served
+JavaScript map and generated `jx-map-v1`; it also requires the Java and authored
+line numbers to differ. Creator names and absence of the forwarder in the owner
+chain remain checked. The original automatic-tag reproduction is intentionally
+still RED: this is an interoperability experiment, not an implemented compiler
+feature. The factory declaration is the attributed site; arbitrary later calls
+to the same factory do not gain separate locations. Tag-column mapping, automatic
+emission, published composed maps, JAR metadata, production/hydration/hot mode and
+publication are not qualified by these two client checks. No result table or
+interaction credit was added.
+
+Final commands:
+
+```sh
+./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository \
+  -pl tests/conformance -am package -l /private/tmp/jx-functional-owner-generator-shifted.log
+BENCH_PORT=59194 npx playwright test -c tests/conformance/playwright.config.js \
+  -g 'native-factory-sites:' --project=reference --project=jx --workers=1
+```
+
+The inspected primary source is the installed
+`org.teavm:teavm-core:0.16.0:sources` artifact, particularly `SourceWriter`,
+`DebugInformationBuilder`, `SourceLocationIterator` and `SourceMapsWriter`.
+The experiment relies only on the public generator/writer API; reading those
+implementations explains the failed attempt and does not introduce a private
+runtime dependency.

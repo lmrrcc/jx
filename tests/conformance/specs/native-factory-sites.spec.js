@@ -53,6 +53,9 @@ test('native-factory-sites: real static creation factories retain distinct mappe
   for (const {id, expectedLine, positions, frames} of evidence) {
     expect.soft(positions.some(position => position.line === expectedLine),
       id + ' must retain its own factory source line: ' + JSON.stringify({expectedLine, positions, frames}, null, 2)).toBe(true);
+    if (javaSide) expect.soft(positions.some(position => position.line === expectedLine
+      && position.generatedJavaLine !== expectedLine),
+    id + ' must compose a genuinely shifted Java position through the compiler map').toBe(true);
   }
   // The experiment claims distinct factory lines. Automatic tag emission and
   // precise tag-column metadata are deliberately not inferred from this proof.
