@@ -56,7 +56,8 @@ public final class React {
     private record NativeElement(JSObject element) implements View.ElementExtension {
         @Override public String key() { return nativeKey(element); }
     }
-    private record NativePortal(View child, JSObject target, String path) implements View.Extension {}
+    private record NativePortal(View child, JSObject target, String path,
+            NativeTree.PortalSlot slot) implements View.Extension {}
     /** Error boundary for descendant rendering/lifecycle errors, including Java exceptions.
      * Like React itself, this does not catch event callbacks or asynchronous work. */
     public static View boundary(View child, Function<Throwable, View> fallback) {
@@ -172,7 +173,8 @@ public final class React {
     public static View portal(DomElement target, Object... children) {
         if (!(Objects.requireNonNull(target) instanceof BrowserElement browser))
             throw new IllegalArgumentException("A portal target must be a DOM element of this renderer");
-        return new NativePortal(Views.fragment(children), browser.element, HotReload.viewPath());
+        return new NativePortal(Views.fragment(children), browser.element, HotReload.viewPath(),
+                new NativeTree.PortalSlot());
     }
     /** The document's body element, the usual target of a portal. */
     public static DomElement documentBody() { return new BrowserElement(body()); }
@@ -345,8 +347,12 @@ public final class React {
             case View.Extension extension -> {
                 if (extension instanceof NativeDescription description) yield withKey(tree, description.build().build(tree, keyedPosition), replacementKey);
                 if (extension instanceof NativeElement nativeElement) yield withKey(tree, tree.value(nativeElement.element()), replacementKey);
-                if (extension instanceof NativePortal portal) yield tree.portal(
-                        prepare(tree, portal.child(), portal.path(), portal.path(), null), portal.target());
+                if (extension instanceof NativePortal portal) {
+                    JSObject retained = portal.slot().value();
+                    if (retained != null) yield tree.value(retained);
+                    yield tree.portal(prepare(tree, portal.child(), portal.path(), portal.path(), null),
+                            portal.target(), portal.slot());
+                }
                 throw new IllegalArgumentException("Unsupported React view extension: " + extension.getClass().getName());
             }
         };
