@@ -1,0 +1,20 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class RetainedViewOwner {
+    static final Context<String> THEME = Hooks.createContext("outside");
+    public static View render() {
+        State<Integer> pulse = Hooks.useState(0);
+        State<String> theme = Hooks.useState("light");
+        View retained = Hooks.useMemo(() -> <section><RetainedViewChild /></section>, Dependencies.none());
+        return THEME.provide(theme.value(),
+            <aside>
+                <button onClick={event -> pulse.update(value -> value + 1)}>Pulse retained view</button>
+                <button onClick={event -> theme.set("dark")}>Change retained view context</button>
+                <output data-testid="retained-view-pulse">{pulse.value()}</output>
+                {retained}{retained}
+            </aside>);
+    }
+}

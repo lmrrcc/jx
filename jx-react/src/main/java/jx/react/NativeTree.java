@@ -1,6 +1,8 @@
 package jx.react;
 
 import java.util.Objects;
+import java.util.IdentityHashMap;
+import jx.View;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSBodyImport;
 import org.teavm.jso.JSObject;
@@ -11,6 +13,9 @@ import org.teavm.jso.JSObject;
 final class NativeTree {
     static final JSObject MATERIALIZE = materializer(portalFactory());
     private final JSObject instructions = instructions();
+    private final IdentityHashMap<View,Integer> prepared = new IdentityHashMap<>();
+    Integer prepared(View view) { return prepared.get(view); }
+    void prepared(View view, int index) { prepared.put(view, index); }
 
     /** Owned by one Java portal description. Only a completed native portal is retained;
      * instruction sequences remain invocation-local and cannot enter this slot. */
@@ -28,6 +33,10 @@ final class NativeTree {
     }
     int array(int[] children, boolean fixed) { return array(instructions, children, fixed); }
     int copy(int original, JSObject overrides) { return copy(instructions, original, overrides); }
+    int retain(int original, JSObject slot) { return retain(instructions, original, slot); }
+    int copyDescription(int original, int description, boolean replaceRef) {
+        return copyDescription(instructions, original, description, replaceRef);
+    }
     int portal(int child, JSObject target, PortalSlot slot) {
         return portal(instructions, child, target, Objects.requireNonNull(slot).state);
     }
@@ -46,6 +55,10 @@ final class NativeTree {
     private static native int array(JSObject steps, int[] children, boolean fixed);
     @JSBody(params = {"steps", "original", "overrides"}, script = "return steps.push({kind: 3, original: original, overrides: overrides}) - 1;")
     private static native int copy(JSObject steps, int original, JSObject overrides);
+    @JSBody(params = {"steps", "original", "slot"}, script = "return steps.push({kind: 5, original: original, slot: slot}) - 1;")
+    private static native int retain(JSObject steps, int original, JSObject slot);
+    @JSBody(params = {"steps", "original", "description", "replaceRef"}, script = "return steps.push({kind: 6, original: original, description: description, replaceRef: replaceRef}) - 1;")
+    private static native int copyDescription(JSObject steps, int original, int description, boolean replaceRef);
     @JSBody(params = {"steps", "child", "target", "slot"}, script = "return steps.push({kind: 4, child: child, target: target, slot: slot}) - 1;")
     private static native int portal(JSObject steps, int child, JSObject target, JSObject slot);
     @JSBody(params = {"steps", "root"}, script = "return {steps: steps, root: root};")
@@ -95,6 +108,21 @@ final class NativeTree {
                             step.slot.value = portal;
                             values[i] = portal;
                         }
+                        break;
+                    case 5:
+                        values[i] = prior(step.original, i);
+                        step.slot.value = values[i]; step.slot.ready = true;
+                        // Native cloning has finished; do not retain the Java chain of
+                        // earlier descriptions solely for construction provenance.
+                        step.slot.source = null;
+                        break;
+                    case 6:
+                        var description = prior(step.description, i);
+                        if (!React.isValidElement(description)) throw new Error('Only native elements can be copied');
+                        props = Object.assign({}, description.props);
+                        if (!step.replaceRef) delete props.ref;
+                        if (description.key !== null) props.key = description.key;
+                        values[i] = React.cloneElement(prior(step.original, i), props);
                         break;
                     default: throw new Error('Unknown JX native instruction');
                 }

@@ -1,6 +1,7 @@
 package jx.react;
 
 import jx.*;
+import jx.spi.ViewConstruction;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -52,12 +53,29 @@ public final class React {
     static { Async.installRuntime(AsyncBridge.INSTANCE); }
     /** Framework wrappers keep Java children until their final reconciliation key is known. */
     @FunctionalInterface private interface Description { int build(NativeTree tree, String path); }
-    private record NativeDescription(Description build) implements View.ElementExtension {}
+    private record NativeDescription(Description build) implements View.ElementExtension {
+        private NativeDescription(Description build) {
+            this.build = Objects.requireNonNull(build);
+            ViewConstruction.created(this);
+        }
+    }
     private record NativeElement(JSObject element) implements View.ElementExtension {
+        private NativeElement(JSObject element) {
+            this.element = Objects.requireNonNull(element);
+            ViewConstruction.created(this);
+        }
         @Override public String key() { return nativeKey(element); }
     }
     private record NativePortal(View child, JSObject target, String path,
-            NativeTree.PortalSlot slot) implements View.Extension {}
+            NativeTree.PortalSlot slot) implements View.Extension {
+        private NativePortal(View child, JSObject target, String path, NativeTree.PortalSlot slot) {
+            this.child = Objects.requireNonNull(child);
+            this.target = Objects.requireNonNull(target);
+            this.path = Objects.requireNonNull(path);
+            this.slot = Objects.requireNonNull(slot);
+            ViewConstruction.created(this);
+        }
+    }
     /** Error boundary for descendant rendering/lifecycle errors, including Java exceptions.
      * Like React itself, this does not catch event callbacks or asynchronous work. */
     public static View boundary(View child, Function<Throwable, View> fallback) {
@@ -65,7 +83,7 @@ public final class React {
         return new NativeDescription((tree, path) -> tree.element(ErrorBoundaryType.TYPE,
                 boundaryProps(error -> {
             Throwable javaError = JSExceptions.getJavaException(error);
-            return prepare(fallback.apply(javaError == null ? new IllegalStateException(errorMessage(error)) : javaError),
+            return ReactCreations.render(() -> fallback.apply(javaError == null ? new IllegalStateException(errorMessage(error)) : javaError),
                     path + "/fallback", path + "/fallback");
         }), prepare(tree, child, path + "/content", path + "/content", null)));
     }
@@ -214,7 +232,7 @@ public final class React {
     public static <P> JSObject exportComponent(ComponentType<P> component, Function<JSObject, P> decode) {
         Objects.requireNonNull(component); Objects.requireNonNull(decode);
         Hooks.installRuntime(ReactHooks.INSTANCE);
-        Render render = props -> prepare(component.render(decode.apply(props)));
+        Render render = props -> ReactCreations.render(() -> component.render(decode.apply(props)));
         return nativeFunction(render, NativeTree.MATERIALIZE, component.name());
     }
     public static <P> Root mount(String elementId, ComponentType<P> component, P props) {
@@ -317,12 +335,20 @@ public final class React {
         String path = HotReload.viewPath();
         return prepare(view, path, path);
     }
-    private static JSObject prepare(View view, String position, String container) {
+    static JSObject prepare(View view, String position, String container) {
         NativeTree tree = new NativeTree();
         return tree.finish(prepare(tree, view, position, container, null));
     }
-    private static int prepare(NativeTree tree, View view, String position, String container, String replacementKey) {
+    static int prepare(NativeTree tree, View view, String position, String container, String replacementKey) {
         if (view == null) return tree.value(null);
+        // Keep established checkpoint path construction until recursive hot binding
+        // of retained native subtrees has its own independent-generation proof.
+        if (HotReload.enabled()) return prepareDescription(tree, view, position, container, replacementKey);
+        if (replacementKey != null)
+            return withKey(tree, prepare(tree, view, position, container, null), replacementKey);
+        return ReactCreations.prepare(tree, view, () -> prepareDescription(tree, view, position, container, null));
+    }
+    private static int prepareDescription(NativeTree tree, View view, String position, String container, String replacementKey) {
         String key = replacementKey == null ? Views.key(view) : replacementKey;
         // A keyed wrapper owns the same descendant checkpoint paths after reordering.
         // This is metadata only: never introduce an extra native Fragment boundary.
@@ -394,7 +420,7 @@ public final class React {
         Render render = props -> {
             JSObject frame = HotReload.begin(readPath(props), descriptor.stateSignature(), readRoot(props));
             try {
-                JSObject result = prepare(descriptor.render(Interop.value(readProps(props))));
+                JSObject result = ReactCreations.render(() -> descriptor.render(Interop.value(readProps(props))));
                 HotReload.commit(frame);
                 return result;
             } finally { HotReload.end(frame); }

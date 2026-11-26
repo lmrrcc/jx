@@ -1,4 +1,5 @@
-import {captureOwnerStack, createElement, Component, useLayoutEffect, useMemo, useState, version} from 'react';
+import {captureOwnerStack, createContext, createElement, Component, useContext, useLayoutEffect, useMemo, useState, version} from 'react';
+import {log} from '../bench.js';
 import {unstable_batchedUpdates, version as domVersion} from 'react-dom';
 import {version as clientVersion} from 'react-dom/client';
 
@@ -15,6 +16,30 @@ function DiagnosticOwner({id}) {
 function NativeOwner() { return <DiagnosticOwner id="interop-owner-stack" />; }
 
 function OwnerForwarder({box}) { return box.packet.content; }
+const outsideOwnerView = createElement(DiagnosticOwner, {id: 'outside-owner-stack'});
+const RetainedTheme = createContext('outside');
+function RetainedViewChild() {
+  const theme = useContext(RetainedTheme);
+  const [count, setCount] = useState(0);
+  const snapshot = theme + ':' + count;
+  log('retained-render:' + snapshot);
+  useLayoutEffect(() => {
+    log('retained-layout:' + snapshot);
+    return () => log('retained-cleanup:' + snapshot);
+  });
+  return <button data-testid="retained-view-child" onClick={() => setCount(value => value + 1)}>{snapshot}</button>;
+}
+function RetainedViewOwner() {
+  const [pulse, setPulse] = useState(0);
+  const [theme, setTheme] = useState('light');
+  const retained = useMemo(() => <section><RetainedViewChild /></section>, []);
+  return <RetainedTheme.Provider value={theme}><aside>
+    <button onClick={() => setPulse(value => value + 1)}>Pulse retained view</button>
+    <button onClick={() => setTheme('dark')}>Change retained view context</button>
+    <output data-testid="retained-view-pulse">{pulse}</output>
+    {retained}{retained}
+  </aside></RetainedTheme.Provider>;
+}
 function ForwardedDiagnosticOwner() {
   const content = useMemo(() => createElement(DiagnosticOwner, {id: 'forwarded-owner-stack'}), []);
   return <OwnerForwarder box={{packet: {content}}} />;
@@ -58,6 +83,8 @@ export function RuntimeUtilities() {
     <ClassDiagnosticOwner id="class-owner-stack" />
     <ForwardedDiagnosticOwner />
     <ClassForwardedDiagnosticOwner id="class-forwarded-owner-stack" />
+    <OwnerForwarder box={{packet: {content: outsideOwnerView}}} />
+    <RetainedViewOwner />
     <NativeOwner />
     <p role="status" data-testid="batch-result">{count + ':' + result}</p>
     <button onClick={() => {

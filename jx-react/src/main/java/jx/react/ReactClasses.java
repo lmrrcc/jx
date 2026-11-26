@@ -19,6 +19,22 @@ import org.teavm.jso.JSObject;
 
 /** Concrete-schema bridge to native React class queues, refs and lifecycle callbacks. */
 final class ReactClasses {
+    static <P,S,C extends ClassComponent<P,S,?>> JSObject cloneOverrides(
+            View.ClassPropsView<P,S,C> view, boolean replaceRef) {
+        JSObject overrides = view.overrides() == null ? object() : encode(view.overrides());
+        if (view.key() != null) setKey(overrides, view.key());
+        if (replaceRef) {
+            ClassRef<C> javaRef = view.ref();
+            JSObject nativeRef = javaRef == null ? null : ref(REFS, javaRef,
+                    instance -> javaRef.attach(instance == null ? null : peer(instance)));
+            setRef(overrides, nativeRef);
+        }
+        return overrides;
+    }
+    @JSBody(params = {"props", "key"}, script = "props.key = key;")
+    private static native void setKey(JSObject props, String key);
+    @JSBody(params = {"props", "ref"}, script = "props.ref = ref;")
+    private static native void setRef(JSObject props, JSObject ref);
     private static final JSObject TYPES = weakMap();
     private static final JSObject REFS = weakMap();
     private ReactClasses() {}
@@ -174,7 +190,7 @@ final class ReactClasses {
             propsValue.read(propsOf(instance));
             stateValue.read(stateOf(instance));
             JSObject frame = HotReload.begin(pathOf(propsOf(instance)), "", false);
-            try { return React.prepare(peer.render()); }
+            try { return ReactCreations.render(peer::render); }
             finally { HotReload.end(frame); }
         };
         Done mounted = () -> {
