@@ -30,6 +30,7 @@
     <module>tests/rsc-proof/client</module>
     <module>examples/todo-api</module>
     <module>examples/counter-app</module>
+    <module>examples/mv3-app</module>
     <module>examples/todo-app</module>
   </modules>
   <build>
