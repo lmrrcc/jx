@@ -9,11 +9,12 @@ import {pathToFileURL} from 'node:url';
 import {Transform} from 'node:stream';
 import {createElement} from 'react';
 import {decodeReply, decodeAction, decodeFormState, registerServerReference, registerClientReference, renderToPipeableStream} from 'react-server-dom-webpack/server.node';
-import * as java from './jx-actions.js';
+import {runtime as java} from './jx-actions.js';
 import * as reference from './reference-actions.js';
 import {runRequest} from './context.js';
 import {collectFlight, createSsrHost} from './postback-host.js';
 import moduleIds from './server-module-ids.cjs';
+import generated from '../client/target/jx/references/manifest.json';
 
 const here = resolve(process.env.ACTIONS_ROOT || 'tests/rsc-proof/actions');
 const site = resolve(here, '../target/actions-site');
@@ -22,18 +23,27 @@ const origin = 'http://127.0.0.1:' + port;
 const testKey = process.env.ACTIONS_TEST_KEY;
 if (!/^[a-zA-Z0-9-]{32,80}$/.test(testKey || '')) throw new Error('Explicit fixture test key required');
 const sides = new Map([['jx', java], ['reference', reference]]);
-const allowed = new Map([
-  ['notes.preview.v1', {name: 'preview', schema: 'note-preview-input.v1/note-preview-output.v1', arity: 1}],
-  ['notes.save.v1', {name: 'save', schema: 'note-state.v1', arity: 2}]
-]);
-if (Object.values(moduleIds).some(id => typeof id !== 'string' && typeof id !== 'number')) throw new Error('Missing action module');
-const actionManifests = new Map([
-  ['jx', Object.freeze({'notes.save.v1': {id: moduleIds.jx, chunks: [], name: 'save'}})],
-  ['reference', Object.freeze({'notes.save.v1': {id: moduleIds.reference, chunks: [], name: 'save'}})]
-].map(([side, entries]) => [side, new Proxy(entries, {get(target, id) {
+const metadata = generated.payload;
+const allowed = new Map(metadata.entries.filter(entry => entry.kind !== 'CLIENT').map(entry => [entry.id,
+  {entry, schema: entry.kind === 'FORM' ? entry.input : entry.input + '/' + entry.output, arity: entry.kind === 'FORM' ? 2 : 1}]));
+function exported(side, id) {
+  const entry = allowed.get(id)?.entry;
+  if (!entry) throw new Error('Unknown declared server reference');
+  const fn = side === 'jx' ? moduleIds.jx.exports[entry.module]?.[entry.exportName] : reference[entry.exportName];
+  if (typeof fn !== 'function') throw new Error('Missing declared server reference');
+  return fn;
+}
+const actionManifests = new Map([...sides.keys()].map(side => {
+  const entries = Object.freeze(Object.fromEntries([...allowed].filter(([, action]) => action.entry.kind === 'FORM').map(([id, action]) => {
+    const module = side === 'jx' ? moduleIds.jx.ids[action.entry.module] : moduleIds.reference;
+    if (typeof module !== 'string' && typeof module !== 'number') throw new Error('Missing action module');
+    return [id, {id: module, chunks: [], name: action.entry.exportName}];
+  })));
+  return [side, new Proxy(entries, {get(target, id) {
   if (typeof id !== 'string' || !Object.hasOwn(target, id)) throw new Rejection(400);
   return target[id];
-}})]));
+}})];
+}));
 const otherAction = registerServerReference(function() { throw new Error('Unsubmitted signature probe'); }, 'notes.other.v1', null);
 // No caller supplies a module/export. Native POST uses the exact manifest above;
 // hydrated argument decoding separately denies all nested reference exports.
@@ -63,11 +73,11 @@ function authenticatedPost(request, value) {
   if (request.headers.origin !== origin || !same(request.headers['x-jx-csrf'], value.csrf)) throw new Rejection(403);
 }
 function checkedManifest(value, expected) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 2) throw new Error('Invalid action client manifest');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== expected.length) throw new Error('Invalid action client manifest');
   for (const name of expected) {
     const entry = value[name];
     if (!Object.hasOwn(value, name) || !entry || entry.name !== '*' || typeof entry.id !== 'string' ||
-        !['./jx-client.js', './reference-client.js'].includes(entry.id) || !Array.isArray(entry.chunks) ||
+        entry.id.length === 0 || entry.id.length > 1024 || !Array.isArray(entry.chunks) ||
         entry.chunks.length < 2 || entry.chunks.length > 16 || entry.chunks.length % 2) throw new Error('Invalid action client reference');
     for (let i = 0; i < entry.chunks.length; i += 2) {
       if (typeof entry.chunks[i] !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(entry.chunks[i]) ||
@@ -92,19 +102,30 @@ function argumentsFor(action, args) {
     if (![2, 6].includes(entries.length) || entries.some(([name, value]) => !['note', 'title', '_csrf', '_operation', '_build', '_schema'].includes(name) || typeof value !== 'string' || value.length > 128) ||
         fields.getAll('note').length !== 1 || fields.getAll('title').length !== 1) throw new Rejection(400);
     if (entries.length === 6 && (['_csrf', '_operation', '_build', '_schema'].some(name => fields.getAll(name).length !== 1) ||
-        fields.get('_build') !== 'notes-proof-v1' || fields.get('_schema') !== 'note-state.v1')) throw new Rejection(400);
+        fields.get('_build') !== metadata.build || fields.get('_schema') !== action.entry.input)) throw new Rejection(400);
     return [args[0], fields];
   }
   return args;
 }
 async function start() {
-  const names = [...sides.keys()].map(side => pathToFileURL(resolve(here, side + '-client.js')).href);
+  const components = metadata.entries.filter(entry => entry.kind === 'CLIENT');
+  const javaModules = new Map([...new Set(components.map(entry => entry.module))].map(module =>
+    [module, pathToFileURL(resolve(here, '../client/target/jx/references/client', module + '.mjs')).href]));
+  const referenceModule = pathToFileURL(resolve(here, 'reference-client.js')).href;
+  const names = [...javaModules.values(), referenceModule];
   const manifestFile = resolve(site, 'react-client-manifest.json');
   if ((await stat(manifestFile)).size > 65536) throw new Error('Client manifest too large');
   const manifest = checkedManifest(JSON.parse(await readFile(manifestFile, 'utf8')), names);
-  const clients = new Map([...sides.keys()].map((side, i) => [side, registerClientReference(() => { throw new Error('Client component invoked on server'); }, names[i], 'NotesForm')]));
-  const postbackClients = new Map([...sides.keys()].map((side, i) => [side, registerClientReference(() => { throw new Error('Client component invoked on server'); }, names[i], 'PostbackApp')]));
-  const ssr = createSsrHost(here);
+  function clientReference(side, id) {
+    const entry = components.find(component => component.id === id);
+    if (!entry) throw new Error('Missing declared client reference');
+    return registerClientReference(() => { throw new Error('Client component invoked on server'); },
+      side === 'jx' ? javaModules.get(entry.module) : referenceModule, entry.exportName);
+  }
+  const clients = new Map([...sides.keys()].map(side => [side, clientReference(side, 'notes.form.v1')]));
+  const postbackClients = new Map([...sides.keys()].map(side => [side, clientReference(side, 'notes.postback.v1')]));
+  const ssr = createSsrHost(here, [...javaModules].map(([module, file]) => ({side: 'jx', module, clientId: manifest[file].id}))
+    .concat({side: 'reference', clientId: manifest[referenceModule].id}));
   const http = createServer(async (request, response) => {
     let dispose = () => {};
     try {
@@ -204,7 +225,7 @@ async function start() {
               !(name.startsWith('$ACTION_') || ['note', 'title', '_csrf', '_operation', '_build', '_schema'].includes(name))) throw new Rejection(400);
           for (const name of ['note', 'title', '_csrf', '_operation', '_build', '_schema']) if (submitted.getAll(name).length !== 1) throw new Rejection(400);
           if (!same(submitted.get('_csrf'), value.csrf)) throw new Rejection(403);
-          if (submitted.get('_build') !== 'notes-proof-v1' || submitted.get('_schema') !== 'note-state.v1') throw new Rejection(400);
+          if (submitted.get('_build') !== metadata.build || submitted.get('_schema') !== allowed.get('notes.save.v1').entry.input) throw new Rejection(400);
           const operation = submitted.get('_operation');
           if (!/^[a-zA-Z0-9-]{1,80}$/.test(operation)) throw new Rejection(400);
           const action = await Promise.race([decodeAction(submitted, actionManifests.get(side)), ended]);
@@ -215,7 +236,8 @@ async function start() {
           formState = await Promise.race([decodeFormState(actionResult, submitted, actionManifests.get(side)), ended]);
         }
         const suffix = '?side=' + side + '&renderer=' + mode + (strict ? '&strict=1' : '');
-        const props = {save: api.save, other: otherAction, bound: api.save.bind(null, 'signature-probe'), note: value.subject + '-note',
+        const save = exported(side, 'notes.save.v1');
+        const props = {save, other: otherAction, bound: save.bind(null, 'signature-probe'), note: value.subject + '-note', build: metadata.build,
           csrf: value.csrf, operation: token(), permalink: automatic ? null : '/notes' + suffix, otherPermalink: automatic ? null : '/other' + suffix,
           primaryKey: automatic && url.searchParams.get('shift') === '1' && request.method === 'POST' ? 'moved' : 'original'};
         const envelope = {tree: createElement(postbackClients.get(side), props), formState};
@@ -234,12 +256,12 @@ async function start() {
       }
       let result;
       if (request.method === 'GET') {
-        const props = {preview: api.preview, save: api.save, note: value.subject + '-note'};
-        result = side === 'jx' ? java.render(clients.get(side), api.preview, api.save, props.note) : createElement(clients.get(side), props);
+        const props = {preview: exported(side, 'notes.preview.v1'), save: exported(side, 'notes.save.v1'), note: value.subject + '-note'};
+        result = side === 'jx' ? java.render(clients.get(side), props.preview, props.save, props.note) : createElement(clients.get(side), props);
       } else {
         authenticatedPost(request, value);
         const id = request.headers['x-jx-action'], contract = allowed.get(id), operation = request.headers['x-jx-operation'];
-        if (!contract || request.headers['x-jx-build'] !== 'notes-proof-v1' || request.headers['x-jx-schema'] !== contract.schema ||
+        if (!contract || request.headers['x-jx-build'] !== metadata.build || request.headers['x-jx-schema'] !== contract.schema ||
             !/^[a-zA-Z0-9-]{1,80}$/.test(operation || '')) throw new Rejection(400);
         const input = await body(request, 512 * 1024);
         const type = request.headers['content-type'] || '';
@@ -257,7 +279,7 @@ async function start() {
         gate = nextGates.get(value.id + ':' + side);
         if (gate) { nextGates.delete(value.id + ':' + side); gate.active = true; }
         const context = {subject: value.subject, tenant: value.tenant, action: id, operation, ready: gate?.ready || Promise.resolve()};
-        result = runRequest(context, () => api[contract.name](...args));
+        result = runRequest(context, () => exported(side, id)(...args));
       }
       const correlation = token();
       stream = renderToPipeableStream(result, manifest, {onError(error) {

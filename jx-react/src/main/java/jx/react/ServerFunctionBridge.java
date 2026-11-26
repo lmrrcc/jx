@@ -16,6 +16,7 @@ import org.teavm.jso.JSObject;
 /** Schema-controlled conversion; applications never exchange opaque Java values. */
 final class ServerFunctionBridge {
     private static final JSObject FORMS = weakMap();
+    private static final JSObject EXPORTS = weakMap();
     private ServerFunctionBridge() {}
     @JSFunctor interface FunctionCall extends JSObject { JSObject call(String input); }
     @JSFunctor interface FormCall extends JSObject { JSObject call(String previous, JSObject data); }
@@ -45,21 +46,29 @@ final class ServerFunctionBridge {
     }
     static <C,I,O> JSObject export(ServerFunction.Contract<I,O> contract, Supplier<C> context,
             BiFunction<C,I,Promise<O>> handler) {
-        return register(contract.id(), input -> {
+        JSObject reference = register(contract.id(), input -> {
             C request = Objects.requireNonNull(context.get(), "Missing verified invocation context");
             I value = decode(contract.input(), input);
             Promise<O> result = Objects.requireNonNull(handler.apply(request, value), "Server handler returned null");
             return React.thenable(result.map(output -> Interop.text(encode(contract.output(), output))));
         });
+        return rememberExport(EXPORTS, reference, "FUNCTION", contract.id(), contract.input().schema(), contract.output().schema());
     }
     static <C,S> JSObject exportForm(ServerFormAction.Contract<S> contract, Supplier<C> context,
             ReactServerFunctions.FormHandler<C,S> handler) {
-        return registerForm(contract.id(), (previous, data) -> {
+        JSObject reference = registerForm(contract.id(), (previous, data) -> {
             C request = Objects.requireNonNull(context.get(), "Missing verified invocation context");
             S value = decode(contract.state(), previous);
             Promise<S> result = Objects.requireNonNull(handler.invoke(request, value, new Forms.BrowserFormData(data)), "Server handler returned null");
             return React.thenable(result.map(output -> Interop.text(encode(contract.state(), output))));
         });
+        return rememberExport(EXPORTS, reference, "FORM", contract.id(), contract.state().schema(), contract.state().schema());
+    }
+    static ReactServerFunctions.ExportMetadata metadata(JSObject reference) {
+        JSObject metadata = exported(EXPORTS, reference);
+        if (metadata == null) throw new IllegalArgumentException("Function was not exported by this Java runtime");
+        return new ReactServerFunctions.ExportMetadata(ReactServerFunctions.ExportKind.valueOf(metadataText(metadata, "kind")),
+                metadataText(metadata, "id"), metadataText(metadata, "input"), metadataText(metadata, "output"));
     }
     static <T> String encode(WireCodec<T> codec, T value) { return bounded(codec.encode(value)); }
     static <T> T decode(WireCodec<T> codec, String payload) { return codec.decode(bounded(payload)); }
@@ -72,6 +81,10 @@ final class ServerFunctionBridge {
         return Promise.create(resolver -> observe(nativePromise, resolver::resolve, error -> resolver.reject(ReactError.fromNative(error))));
     }
     @JSBody(script = "return new WeakMap();") private static native JSObject weakMap();
+    @JSBody(params = {"map", "reference", "kind", "id", "input", "output"}, script = "map.set(reference, Object.freeze({kind, id, input, output})); return reference;")
+    private static native JSObject rememberExport(JSObject map, JSObject reference, String kind, String id, String input, String output);
+    @JSBody(params = {"map", "reference"}, script = "return map.get(reference) || null;") private static native JSObject exported(JSObject map, JSObject reference);
+    @JSBody(params = {"metadata", "field"}, script = "return metadata[field];") private static native String metadataText(JSObject metadata, String field);
     @JSBody(params = {"map", "action", "reference"}, script = "map.set(action, reference);") private static native void remember(JSObject map, Object action, JSObject reference);
     @JSBody(params = {"map", "action"}, script = "return map.get(action) || null;") private static native JSObject lookup(JSObject map, Object action);
     @JSBody(params = "reference", script = "if (typeof reference !== 'function') throw new TypeError('Expected a native React Server Function reference');") private static native void requireFunction(JSObject reference);

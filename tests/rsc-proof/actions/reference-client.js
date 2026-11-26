@@ -21,14 +21,14 @@ export function NotesForm({preview: previewAction, save, note}) {
     h('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender form'),
     h('p', {'data-testid': 'state-identity'}, sameSnapshot ? 'same' : 'changed'), h('p', {'data-testid': 'pulse'}, pulse));
 }
-function PostbackForm({action: server, name, permalink, note, csrf, operation, disabled}) {
+function PostbackForm({action: server, name, permalink, note, csrf, operation, build, disabled}) {
   const [state, action, pending] = useActionState(server, '0\nREADY\nFirst note', permalink === null ? undefined : permalink);
   const split = state.indexOf('\n'), second = state.indexOf('\n', split + 1);
   return h('section', {'data-testid': name}, h('h2', null, name), h('form', {action},
     h('input', {type: 'hidden', name: 'note', value: note}),
     h('input', {type: 'hidden', name: '_csrf', value: csrf}),
     h('input', {type: 'hidden', name: '_operation', value: operation}),
-    h('input', {type: 'hidden', name: '_build', value: 'notes-proof-v1'}),
+    h('input', {type: 'hidden', name: '_build', value: build}),
     h('input', {type: 'hidden', name: '_schema', value: 'note-state.v1'}),
     h('label', null, 'Title', h('input', {name: 'title', defaultValue: 'First note'})),
     h('button', {type: 'submit', disabled}, 'Save note')),

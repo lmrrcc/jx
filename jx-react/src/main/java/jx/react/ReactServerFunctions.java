@@ -22,6 +22,28 @@ import org.teavm.jso.JSObject;
 public final class ReactServerFunctions {
     static { jx.Async.installRuntime(AsyncBridge.INSTANCE); }
     private ReactServerFunctions() {}
+    public enum ExportKind { FUNCTION, FORM }
+    /** Immutable identifiers captured from the actual Java contract at native export.
+     * Generated hosts compare these against their build registry before opening routes.
+     * This proves registration compatibility, never authorization or codec correctness. */
+    public record ExportMetadata(ExportKind kind, String id, String inputSchema, String outputSchema) {
+        public ExportMetadata {
+            Objects.requireNonNull(kind);
+            if (!Objects.requireNonNull(id).matches("[a-z][a-z0-9.-]{0,127}")) throw new IllegalArgumentException("Invalid exported contract ID");
+            for (String schema : java.util.List.of(inputSchema, outputSchema))
+                if (schema.isBlank() || schema.length() > 128) throw new IllegalArgumentException("Invalid exported codec schema");
+            if (kind == ExportKind.FORM && !inputSchema.equals(outputSchema)) throw new IllegalArgumentException("Form codec schemas differ");
+        }
+    }
+    /** Framework inspection of an exact function exported by this Java generation.
+     * A weak association supplies JX-owned metadata; no React private field is read.
+     * Bound copies, foreign functions and references from another generation fail.
+     * @throws IllegalArgumentException when this runtime did not export the function
+     * @throws NullPointerException for null
+     */
+    public static ExportMetadata metadata(JSObject reference) {
+        return ServerFunctionBridge.metadata(Objects.requireNonNull(reference));
+    }
     @FunctionalInterface public interface FormHandler<C,S> {
         /** previous and fields are client-controlled. Context is provided by the trusted host;
          * authorize the addressed resource against server state before performing a mutation. */
@@ -35,8 +57,7 @@ public final class ReactServerFunctions {
         return ServerFunctionBridge.bind(contract, Objects.requireNonNull(reference));
     }
     /** Binds a native server action for useActionState. The renderer receives that exact native
-     * function, so its protocol metadata is retained. No permalink/SSR postback is offered by
-     * this initial client-submission slice. */
+     * function, so its native action/permalink/postback protocol metadata is retained. */
     public static <S> ServerFormAction<S> bindForm(ServerFormAction.Contract<S> contract, JSObject reference) {
         Objects.requireNonNull(contract);
         return ServerFunctionBridge.bindForm(contract, Objects.requireNonNull(reference));

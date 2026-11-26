@@ -4,10 +4,13 @@ import java.util.Objects;
 import jx.ServerFormAction;
 import jx.ServerFunction;
 import jx.WireCodec;
+import jx.ServerReference;
 
 /** One definition compiled into the browser, server and future SSR runtimes. */
 public final class NoteContracts {
     private NoteContracts() {}
+    public static final String PREVIEW_ID = "notes.preview.v1", SAVE_ID = "notes.save.v1";
+    public static final String STATE_SCHEMA = "note-state.v1", INPUT_SCHEMA = "note-preview-input.v1", OUTPUT_SCHEMA = "note-preview-output.v1";
     public enum Status { READY, SAVED, INVALID, CONFLICT }
     public record NoteState(int version, String title, Status status) {
         public NoteState {
@@ -18,7 +21,7 @@ public final class NoteContracts {
     public record PreviewInput(String title) { public PreviewInput { text(title); } }
     public record PreviewOutput(String title) { public PreviewOutput { text(title); } }
     public static final WireCodec<NoteState> STATE = new WireCodec<>() {
-        @Override public String schema() { return "note-state.v1"; }
+        @Override public String schema() { return STATE_SCHEMA; }
         @Override public String encode(NoteState value) {
             Objects.requireNonNull(value);
             return value.version() + "\n" + value.status().name() + "\n" + value.title();
@@ -34,18 +37,20 @@ public final class NoteContracts {
         }
     };
     public static final WireCodec<PreviewInput> PREVIEW_INPUT = new WireCodec<>() {
-        @Override public String schema() { return "note-preview-input.v1"; }
+        @Override public String schema() { return INPUT_SCHEMA; }
         @Override public String encode(PreviewInput value) { return Objects.requireNonNull(value).title(); }
         @Override public PreviewInput decode(String value) { return new PreviewInput(value); }
     };
     public static final WireCodec<PreviewOutput> PREVIEW_OUTPUT = new WireCodec<>() {
-        @Override public String schema() { return "note-preview-output.v1"; }
+        @Override public String schema() { return OUTPUT_SCHEMA; }
         @Override public String encode(PreviewOutput value) { return Objects.requireNonNull(value).title(); }
         @Override public PreviewOutput decode(String value) { return new PreviewOutput(value); }
     };
+    @ServerReference(id = PREVIEW_ID, module = "notes-server", exportName = "preview", inputSchema = INPUT_SCHEMA, outputSchema = OUTPUT_SCHEMA)
     public static final ServerFunction.Contract<PreviewInput,PreviewOutput> PREVIEW =
-            new ServerFunction.Contract<>("notes.preview.v1", PREVIEW_INPUT, PREVIEW_OUTPUT);
-    public static final ServerFormAction.Contract<NoteState> SAVE = new ServerFormAction.Contract<>("notes.save.v1", STATE);
+            new ServerFunction.Contract<>(PREVIEW_ID, PREVIEW_INPUT, PREVIEW_OUTPUT);
+    @ServerReference(id = SAVE_ID, module = "notes-server", exportName = "save", inputSchema = STATE_SCHEMA, outputSchema = STATE_SCHEMA)
+    public static final ServerFormAction.Contract<NoteState> SAVE = new ServerFormAction.Contract<>(SAVE_ID, STATE);
     public static final NoteState INITIAL = new NoteState(0, "First note", Status.READY);
     private static void text(String value) {
         if (Objects.requireNonNull(value).length() > 80) throw new IllegalArgumentException("Note text exceeds 80 characters");

@@ -10,7 +10,7 @@ import jx.fixture.rsc.NoteContracts.NoteState;
 @Component
 public final class PostbackForm {
     public record Props(ServerFormAction<NoteState> action, String name, String permalink,
-                        String note, String csrf, String operation, boolean disabled) {}
+                        String note, String csrf, String operation, String build, boolean disabled) {}
     public static View render(Props props) {
         var action = Hooks.useActionState(props.action(), NoteContracts.INITIAL, props.permalink());
         return (
@@ -20,8 +20,8 @@ public final class PostbackForm {
                     <input type="hidden" name="note" value={props.note()} />
                     <input type="hidden" name="_csrf" value={props.csrf()} />
                     <input type="hidden" name="_operation" value={props.operation()} />
-                    <input type="hidden" name="_build" value="notes-proof-v1" />
-                    <input type="hidden" name="_schema" value="note-state.v1" />
+                    <input type="hidden" name="_build" value={props.build()} />
+                    <input type="hidden" name="_schema" value={NoteContracts.STATE_SCHEMA} />
                     <label>Title<input name="title" defaultValue="First note" /></label>
                     <button type="submit" disabled={props.disabled()}>Save note</button>
                 </form>

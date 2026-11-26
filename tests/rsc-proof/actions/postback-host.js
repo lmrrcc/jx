@@ -3,8 +3,8 @@ import {Writable} from 'node:stream';
 import {resolve} from 'node:path';
 import {randomBytes} from 'node:crypto';
 
-export function createSsrHost(directory) {
-  const worker = new Worker(resolve(directory, '../target/actions-ssr/worker.cjs'), {execArgv: ['--enable-source-maps'], env: {...process.env}});
+export function createSsrHost(directory, references) {
+  const worker = new Worker(resolve(directory, '../target/actions-ssr/worker.cjs'), {execArgv: ['--enable-source-maps'], env: {...process.env}, workerData: references});
   const jobs = new Map(); let failure;
   const failed = error => { failure = error; for (const job of jobs.values()) job.reject(error); jobs.clear(); };
   worker.on('error', failed); worker.on('exit', () => failed(new Error('SSR worker exited')));

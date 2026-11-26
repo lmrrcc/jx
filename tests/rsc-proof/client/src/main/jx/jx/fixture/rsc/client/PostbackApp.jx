@@ -1,23 +1,25 @@
 package jx.fixture.rsc.client;
 
 import jx.Component;
+import jx.ClientReference;
 import jx.ServerFormAction;
 import jx.View;
 import jx.fixture.rsc.NoteContracts.NoteState;
 
 @Component
+@ClientReference(id = "notes.postback.v1", module = "notes-client", exportName = "PostbackApp", propsSchema = "notes-postback-props.v1")
 public final class PostbackApp {
     public record Props(ServerFormAction<NoteState> save, ServerFormAction<NoteState> other,
                         ServerFormAction<NoteState> bound, String note, String csrf,
-                        String operation, String permalink, String otherPermalink, String primaryKey) {}
+                        String operation, String permalink, String otherPermalink, String primaryKey, String build) {}
     public static View render(Props props) {
         return (
             <main>
                 <h1>Progressive Java forms</h1>
-                <PostbackForm key={props.primaryKey()} action={props.save()} name="primary" permalink={props.permalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} disabled={false} />
-                <PostbackForm action={props.save()} name="different-permalink" permalink={props.otherPermalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} disabled={false} />
-                <PostbackForm action={props.other()} name="different-action" permalink={props.permalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} disabled={true} />
-                <PostbackForm action={props.bound()} name="different-signature" permalink={props.permalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} disabled={true} />
+                <PostbackForm key={props.primaryKey()} action={props.save()} name="primary" permalink={props.permalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} build={props.build()} disabled={false} />
+                <PostbackForm action={props.save()} name="different-permalink" permalink={props.otherPermalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} build={props.build()} disabled={false} />
+                <PostbackForm action={props.other()} name="different-action" permalink={props.permalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} build={props.build()} disabled={true} />
+                <PostbackForm action={props.bound()} name="different-signature" permalink={props.permalink()} note={props.note()} csrf={props.csrf()} operation={props.operation()} build={props.build()} disabled={true} />
             </main>
         );
     }

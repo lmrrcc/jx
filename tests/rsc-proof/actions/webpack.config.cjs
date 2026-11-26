@@ -1,5 +1,7 @@
 const path = require('node:path');
 const ReactFlightWebpackPlugin = require('react-server-dom-webpack/plugin');
+const generated = require('../client/target/jx/references/config.cjs');
+generated.verify();
 const mode = process.env.ACTIONS_MODE || 'production';
 if (!['development', 'production'].includes(mode)) throw new Error('Invalid actions runtime mode');
 const client = {
@@ -7,7 +9,7 @@ const client = {
   output: {path: path.join(__dirname, '../target/actions-site'), filename: 'application.js', publicPath: '/assets/', clean: true},
   devtool: 'source-map', optimization: {moduleIds: 'named', chunkIds: 'named'},
   plugins: [new ReactFlightWebpackPlugin({isServer: false,
-    clientReferences: [path.join(__dirname, 'jx-client.js'), path.join(__dirname, 'reference-client.js')]})],
+    clientReferences: [...generated.clientModules.map(value => value.file), path.join(__dirname, 'reference-client.js')]})],
   performance: {hints: false}
 };
 const server = {

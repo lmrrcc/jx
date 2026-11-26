@@ -3,4 +3,7 @@
   <parent><groupId>dev.jx</groupId><artifactId>jx-parent</artifactId><version>0.1.0-SNAPSHOT</version><relativePath>../../../pom.xml</relativePath></parent>
   <artifactId>rsc-proof-contract</artifactId><name>JX Flight proof shared client props</name>
   <dependencies><dependency><groupId>dev.jx</groupId><artifactId>jx-core</artifactId><version>${project.version}</version></dependency></dependencies>
+  <build><plugins><plugin><groupId>dev.jx</groupId><artifactId>jx-maven-plugin</artifactId><version>${project.version}</version>
+    <executions><execution><goals><goal>references</goal></goals></execution></executions>
+  </plugin></plugins></build>
 </project>

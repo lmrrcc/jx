@@ -21,7 +21,7 @@
     "build:lazy": "esbuild host=tests/lazy-boundary/host-entry.js late=tests/lazy-boundary/module/target/browser/application.js --bundle --splitting --format=esm --sourcemap --outdir=tests/lazy-boundary/target/site",
     "test:lazy": "npm run build:lazy && playwright test -c tests/lazy-boundary/playwright.config.js",
     "build:server-functions": "webpack --config tests/rsc-proof/actions/webpack.config.cjs",
-    "test:server-functions": "npm run build:server-functions && playwright test -c tests/rsc-proof/actions/playwright.config.js && npm run test:server-functions:strict",
+    "test:server-functions": "npm run build:server-functions && NODE_ENV=production node --conditions=react-server --test --test-timeout=10000 tests/rsc-proof/actions/reference-registry.test.js && playwright test -c tests/rsc-proof/actions/playwright.config.js && npm run test:server-functions:strict",
     "test:server-functions:strict": "ACTIONS_MODE=development npm run build:server-functions && ACTIONS_MODE=development playwright test -c tests/rsc-proof/actions/playwright.config.js -g StrictMode",
     "build:rsc": "esbuild tests/rsc-proof/server-entry.js --bundle --platform=node --format=cjs --packages=external --outfile=tests/rsc-proof/target/server.cjs && webpack --config tests/rsc-proof/webpack.config.cjs",
     "test:rsc": "npm run build:rsc && node --conditions=react-server --test --test-timeout=10000 tests/rsc-proof/server-smoke.test.js tests/rsc-proof/artifacts.test.js tests/rsc-proof/cache.test.js tests/rsc-proof/async-context.test.js tests/rsc-proof/observer-error.test.js && playwright test -c tests/rsc-proof/playwright.config.js",

@@ -1,17 +1,20 @@
-import {parentPort} from 'node:worker_threads';
+import {parentPort, workerData} from 'node:worker_threads';
 import {Readable, Writable} from 'node:stream';
 import {createElement, StrictMode} from 'react';
 import {createFromNodeStream} from 'react-server-dom-webpack/client.node';
 import {renderToPipeableStream, renderToReadableStream} from 'react-dom/server';
-import * as java from './jx-ssr-client.js';
+import {runtime as java} from './jx-ssr-client.js';
 import './reference-client.js';
 import moduleIds from './ssr-module-ids.cjs';
-if (Object.values(moduleIds).some(id => typeof id !== 'string' && typeof id !== 'number')) throw new Error('Missing SSR client module');
-
-const manifest = {moduleMap: {
-  './jx-client.js': {'*': {id: moduleIds.jx, chunks: [], name: '*'}},
-  './reference-client.js': {'*': {id: moduleIds.reference, chunks: [], name: '*'}}
-}, serverModuleMap: null, moduleLoading: null};
+if (!Array.isArray(workerData) || workerData.length > 128) throw new Error('Invalid SSR module bindings');
+const moduleMap = Object.create(null);
+for (const entry of workerData) {
+  const id = entry.side === 'jx' ? moduleIds.jx.ids[entry.module] : entry.side === 'reference' ? moduleIds.reference : undefined;
+  if ((typeof id !== 'string' && typeof id !== 'number') || typeof entry.clientId !== 'string' || Object.hasOwn(moduleMap, entry.clientId))
+    throw new Error('Missing or duplicate SSR client module');
+  moduleMap[entry.clientId] = {'*': {id, chunks: [], name: '*'}};
+}
+const manifest = {moduleMap, serverModuleMap: null, moduleLoading: null};
 const owners = new Map();
 parentPort.on('message', async message => {
   if (message.type === 'cancel') { owners.get(message.id)?.abort(); return; }

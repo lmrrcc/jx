@@ -1,12 +1,16 @@
 import {createFromFetch, createFromReadableStream, encodeReply} from 'react-server-dom-webpack/client.browser';
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {createElement, useEffect, StrictMode} from 'react';
+import {manifest} from '../client/target/jx/references/public.mjs';
+const contracts = new Map(manifest.entries.filter(entry => entry.kind !== 'CLIENT').map(entry => [entry.id, entry]));
 const side = new URL(location.href).searchParams.get('side');
 const csrf = document.querySelector('meta[name="csrf"]').content;
 async function callServer(id, args) {
+  const contract = contracts.get(id);
+  if (!contract) throw new Error('Server reference is not in this build');
   const response = await fetch('/action?side=' + encodeURIComponent(side), {
     method: 'POST', credentials: 'same-origin', headers: {'X-JX-Action': id, 'X-JX-CSRF': csrf,
-      'X-JX-Build': 'notes-proof-v1', 'X-JX-Schema': id === 'notes.save.v1' ? 'note-state.v1' : 'note-preview-input.v1/note-preview-output.v1',
+      'X-JX-Build': manifest.build, 'X-JX-Schema': contract.kind === 'FORM' ? contract.input : contract.input + '/' + contract.output,
       'X-JX-Operation': crypto.randomUUID()}, body: await encodeReply(args)
   });
   if (!response.ok) throw new Error('Server action rejected: ' + response.status);
@@ -30,7 +34,7 @@ if (flight) {
   const tree = createElement(Committed, null, envelope.tree);
   if (side === 'jx') {
     const java = await import('./jx-client.js');
-    java.hydratePostback(tree, envelope.formState, message => globalThis.__postbackErrors.push(message), strict);
+    java.runtime.hydrate(tree, envelope.formState, message => globalThis.__postbackErrors.push(message), strict);
   } else hydrateRoot(document.getElementById('app'), strict ? createElement(StrictMode, null, tree) : tree, {formState: envelope.formState,
     onRecoverableError: error => globalThis.__postbackErrors.push(error.message), onUncaughtError: error => globalThis.__postbackErrors.push(error.message)});
 } else createRoot(document.getElementById('app')).render(await createFromFetch(fetch('/flight?side=' + encodeURIComponent(side)), {callServer}));

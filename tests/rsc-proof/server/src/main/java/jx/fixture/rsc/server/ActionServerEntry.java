@@ -18,6 +18,7 @@ public final class ActionServerEntry {
     @JSFunctor interface Render extends JSObject { JSObject render(JSObject client, JSObject preview, JSObject save, String note); }
     @JSFunctor interface Count extends JSObject { int get(); }
     @JSFunctor interface Reset extends JSObject { void run(); }
+    @JSFunctor interface Describe extends JSObject { JSObject describe(JSObject reference); }
     private record ClientProps(JSObject preview, JSObject save, String note) {}
     public static void main(String[] arguments) {
         register(context -> {
@@ -26,7 +27,10 @@ public final class ActionServerEntry {
                     () -> invocation(context.current(NoteContracts.PREVIEW.id())), notes::preview);
             JSObject save = ReactServerFunctions.exportForm(NoteContracts.SAVE,
                     () -> invocation(context.current(NoteContracts.SAVE.id())), notes::save);
-            return actions(preview, save, notes::writes, notes::reset);
+            return actions(preview, save, notes::writes, notes::reset, reference -> {
+                var metadata = ReactServerFunctions.metadata(reference);
+                return description(metadata.kind().name(), metadata.id(), metadata.inputSchema(), metadata.outputSchema());
+            });
         }, (client, preview, save, note) -> {
             ComponentType<ClientProps> component = React.binding("NotesForm", client,
                     props -> props(props.preview(), props.save(), props.note()));
@@ -38,7 +42,8 @@ public final class ActionServerEntry {
                 React.promise(ready(value)).map(ignored -> null));
     }
     @JSBody(params = {"create", "render"}, script = "globalThis.__jxServerActions = {create, render};") private static native void register(Create create, Render render);
-    @JSBody(params = {"preview", "save", "writes", "reset"}, script = "return {preview, save, writes, reset};") private static native JSObject actions(JSObject preview, JSObject save, Count writes, Reset reset);
+    @JSBody(params = {"preview", "save", "writes", "reset", "describe"}, script = "return {preview, save, writes, reset, describe};") private static native JSObject actions(JSObject preview, JSObject save, Count writes, Reset reset, Describe describe);
+    @JSBody(params = {"kind", "id", "input", "output"}, script = "return Object.freeze({kind, id, input, output});") private static native JSObject description(String kind, String id, String input, String output);
     @JSBody(params = {"preview", "save", "note"}, script = "return {preview, save, note};") private static native JSObject props(JSObject preview, JSObject save, String note);
     @JSBody(params = {"context", "name"}, script = "if (!context || typeof context[name] !== 'string' || context[name].length > 128) throw new TypeError('Invalid verified invocation context'); return context[name];") private static native String text(JSObject context, String name);
     @JSBody(params = "context", script = "return context.ready;") private static native JSObject ready(JSObject context);

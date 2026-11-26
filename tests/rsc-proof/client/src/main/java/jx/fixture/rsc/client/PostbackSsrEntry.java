@@ -14,7 +14,7 @@ public final class PostbackSsrEntry {
     @JSFunctor interface Render extends JSObject { JSObject render(JSObject tree, JSObject state, JSObject writable, boolean strict); }
     @JSFunctor interface Abort extends JSObject { void abort(); }
     public static void main(String[] arguments) {
-        register(React.exportComponent(PostbackApp.JX, PostbackBindings::props), (tree, state, writable, strict) -> {
+        register(React.exportComponent(NotesForm.JX, PostbackBindings::notes), React.exportComponent(PostbackApp.JX, PostbackBindings::props), (tree, state, writable, strict) -> {
             var view = Views.component(PostbackBindings.TREE, tree);
             var render = ReactServer.renderToPipeableStream(strict ? React.strictMode(view) : view,
                     ReactServer.StreamOptions.defaults(), ReactFormState.fromNative(state));
@@ -26,8 +26,8 @@ public final class PostbackSsrEntry {
                     .map(render -> webHandle(render::abort, render.stream())));
         });
     }
-    @JSBody(params = {"component", "pipe", "web"}, script = "globalThis.__jxPostbackSsr = {PostbackApp: component, pipe: pipe, web: web};")
-    private static native void register(JSObject component, Render pipe, Render web);
+    @JSBody(params = {"notes", "component", "pipe", "web"}, script = "globalThis.__jxPostbackSsr = {NotesForm: notes, PostbackApp: component, pipe: pipe, web: web};")
+    private static native void register(JSObject notes, JSObject component, Render pipe, Render web);
     @JSBody(params = {"abort", "ready"}, script = "return {abort: abort, ready: ready};") private static native JSObject handle(Abort abort, JSObject ready);
     @JSBody(params = {"abort", "stream"}, script = "return {abort: abort, stream: stream};") private static native JSObject webHandle(Abort abort, JSObject stream);
 }

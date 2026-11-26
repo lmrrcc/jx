@@ -2,6 +2,7 @@ package jx.fixture.rsc.client;
 
 import jx.ActionState;
 import jx.Component;
+import jx.ClientReference;
 import jx.Dependencies;
 import jx.Hooks;
 import jx.ServerFormAction;
@@ -18,6 +19,7 @@ import jx.react.React;
 
 /** The application has Java domain records and logic; transport stays in the framework. */
 @Component
+@ClientReference(id = "notes.form.v1", module = "notes-client", exportName = "NotesForm", propsSchema = "notes-form-props.v1")
 public final class NotesForm {
     public record Props(ServerFunction<PreviewInput,PreviewOutput> preview, ServerFormAction<NoteState> save, String note) {}
     public static View render(Props props) {

@@ -14,11 +14,17 @@ final class PostbackBindings {
     private PostbackBindings() {}
     private static final ServerFormAction.Contract<NoteState> OTHER = new ServerFormAction.Contract<>("notes.other.v1", NoteContracts.STATE);
     static final ComponentType<JSObject> TREE = React.binding("FlightRoot", treeFunction(), PostbackBindings::treeProps);
+    static NotesForm.Props notes(JSObject value) {
+        String note = text(value, "note");
+        if (!note.equals("alice-note") && !note.equals("bob-note")) throw new IllegalArgumentException("Invalid note reference");
+        return new NotesForm.Props(ReactServerFunctions.bind(NoteContracts.PREVIEW, function(value, "preview")),
+                ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "save")), note);
+    }
     static PostbackApp.Props props(JSObject value) {
         return new PostbackApp.Props(ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "save")),
                 ReactServerFunctions.bindForm(OTHER, function(value, "other")),
                 ReactServerFunctions.bindForm(NoteContracts.SAVE, function(value, "bound")),
-                text(value, "note"), text(value, "csrf"), text(value, "operation"), nullableText(value, "permalink"), nullableText(value, "otherPermalink"), text(value, "primaryKey"));
+                text(value, "note"), text(value, "csrf"), text(value, "operation"), nullableText(value, "permalink"), nullableText(value, "otherPermalink"), text(value, "primaryKey"), text(value, "build"));
     }
     @JSBody(script = "return function FlightRoot(props) { return props.tree; };") private static native JSObject treeFunction();
     @JSBody(params = "tree", script = "return {tree: tree};") private static native JSObject treeProps(JSObject tree);
