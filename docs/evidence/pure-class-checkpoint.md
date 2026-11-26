@@ -126,7 +126,42 @@ Durations are local execution evidence, not performance claims.
 
 Independent source review of the three production files found no concrete blocker
 in policy preservation, root ownership or conservative candidate handling. The
-prepared `pure-checkpoint-attempt-leaked` hot mutation forces `trackSkipped=true`;
-the default-Pure equal-props comparison must kill it. It is unexecuted and outside
-the conformance mutation catalog. Full integration/mutation/gate/Verify remain
-pending, and R-28-04 remains partial.
+originally prepared `pure-checkpoint-attempt-leaked` hot mutation forces
+`trackSkipped=true` in `ReactClasses.prepare`. Its later execution and replacement
+are recorded below. Full integration/gate/Verify remain pending, and R-28-04
+remains partial.
+
+## Mutation qualification after retained-view integration
+
+On source `89e71df`, the unchanged runtime reactor passed **126 JVM checks**
+(102 core, 17 React, 7 Elm) and actual TeaVM compilation in 5.588 s. The five Pure
+and five candidate-preflight checks then passed together in Chrome in 3.9 s.
+
+The originally prepared `ReactClasses.prepare` mutation **survived**: all five
+Pure checks passed in 3.2 s. The later retained-view integration constructs a
+neutral native element first, then binds its checkpoint owner through
+`ReactCreations`; forcing the old prepare-path flag no longer changes the tested
+owner's props. The compiled output was inspected to confirm the mutation was
+present. This result is not reported as a killed mutant.
+
+The replacement `pure-checkpoint-owner-attempt-leaked` changes the actual shared
+owner in `ClassCheckpoints` from
+`var attempt = input.trackSkipped ? {} : null` to `var attempt = {}`. It compiled
+and was **killed**: one failure and four passes in 10.0 s. For the equal-props
+update, the native React control recorded no events while mutated JX recorded two
+StrictMode renders and a commit. The original assertion detected the regression;
+no test or production behavior was changed to obtain this result.
+
+The mutation was removed, TeaVM and the browser bundle rebuilt, and the combined
+Pure/preflight selection passed again: **10 checks in 3.4 s**. The scratch source
+was clean, and its compiled bundle was restored, before releasing the mutation
+window. These are focused runtime checks, outside the conformance mutation
+catalog: no historical campaign total, interaction pair, full bench or release
+gate credit is added. Hidden and incoming ownership limits remain open.
+
+Logs use `/private/tmp/jx-checkpoint-mutants-` with `baseline-build.log`,
+`initial.log`, `pure-owner-build.log`, `pure-owner.log`, `restored-build.log`, and
+`baseline.log` (final restored run). The original survived run's console result
+is recorded above; its log was overwritten by the replacement run. Test builds
+for the intentional mutants used `-DskipTests`; only the unchanged baseline's
+JVM execution is counted.
