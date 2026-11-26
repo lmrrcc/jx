@@ -110,11 +110,12 @@ restricted-workspace behavior. Neither package alone proves those operations.
 - IntelliJ injected Java override/inferred-annotation gutters are unavailable.
   The host JX Run gutter works. This is a documented crash workaround, not
   acceptance of the gutter gap against ordinary Java.
-- Selecting the native record **field** candidate `count` in incomplete
-  `state().` exposed an injected-document insertion failure in
-  `VariableLookupItem.handleInsert` (`1664..1662`). The method/accessor candidate
-  `count()` is separately verified. Fixing and qualifying the field insertion is
-  follow-up work; its failure is not counted as a passing completion capability.
+- The initial slice exposed an injected-document insertion failure when selecting
+  the native record **field** candidate `count` in incomplete `state().`
+  (`VariableLookupItem.handleInsert`, `1664..1662`); the `count()` accessor was
+  separately verified. The [field insertion follow-up](native-field-insertion.md)
+  reproduces and fixes that failure, with exact-source and native Undo/Redo checks
+  plus 111 passing SDK tests. This does not close the injected gutter limitation.
 - VS Code ordinary Java rename targets must be open so their document snapshots
   can be checked. Structural JX rename across Maven projects is rejected. Remote
   hosts, arbitrary Java refactorings, class-rename undo/redo in VS Code, and
