@@ -654,3 +654,21 @@ The public promise boundary accepts native Flight promises with a data-method
 [`DeferredProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/DeferredProps.java),
 [`DeferredMessage.jx`](../tests/rsc-proof/client/src/main/jx/jx/fixture/rsc/client/DeferredMessage.jx)
 and [local qualification/remaining limits](evidence/flight-promise-props.md).
+
+## Typed File client props
+
+`NativeClientPropsContract.FileSlot<P>` declares a non-null `FormData.File` and
+an exact byte ceiling in `0..8 MiB`. Native Flight transports the bytes as a Blob;
+the slot additionally carries the filename and last-modified timestamp. It checks
+the declared size before sending and before receiving adaptation, rejects
+accessors and malformed metadata, and retains the receiving handle's identity
+for the same immutable wire envelope. `readBytes(limit)` returns independent
+owned byte arrays. Receiving checks happen after Flight's Blob allocation and
+do not replace a host transport budget.
+
+The sender accepts framework native handles from `Forms` or explicit
+`React.file(JSObject)` interop. A Java-only programmatic File factory remains
+separate. Names are untrusted text, and a MIME label does not validate content.
+See the shared [`FileProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/FileProps.java)
+and [qualification status and limits](evidence/flight-file-props.md). This File
+handle is not portable hot-checkpoint data or an upload authorization contract.
