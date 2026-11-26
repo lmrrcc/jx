@@ -289,8 +289,12 @@ override/implementation gutters on the pinned IntelliJ SDK. The final method
 adapter run passes 124 SDK tests, including two-module isolation and actual
 native navigation. The subsequent [hierarchy slice](evidence/native-jx-inheritors.md)
 passes 146 SDK tests and adds JX-child discovery and named class/interface
-gutters. Its measured cache eliminates repeated full projection scans, with
-first-query/rebuild cost recorded separately. Other gutter categories and broader
+gutters. Its measured cache eliminates repeated warm declaration scans, with
+first-query/rebuild cost recorded separately. The subsequent
+[incremental maintenance slice](evidence/native-hierarchy-incremental.md) passes
+152 SDK tests: all five single-file JX edits scan only that file, and unrelated
+Java edits scan none. Native relationships still resolve from current original
+PSI; module projection and full-query latency remain separate work. Other gutter categories and broader
 native Java action parity remain open; R-28-02b stays partial. See also
 [the method gutter evidence](evidence/native-java-gutters.md).
 
