@@ -1,5 +1,5 @@
 // Framework browser host: the application components on the JX side are Java.
-import {cloneElement, createElement, Fragment, use, useState, Suspense} from 'react';
+import {Children, cloneElement, createElement, Fragment, isValidElement, use, useState, Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createFromFetch} from 'react-server-dom-webpack/client.browser';
 const parameters = new URLSearchParams(location.search);
@@ -19,9 +19,10 @@ function Page() {
     createElement('button', {onClick: () => setPulse(value => value + 1)}, 'Rerender Flight props'),
     parameters.get('mode') === 'stream' ? createElement('button', {onClick: () => request.abort()}, 'Cancel Flight request') : null,
     createElement('output', {'data-testid': 'flight-props-pulse'}, pulse),
-    // Server-component output may be a deferred opaque node. Only the earlier
-    // direct-client Promise/File fixtures deliberately return clonable elements.
-    ['promise', 'file'].includes(parameters.get('mode')) ? cloneElement(tree) : tree);
+    // Flight may defer the element itself while a Blob completes. Let public
+    // React Children traversal resolve it before cloning; never inspect lazy internals.
+    ['promise', 'file'].includes(parameters.get('mode'))
+      ? Children.map(tree, child => isValidElement(child) ? cloneElement(child) : child) : tree);
 }
 globalThis.__rscCaught = [];
 createRoot(document.getElementById('app'), {onCaughtError(error) {

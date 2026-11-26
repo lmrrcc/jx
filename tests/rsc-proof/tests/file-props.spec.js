@@ -5,7 +5,8 @@ for (const kind of ['binary', 'empty']) test('typed Flight File preserves explic
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (['error', 'warning'].includes(message.type())) errors.push(message.text()); });
   await page.goto('/?mode=file&side=' + info.project.name + '&request=alpha&file=' + kind);
-  await expect(page.getByRole('heading', {name: 'Typed Flight file'})).toBeVisible();
+  await expect.poll(async () => ({visible: await page.getByRole('heading', {name:'Typed Flight file'}).isVisible(), errors}))
+    .toEqual({visible:true,errors:[]});
   const retained = await page.getByTestId('file-label').elementHandle();
   await expect(page.getByTestId('file-name')).toHaveText(kind === 'binary' ? 'report<&>.bin' : '');
   await expect(page.getByTestId('file-type')).toHaveText('application/octet-stream');

@@ -55,7 +55,8 @@ test('decoded envelopes cannot mutate and sender admission rejects oversized or 
   assert.throws(() => renderToStaticMarkup(h(JavaFile,envelope(attachment))), /Native file payload changed after decoding/);
   for (const value of [{name:'fake',size:0},new Blob([])])
     assert.throws(() => filePropsElement(JavaFile,value,false));
-  assert.throws(() => filePropsElement(JavaFile,file(new Array(33).fill(0)),false), /Native file metadata or size exceeds its contract/);
-  assert.throws(() => filePropsElement(JavaFile,null,true), /Native File slots require a framework native File handle/);
+  assert.throws(() => renderToStaticMarkup(filePropsElement(JavaFile,file(new Array(33).fill(0)),false)), /Native file metadata or size exceeds its contract/);
+  assert.throws(() => renderToStaticMarkup(filePropsElement(JavaFile,null,true)), /Native File slots require a framework native File handle/);
+  assert.match(renderToStaticMarkup(filePropsElement(JavaFile,file(new Array(32).fill(0)),false)), /data-testid="file-size">32</);
   assert.match(renderToStaticMarkup(filePropsElement(JavaFile,file(),false)), /report&lt;&amp;&gt;.bin/);
 });
