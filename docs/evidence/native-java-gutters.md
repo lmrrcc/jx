@@ -5,6 +5,10 @@ macOS ARM64 with Java 25 and IntelliJ `IU-261.25134.95`. This restores method
 inheritance markers and their navigation within the tested scope. It does not
 establish complete Java gutter or IDE parity.
 
+The subsequent [JX inheritor/class-gutter slice](native-jx-inheritors.md) adds
+original JX children to the native queries and qualifies named class/interface
+markers, preserving the historical results below.
+
 ## Reproduction and native controls
 
 The original class qualification disabled the automatic injected Java marker

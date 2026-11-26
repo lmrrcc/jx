@@ -437,7 +437,7 @@ browser. It is an executable foundation, not a production framework yet.
 | Spring | Working example API | Optional supported starter/BOM, secure development, self-contained packaged application and deployment matrix |
 | Browser Java | Classes reached by the current fixtures execute under TeaVM | Method-level library certification, transitive dependency checks and size/correctness budgets |
 | Hot updates | Typed checkpoints, conservative resets, cancellation | Large application latency, generated codecs, foreign component/reset behavior and long-session qualification |
-| Editors | Native Java integration; bounded IntelliJ method inheritance and Run gutters, editing services | Other Java gutter/action categories, VS Code gaps, debugging, workspace scale, compatibility maintenance |
+| Editors | Native Java integration; bounded IntelliJ method/class inheritance and Run gutters, JX-child hierarchy discovery, editing services | Other Java gutter/action categories, VS Code gaps, debugging, workspace scale and incremental hierarchy costs, compatibility maintenance |
 | Release | Source, wrappers, configured CI, local packages; M1-30 external file-repository consumer accepted in PR84 after gate/Verify, with empty Maven cache, offline rebuild and Chrome | Published supported artifacts, independently reproduced CI, release security, upgrade/support policies |
 
 The recorded baseline includes 92 IntelliJ tests and a compatible Plugin Verifier
