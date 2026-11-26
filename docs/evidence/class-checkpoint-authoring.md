@@ -76,6 +76,14 @@ Java for the valid browser consumer; the five-workflow execution above precedes 
 Logs are `jx-checkpoint-qualifier-red.log` and `jx-checkpoint-qualifier-green.log`
 under `/private/tmp`.
 
+The dependency-index integration review also confirmed that a later compiler can
+return both authored and imported metadata in `Compilation.components`. Automatic
+discovery now requires an actual generated source path, even if a dependency index
+advertises a checkpoint. The regression supplies such external metadata and proves
+it is excluded unless explicitly named. All **four bootstrap tests pass in
+3.728 s** (`jx-checkpoint-bootstrap-source-scope.log`). This preserves the declared
+source-only discovery boundary and avoids eagerly initializing dependency classes.
+
 ```sh
 ./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository -pl tests/checkpoint-authoring -am install
 npm run test:hot -- --grep 'generated class registry'
