@@ -139,7 +139,7 @@ public final class NativeClientPropsContract<P,D> {
             return result;
         }
     }
-    /** A native ArrayBuffer or Uint8Array span with a ceiling of 0..8 MiB. Only
+    /** A non-null native ArrayBuffer or Uint8Array span with a ceiling of 0..8 MiB. Only
      * framework-bound handles of the declared kind are accepted. The receiving
      * check follows native Flight allocation and does not bound transport memory.
      * Native object identity is retained; original backing-buffer relationships

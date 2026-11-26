@@ -65,4 +65,5 @@ public final class ClientEntry {
     @JSExport public static int copyNativeBinary(JSObject source, int maximum) { return BinaryPropsProbe.copyLength(source,maximum); }
     @JSExport public static int lengthNativeBinary(JSObject source) { return BinaryPropsProbe.length(source); }
     @JSExport public static int binaryFactory(String mode) { return BinaryPropsProbe.factory(mode); }
+    @JSExport public static JSObject binaryIdentity(JSObject source) { return BinaryPropsProbe.identity(source); }
 }

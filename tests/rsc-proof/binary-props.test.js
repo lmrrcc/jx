@@ -4,7 +4,7 @@ import {createElement as h} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {BinaryViewer as JavaBinary} from './client/target/jx/references/ssr/counter-client.mjs';
 import {BinaryViewer as ReferenceBinary} from './reference-client.js';
-import {binaryPropsElement,sameNativeBinary,readNativeBinary,writeNativeBinary,copyNativeBinary,lengthNativeBinary,binaryFactory} from './client/target/browser/application.js';
+import {binaryPropsElement,sameNativeBinary,readNativeBinary,writeNativeBinary,copyNativeBinary,lengthNativeBinary,binaryFactory,binaryIdentity} from './client/target/browser/application.js';
 
 function values(){const buffer=new Uint8Array([0,255,128,65,90,7]).buffer;
   const first=new Uint8Array(buffer,1,3);return {label:'alpha',first,alias:first,other:new Uint8Array(first),buffer};}
@@ -82,6 +82,7 @@ test('borrowed resizable spans reject out-of-bounds views and recover the same i
   const buffer=new ArrayBuffer(6,{maxByteLength:32});
   new Uint8Array(buffer).set([0,255,128,65,90,7]);
   const fixed=new Uint8Array(buffer,1,3),tracking=new Uint8Array(buffer);
+  const retained=binaryIdentity(fixed);
   assert.equal(lengthNativeBinary(fixed),3);
   assert.equal(readNativeBinary(fixed,0),255);
   buffer.resize(0);
@@ -92,7 +93,8 @@ test('borrowed resizable spans reject out-of-bounds views and recover the same i
   assert.throws(()=>writeNativeBinary(fixed,0,42));
   assert.equal(copyNativeBinary(tracking,0),0,'a valid length-tracking empty view remains readable');
   buffer.resize(6);
-  assert.equal(sameNativeBinary(fixed,fixed),true);
+  assert.equal(retained(fixed),true,'restoration retains the exact Java handle captured before shrink');
+  assert.equal(retained(new Uint8Array(buffer,1,3)),false);
   assert.equal(lengthNativeBinary(fixed),3);
   writeNativeBinary(fixed,0,42);
   assert.equal(new Uint8Array(buffer)[1],42);
