@@ -104,5 +104,18 @@ with `red.log`, `green.log`, `compiler-green.log`, `package-green.log`, and
 `restored-browser.log`. The earlier unchanged browser/package logs are also
 retained as `baseline-browser.log` and `baseline-package.log`.
 
-No complete conformance run, full mutation campaign, push gate, Verify or
-interaction pair credit is claimed by this local slice.
+## Subsequent combined full matrix
+
+The full matrix on `8375ce3` (the unchanged `c6648a8` production code plus the
+class-context interaction assertions) passed **1,089 checks, 223 mode exclusions,
+164 cases, in 4.3 minutes**. Client totals are 162 reference / 161 JX; hydration
+122, static HTML 128 and lazy 133 per side. The complete reporter added exactly
+the eight passing cells for `class-small-scalars` to the result ledger. The seven
+new interaction rows belong to the separate R-27-05a assertion slice, not to
+this scalar capability; its aggregate is 71/6,328 on that combined stack.
+
+The compiled artifacts were unchanged from the final restored scalar build.
+No fresh JVM execution is claimed by this full browser run. Its log is
+`/private/tmp/jx-class-context-interactions-full.log`. Selected publication-chain
+integration, the push gate and Verify remain separate pending checks. The two
+focused mutants above do not constitute a complete historical mutation campaign.
