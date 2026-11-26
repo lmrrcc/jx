@@ -16,6 +16,7 @@ import org.teavm.jso.JSObject;
 /** Schema-controlled conversion; applications never exchange opaque Java values. */
 final class ServerFunctionBridge {
     private static final JSObject FORMS = weakMap();
+    private static final JSObject FUNCTIONS = weakMap();
     private static final JSObject EXPORTS = weakMap();
     private ServerFunctionBridge() {}
     @JSFunctor interface FunctionCall extends JSObject { JSObject call(String input); }
@@ -24,8 +25,10 @@ final class ServerFunctionBridge {
 
     static <I,O> ServerFunction<I,O> bind(ServerFunction.Contract<I,O> contract, JSObject reference) {
         requireFunction(reference);
-        return new ServerFunction<>(contract, input -> result(invoke(reference, encode(contract.input(), input)))
+        ServerFunction<I,O> bound = new ServerFunction<>(contract, input -> result(invoke(reference, encode(contract.input(), input)))
                 .map(value -> decode(contract.output(), text(value))));
+        remember(FUNCTIONS, bound, reference);
+        return bound;
     }
     static <S> ServerFormAction<S> bindForm(ServerFormAction.Contract<S> contract, JSObject reference) {
         requireFunction(reference);
@@ -38,6 +41,11 @@ final class ServerFunctionBridge {
     static JSObject reference(ServerFormAction<?> action) {
         JSObject function = lookup(FORMS, action);
         if (function == null) throw new IllegalArgumentException("Server form action is not bound to this React runtime");
+        return function;
+    }
+    static JSObject reference(ServerFunction<?,?> action) {
+        JSObject function = lookup(FUNCTIONS, action);
+        if (function == null) throw new IllegalArgumentException("Server function is not bound to this React runtime");
         return function;
     }
     private static JSObject nativeForm(FormData fields) {

@@ -1,0 +1,136 @@
+package jx;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+
+/** Shared client props with a bounded data codec and separately declared native Flight slots.
+ * The data codec serializes only D. It never serializes a View, function or form handle.
+ * The schema version covers both data and the ordered slot layout. Declare this immutable
+ * contract once in the shared JAR; callbacks must be pure and must not capture request state.
+ * Native values are borrowed from the current React/TeaVM generation, never checkpoints.
+ */
+public final class NativeClientPropsContract<P,D> {
+    /** A declared native field. Slot identity belongs to its enclosing contract. */
+    public sealed interface Slot<P> permits Child, FunctionSlot, FormSlot {
+        String name();
+        Metadata metadata();
+    }
+    /** One renderable View, including null, fragments and collections. Its native React tree
+     * crosses Flight; arbitrary Java fields and callbacks inside it do not. Received native
+     * objects are borrowed opaque nodes: React resolves deferred nodes and rejects invalid
+     * objects at their rendered position, inside the application's boundaries. They are not
+     * necessarily valid elements and are not inspected or resolved by the data codec. */
+    public record Child<P>(String name, Function<P,View> value) implements Slot<P> {
+        public Child { name = slotName(name); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() { return new Metadata(name, Kind.CHILD, "", "", ""); }
+    }
+    /** A handle to a declared typed server function, not an arbitrary local callback. */
+    public record FunctionSlot<P,I,O>(String name, ServerFunction.Contract<I,O> contract,
+            Function<P,ServerFunction<I,O>> value) implements Slot<P> {
+        public FunctionSlot { name = slotName(name); Objects.requireNonNull(contract); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() {
+            return new Metadata(name, Kind.FUNCTION, contract.id(), contract.input().schema(), contract.output().schema());
+        }
+    }
+    /** A native server action whose original React metadata must survive useActionState. */
+    public record FormSlot<P,S>(String name, ServerFormAction.Contract<S> contract,
+            Function<P,ServerFormAction<S>> value) implements Slot<P> {
+        public FormSlot { name = slotName(name); Objects.requireNonNull(contract); Objects.requireNonNull(value); }
+        @Override public Metadata metadata() {
+            return new Metadata(name, Kind.FORM, contract.id(), contract.state().schema(), contract.state().schema());
+        }
+    }
+    public enum Kind { CHILD, FUNCTION, FORM }
+    /** Public transport shape; IDs/schema metadata grant no server authority. */
+    public record Metadata(String name, Kind kind, String id, String input, String output) {
+        public Metadata {
+            name = slotName(name); Objects.requireNonNull(kind);
+            Objects.requireNonNull(id); Objects.requireNonNull(input); Objects.requireNonNull(output);
+            if (kind == Kind.CHILD) {
+                if (!id.isEmpty() || !input.isEmpty() || !output.isEmpty()) throw new IllegalArgumentException("Child slot has function metadata");
+            } else {
+                ServerContracts.id(id); schema(input); schema(output);
+                if (kind == Kind.FORM && !input.equals(output)) throw new IllegalArgumentException("Form slot schemas differ");
+            }
+        }
+    }
+    /** Reconstruction boundary. Only fields belonging to the contract may be read.
+     * Handles belong to this generation and their native references remain unchanged.
+     * Java wrapper identity between repeated reads or decodes is not promised; read each
+     * field once into the immutable props record. No call invokes a server handler. */
+    public interface Reader<P> {
+        View get(Child<P> field);
+        <I,O> ServerFunction<I,O> get(FunctionSlot<P,I,O> field);
+        <S> ServerFormAction<S> get(FormSlot<P,S> field);
+    }
+    private final String id, schema, dataSchema;
+    private final WireCodec<D> data;
+    private final Function<P,D> dataValue;
+    private final List<Slot<P>> slots;
+    private final List<Metadata> layout;
+    private final BiFunction<D,Reader<P>,P> construct;
+
+    /** Requires 1–32 uniquely named slots. Null P/D values are accepted only when the
+     * projection, data codec and constructor explicitly support them. The layout is copied;
+     * changing a codec schema later is rejected before encoding or decoding. */
+    public NativeClientPropsContract(String id, String schema, WireCodec<D> data, Function<P,D> dataValue,
+            List<Slot<P>> slots, BiFunction<D,Reader<P>,P> construct) {
+        this.id = ServerContracts.id(id); this.schema = schema(schema);
+        this.data = ServerContracts.codec(data); this.dataSchema = data.schema();
+        this.dataValue = Objects.requireNonNull(dataValue); this.construct = Objects.requireNonNull(construct);
+        this.slots = List.copyOf(slots);
+        if (this.slots.isEmpty() || this.slots.size() > 32) throw new IllegalArgumentException("Native props require 1 to 32 slots");
+        var names = new HashSet<String>();
+        for (Slot<P> slot : this.slots) if (!names.add(slot.name())) throw new IllegalArgumentException("Duplicate native props slot: " + slot.name());
+        this.layout = this.slots.stream().map(Slot::metadata).toList();
+    }
+    public String id() { return id; }
+    public String schema() { return schema; }
+    public String dataSchema() { return dataSchema; }
+    public List<Slot<P>> slots() { return slots; }
+    public List<Metadata> layout() { return layout; }
+    /** Finds the exact schema-owned field; an equal-looking foreign field is rejected. */
+    public int index(Slot<P> slot) {
+        Objects.requireNonNull(slot);
+        for (int i = 0; i < slots.size(); i++) if (slots.get(i) == slot) return i;
+        throw new IllegalArgumentException("Native props slot belongs to another contract");
+    }
+    /** Checks immutable codec/layout declarations without running value projections. */
+    public void validate() {
+        if (!dataSchema.equals(data.schema())) throw new IllegalStateException("Native props data schema changed");
+        for (int i = 0; i < slots.size(); i++)
+            if (!layout.get(i).equals(slots.get(i).metadata())) throw new IllegalStateException("Native props slot schema changed");
+    }
+    /** Encodes only the data projection, with the existing 65,536 UTF-16 code-unit bound.
+     * Projection/codec errors propagate unchanged. Native slot getters are not called. */
+    public String encodeData(P value) { validate(); return bounded(data.encode(dataValue.apply(value))); }
+    /** Called after the renderer has validated every native transport slot. The string bound
+     * and schema stability are checked before the data decoder; field membership is checked
+     * before delegating to the supplied typed reader. Errors propagate unchanged. */
+    public P decode(String payload, Reader<P> source) {
+        validate(); Objects.requireNonNull(source);
+        D decoded = data.decode(bounded(payload));
+        return construct.apply(decoded, new Reader<>() {
+            @Override public View get(Child<P> field) { index(field); return source.get(field); }
+            @Override public <I,O> ServerFunction<I,O> get(FunctionSlot<P,I,O> field) { index(field); return source.get(field); }
+            @Override public <S> ServerFormAction<S> get(FormSlot<P,S> field) { index(field); return source.get(field); }
+        });
+    }
+    private static String bounded(String value) {
+        if (Objects.requireNonNull(value, "Native props data payload").length() > WireCodec.MAX_CHARACTERS)
+            throw new IllegalArgumentException("Native props data exceeds 65536 UTF-16 code units");
+        return value;
+    }
+    private static String schema(String value) {
+        if (Objects.requireNonNull(value).isBlank() || value.length() > 128) throw new IllegalArgumentException("Invalid native props schema");
+        return value;
+    }
+    private static String slotName(String value) {
+        if (!Objects.requireNonNull(value).matches("[a-zA-Z][a-zA-Z0-9_]{0,63}") ||
+                value.equals("constructor") || value.equals("prototype")) throw new IllegalArgumentException("Invalid native props slot name");
+        return value;
+    }
+}

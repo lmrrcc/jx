@@ -1,6 +1,11 @@
 'use client';
 import {createElement as h, useActionState, useState, useTransition, startTransition, useLayoutEffect, useRef} from 'react';
 import {useFormStatus} from 'react-dom';
+export {Counter} from '../reference-client.js';
+export function NativeNotes({children, preview, save, note}) {
+  return h('section', {'data-testid':'native-props'},
+    h('aside', {'data-testid':'server-children'}, children), h(NotesForm, {preview, save, note}));
+}
 function Progress() { return h('output', {'data-testid': 'form-pending'}, String(useFormStatus().pending)); }
 export function NotesForm({preview: previewAction, save, note}) {
   const [title, setTitle] = useState('First note'), [preview, setPreview] = useState('not requested');

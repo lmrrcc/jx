@@ -102,9 +102,10 @@ public final class ReferenceJavaGenerator {
                 String expected = switch (entry.kind()) {
                     case FORM -> "jx.ServerFormAction.Contract";
                     case CLIENT_PROPS -> "jx.ClientPropsContract";
+                    case CLIENT_NATIVE -> "jx.NativeClientPropsContract";
                     default -> "jx.ServerFunction.Contract";
                 };
-                int arity = entry.kind() == ReferenceDescriptor.Kind.FUNCTION ? 2 : 1;
+                int arity = entry.kind() == ReferenceDescriptor.Kind.FUNCTION || entry.kind() == ReferenceDescriptor.Kind.CLIENT_NATIVE ? 2 : 1;
                 if (!contractType.getQualifiedName().contentEquals(expected) || contract.getTypeArguments().size() != arity)
                     throw invalid(entry, "Reference field generic contract differs from its verified descriptor");
                 var types = new ArrayList<String>();
@@ -198,7 +199,7 @@ public final class ReferenceJavaGenerator {
         members = members.stream().sorted(Comparator.comparing(value -> value.descriptor().member())).toList();
         for (int i = 0; i < members.size(); i++) {
             var member = members.get(i); var entry = member.descriptor();
-            if (entry.kind() == ReferenceDescriptor.Kind.CLIENT_PROPS) {
+            if (entry.kind().typedClient()) {
                 clientSource(out, member, i); continue;
             }
             String input = member.types().getFirst(), output = member.types().getLast();
@@ -229,13 +230,15 @@ public final class ReferenceJavaGenerator {
     }
     private static void clientSource(StringBuilder out, Member member, int index) {
         var entry = member.descriptor(); String type = member.types().getFirst();
-        String contract = "jx.ClientPropsContract<" + type + ">";
+        boolean nativeProps = entry.kind() == ReferenceDescriptor.Kind.CLIENT_NATIVE;
+        String contract = nativeProps ? "jx.NativeClientPropsContract<" + type + ", " + member.types().getLast() + ">"
+                : "jx.ClientPropsContract<" + type + ">";
         String local = "__jxContract";
         while (member.owner().equals(local) || member.owner().startsWith(local + ".")) local += "_";
         out.append("    private static ").append(contract).append(" checked").append(index).append("() {\n        ")
                 .append(contract).append(' ').append(local).append(" = java.util.Objects.requireNonNull(").append(member.owner()).append('.').append(entry.member())
                 .append(", \"Client props contract is null\");\n        if (!").append(quote(entry.id())).append(".equals(").append(local).append(".id()) || !")
-                .append(quote(entry.inputSchema())).append(".equals(").append(local).append(".props().schema()))")
+                .append(quote(entry.inputSchema())).append(".equals(").append(local).append(nativeProps ? ".schema()))" : ".props().schema()))")
                 .append(" throw new java.lang.IllegalStateException(\"Runtime client contract differs from generated reference: ").append(entry.id()).append("\");\n        return ").append(local).append(";\n    }\n");
         out.append("    /** Bind the native Flight client reference using the shared portable props codec. */\n    public static jx.ComponentType<")
                 .append(type).append("> bind").append(entry.member()).append("(org.teavm.jso.JSObject nativeReference) {\n        return jx.react.ReactClientReferences.bind(checked")

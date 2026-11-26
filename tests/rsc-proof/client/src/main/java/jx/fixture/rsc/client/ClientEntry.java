@@ -2,6 +2,7 @@ package jx.fixture.rsc.client;
 
 import java.util.List;
 import jx.fixture.rsc.CounterPropsReferences;
+import jx.fixture.rsc.NativeNotesPropsReferences;
 import jx.react.ReactClientReferences;
 import org.teavm.jso.JSExport;
 import org.teavm.jso.JSObject;
@@ -11,10 +12,17 @@ import org.teavm.jso.JSObject;
 public final class ClientEntry {
     private ClientEntry() {}
     private static final JSObject MODULE = ReactClientReferences.module(List.of(
-            CounterPropsReferences.exportCONTRACT(Counter.JX, Counter.Props::new)));
+            CounterPropsReferences.exportCONTRACT(Counter.JX, Counter.Props::new),
+            NativeNotesPropsReferences.exportCONTRACT(NativeNotes.JX, NativeNotes.Props::new)));
     public static void main(String[] arguments) {}
     @JSExport public static JSObject clientReferences() { return MODULE; }
     @JSExport public static JSObject nullableClientModule() { return ClientPropsProbe.module(); }
     @JSExport public static JSObject nullableClientElement(JSObject reference) { return ClientPropsProbe.element(reference); }
     @JSExport public static boolean originalClientPropsFailure(JSObject error) { return ClientPropsProbe.originalFailure(error); }
+    @JSExport public static JSObject nativePropsProbeModule() { return NativePropsProbe.module(); }
+    @JSExport public static int nativePropsDecoded() { return NativePropsProbe.decoded(); }
+    @JSExport public static boolean originalNativePropsFailure(JSObject error) { return NativePropsProbe.originalFailure(error); }
+    @JSExport public static JSObject nativePropsElement(JSObject reference, JSObject preview, JSObject save, String mode) {
+        return NativePropsProbe.element(reference, preview, save, mode);
+    }
 }

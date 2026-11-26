@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import jx.ClientPropsContract;
 import jx.ComponentType;
+import jx.NativeClientPropsContract;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 
@@ -55,6 +56,28 @@ public final class ReactClientReferences {
             return adapt.apply(contract.decode(payload));
         });
         return new Export(contract.id(), schema, function);
+    }
+    /** Bind a shared native-slot contract. Only its data projection is encoded as a string;
+     * React's actual Flight protocol carries declared children and server references.
+     * Native values are generation-owned and must never enter a checkpoint codec. */
+    public static <P,D> ComponentType<P> bind(NativeClientPropsContract<P,D> contract, JSObject reference) {
+        Objects.requireNonNull(contract); Objects.requireNonNull(reference); requireFunction(reference);
+        return React.binding(contract.id(), reference, props -> NativeClientPropsBridge.encode(contract, props));
+    }
+    /** Export through an exact native-slot schema. Envelope fields and slot layout/kinds are
+     * validated before data decoding or props adaptation. Direct child collections are bounded
+     * to 4096 positions/64 levels and 1,048,576 UTF-16 code units of collection text. Native
+     * objects are borrowed opaque nodes: React resolves deferred values or rejects invalid
+     * objects at their actual rendered position. Their internals/resolved contents are not
+     * eagerly traversed, so these collection bounds are not total React-tree limits. Server handles
+     * wrap the original native references without invoking them or copying their metadata. */
+    public static <P,D,Q> Export export(NativeClientPropsContract<P,D> contract, ComponentType<Q> component,
+            Function<P,Q> adapt) {
+        Objects.requireNonNull(contract); Objects.requireNonNull(component); Objects.requireNonNull(adapt);
+        contract.validate();
+        JSObject function = React.exportComponent(component,
+                props -> adapt.apply(NativeClientPropsBridge.decode(contract, props)));
+        return new Export(contract.id(), contract.schema(), function);
     }
     /** Build one immutable module namespace for the generated ESM bootstrap. The
      * bounded list is copied; duplicate IDs are rejected. No application component

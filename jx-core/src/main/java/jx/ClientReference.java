@@ -11,8 +11,9 @@ import java.lang.annotation.Target;
  * codec or authorize arbitrary native values. The producer JAR retains the
  * declaration and the consuming build chooses browser/SSR bridge files.
  * On a field, the declaration instead requires a public static final
- * {@link ClientPropsContract}; generated consumers use that shared codec and
- * validate its ID/schema before binding or exporting a component. */
+ * {@link ClientPropsContract} or {@link NativeClientPropsContract}; generated
+ * consumers use the declared data codec/native-slot layout and validate its
+ * ID/schema before binding or exporting a component. */
 @Retention(RetentionPolicy.CLASS)
 @Target({ElementType.TYPE, ElementType.FIELD})
 public @interface ClientReference {

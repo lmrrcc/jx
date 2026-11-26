@@ -8,11 +8,37 @@ import {pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
 import {runtime, describe} from './jx-actions.js';
 import {runRequest} from './context.js';
+import {PassThrough} from 'node:stream';
+import {registerClientReference, renderToPipeableStream} from 'react-server-dom-webpack/server.node';
 
 const directory = resolve('tests/rsc-proof/client/target/jx/references');
 const require = createRequire(import.meta.url);
 const generated = require(join(directory, 'config.cjs'));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+test('native Java slots retain real Flight references and Flight rejects an ordinary function without a fallback serializer', async () => {
+  const client = registerClientReference(() => { throw new Error('Client invoked on server'); }, 'slot-client', 'NativeNotes');
+  const counter = registerClientReference(() => { throw new Error('Counter invoked on server'); }, 'slot-client', 'Counter');
+  const manifest = {'slot-client': {id:'slot-client', chunks:[], name:'*'}};
+  async function render(preview) {
+    const errors = [], chunks = [], output = new PassThrough(); let bytes = 0;
+    output.on('data', part => { bytes += part.length; assert.ok(bytes <= 1048576); chunks.push(part); });
+    const finished = new Promise((resolve, reject) => { output.once('end', resolve); output.once('error', reject); });
+    const stream = renderToPipeableStream(runtime.renderNative(client,counter,preview,runtime.save,'alice-note'), manifest,
+      {onError(error) { errors.push(error); return 'NATIVE_SLOT_REJECTED'; }});
+    try { stream.pipe(output); await finished; return {wire:Buffer.concat(chunks).toString('utf8'), errors}; }
+    finally { stream.abort(); output.destroy(); }
+  }
+  const valid = await render(runtime.preview);
+  assert.deepEqual(valid.errors,[]);
+  assert.match(valid.wire,/notes\.preview\.v1/); assert.match(valid.wire,/notes\.save\.v1/);
+  assert.match(valid.wire,/Server-composed native children/);
+  const invalid = await render(function unrelatedLocalFunction() { throw new Error('Must not invoke'); });
+  assert.equal(invalid.errors.length,1);
+  assert.match(invalid.errors[0].message,/Functions cannot be passed directly to Client Components/);
+  assert.match(invalid.wire,/NATIVE_SLOT_REJECTED/);
+  assert.equal(runtime.writes(),0);
+});
 
 test('generated JAR contracts identify actual TeaVM native exports before invocation', async () => {
   const manifest = generated.verify();

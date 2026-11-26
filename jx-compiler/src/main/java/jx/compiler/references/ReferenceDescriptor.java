@@ -10,8 +10,9 @@ import javax.lang.model.SourceVersion;
 public record ReferenceDescriptor(Kind kind, String module, String exportName, String id,
         String inputSchema, String outputSchema, String owner, String member, String signature, String classHash) {
     public enum Kind {
-        FUNCTION, FORM, CLIENT, CLIENT_PROPS;
-        public boolean client() { return this == CLIENT || this == CLIENT_PROPS; }
+        FUNCTION, FORM, CLIENT, CLIENT_PROPS, CLIENT_NATIVE;
+        public boolean client() { return this == CLIENT || typedClient(); }
+        public boolean typedClient() { return this == CLIENT_PROPS || this == CLIENT_NATIVE; }
     }
     private static final Set<String> RESERVED = Set.of("default", "class", "function", "var", "let", "const",
             "export", "import", "return", "throw", "new", "delete", "typeof", "void", "instanceof", "in", "of",

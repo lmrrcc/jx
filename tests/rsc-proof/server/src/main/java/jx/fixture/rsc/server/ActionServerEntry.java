@@ -4,6 +4,8 @@ import jx.ComponentType;
 import jx.Views;
 import jx.fixture.rsc.NoteContracts;
 import jx.fixture.rsc.NoteContractsReferences;
+import jx.fixture.rsc.NativeNotesPropsReferences;
+import jx.fixture.rsc.CounterPropsReferences;
 import jx.react.React;
 import jx.react.ReactServerComponents;
 import jx.react.ReactServerFunctions;
@@ -17,6 +19,7 @@ public final class ActionServerEntry {
     @JSFunctor interface Context extends JSObject { JSObject current(String action); }
     @JSFunctor interface Create extends JSObject { JSObject create(Context context); }
     @JSFunctor interface Render extends JSObject { JSObject render(JSObject client, JSObject preview, JSObject save, String note); }
+    @JSFunctor interface RenderNative extends JSObject { JSObject render(JSObject client, JSObject counter, JSObject preview, JSObject save, String note); }
     @JSFunctor interface Count extends JSObject { int get(); }
     @JSFunctor interface Reset extends JSObject { void run(); }
     @JSFunctor interface Describe extends JSObject { JSObject describe(JSObject reference); }
@@ -36,13 +39,15 @@ public final class ActionServerEntry {
             ComponentType<ClientProps> component = React.binding("NotesForm", client,
                     props -> props(props.preview(), props.save(), props.note()));
             return ReactServerComponents.element(Views.component(component, new ClientProps(preview, save, note)));
-        });
+        }, (client, counter, preview, save, note) -> ReactServerComponents.element(Views.component(NativeNotesServer.JX,
+                new NativeNotesServer.Props(NativeNotesPropsReferences.bindCONTRACT(client), CounterPropsReferences.bindCONTRACT(counter),
+                        NoteContractsReferences.bindPREVIEW(preview), NoteContractsReferences.bindSAVE(save), note))));
     }
     private static NoteActions.Invocation invocation(JSObject value) {
         return new NoteActions.Invocation(text(value, "subject"), text(value, "tenant"), text(value, "action"), text(value, "operation"),
                 React.promise(ready(value)).map(ignored -> null));
     }
-    @JSBody(params = {"create", "render"}, script = "globalThis.__jxServerActions = {create, render};") private static native void register(Create create, Render render);
+    @JSBody(params = {"create", "render", "renderNative"}, script = "globalThis.__jxServerActions = {create, render, renderNative};") private static native void register(Create create, Render render, RenderNative renderNative);
     @JSBody(params = {"preview", "save", "writes", "reset", "describe"}, script = "return {preview, save, writes, reset, describe};") private static native JSObject actions(JSObject preview, JSObject save, Count writes, Reset reset, Describe describe);
     @JSBody(params = {"kind", "id", "input", "output"}, script = "return Object.freeze({kind, id, input, output});") private static native JSObject description(String kind, String id, String input, String output);
     @JSBody(params = {"preview", "save", "note"}, script = "return {preview, save, note};") private static native JSObject props(JSObject preview, JSObject save, String note);

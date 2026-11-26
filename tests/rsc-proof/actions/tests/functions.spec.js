@@ -103,7 +103,7 @@ test('HTTP authority, codec schema, export allowlist and nested server-reference
   for (const headers of [
     {'X-JX-CSRF': 'incorrect'}, {Origin: 'https://attacker.invalid'},
     {'X-JX-Build': 'stale'}, {'X-JX-Schema': 'wrong'}, {'X-JX-Action': 'notes.save.v1#preview'},
-    {'X-JX-Action': '__proto__'}, {'X-JX-Action': 'counter.client.v1'}, {'X-JX-Operation': '../module'}
+    {'X-JX-Action': '__proto__'}, {'X-JX-Action': 'counter.client.v1'}, {'X-JX-Action': 'notes.native-client.v1'}, {'X-JX-Operation': '../module'}
   ]) {
     const response = await post(context, side, csrf, 'notes.save.v1', args, headers);
     expect([400, 403]).toContain(response.status());
@@ -172,5 +172,6 @@ test('actual production Flight redacts thrown server details and browser artifac
     if (!/\.(js|map|json)$/.test(name)) continue;
     const asset = await readFile('tests/rsc-proof/target/actions-site/' + name, 'utf8');
     expect(asset).not.toContain(marker); expect(asset).not.toContain('class NoteActions');
+    expect(asset).not.toContain('NativeNotesServer');
   }
 });

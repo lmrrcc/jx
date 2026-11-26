@@ -30,9 +30,10 @@ public final class ReferenceScanner {
         for (FieldModel field : model.fields()) {
             for (Annotation annotation : annotations(field)) if (annotation.className().stringValue().equals("Ljx/ClientReference;")) {
                 requirePublic(model); requireField(field);
-                var signature = signature(field, "Ljx/ClientPropsContract;", 1);
+                boolean nativeProps = field.fieldType().equalsString("Ljx/NativeClientPropsContract;");
+                var signature = signature(field, nativeProps ? "Ljx/NativeClientPropsContract;" : "Ljx/ClientPropsContract;", nativeProps ? 2 : 1);
                 requireMembers(annotation, Set.of("module", "exportName", "id", "propsSchema"));
-                result.add(new ReferenceDescriptor(ReferenceDescriptor.Kind.CLIENT_PROPS, text(annotation, "module"),
+                result.add(new ReferenceDescriptor(nativeProps ? ReferenceDescriptor.Kind.CLIENT_NATIVE : ReferenceDescriptor.Kind.CLIENT_PROPS, text(annotation, "module"),
                         text(annotation, "exportName"), text(annotation, "id"), text(annotation, "propsSchema"), "", owner,
                         field.fieldName().stringValue(), signature, hash));
             }

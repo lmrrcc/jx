@@ -1,6 +1,6 @@
 import {createFromFetch, createFromReadableStream, encodeReply} from 'react-server-dom-webpack/client.browser';
 import {createRoot, hydrateRoot} from 'react-dom/client';
-import {createElement, useEffect, StrictMode} from 'react';
+import {createElement, useEffect, StrictMode, Suspense} from 'react';
 import {manifest} from '../client/target/jx/references/public.mjs';
 const contracts = new Map(manifest.entries.filter(entry => entry.kind === 'FUNCTION' || entry.kind === 'FORM').map(entry => [entry.id, entry]));
 const side = new URL(location.href).searchParams.get('side');
@@ -17,7 +17,25 @@ async function callServer(id, args) {
   return createFromFetch(Promise.resolve(response), {callServer});
 }
 const flight = document.getElementById('postback-flight');
-if (flight) {
+if (new URL(location.href).searchParams.get('nativeProbe') === '1') {
+  // Explicit native interop witness; ordinary application composition is .jx.
+  let release;
+  const child = new Promise(resolve => { release = resolve; });
+  globalThis.__nativeChildErrors = [];
+  globalThis.__releaseNativeChild = () => release(createElement('b', null, 'Resolved child'));
+  let tree;
+  if (side === 'jx') {
+    const java = await import('../client/target/browser/application.js');
+    tree = createElement(java.nativePropsProbeModule().byId['probe.native'], {
+      __jxClient:'probe.native', __jxSchema:'native-probe.v1', __jxDataSchema:'native-probe-data.v1', __jxProps:'deferred:',
+      __jxSlots:[{name:'children',kind:'CHILD',id:'',input:'',output:'',value:child}]
+    });
+  } else tree = createElement('section', null,
+    createElement('p', {'data-testid':'outside-child'}, 'Outside remains committed'),
+    createElement(Suspense, {fallback:'Local child pending'}, createElement('output', null, child)));
+  createRoot(document.getElementById('app'), {onUncaughtError:error => globalThis.__nativeChildErrors.push(error.message)})
+    .render(createElement(StrictMode, null, tree));
+} else if (flight) {
   const bytes = Uint8Array.from(atob(flight.textContent), value => value.charCodeAt(0));
   const envelope = await createFromReadableStream(new Response(bytes).body, {callServer});
   globalThis.__postbackErrors = [];

@@ -58,6 +58,8 @@ public final class React {
     private record NativePortal(JSObject element) implements View.Extension {
         @Override public String key() { return nativeKey(element); }
     }
+    /** Borrowed React node, including a deferred Flight child. It is not necessarily an element. */
+    private record NativeChild(JSObject value) implements View.Extension {}
     /** Error boundary for descendant rendering/lifecycle errors, including Java exceptions.
      * Like React itself, this does not catch event callbacks or asynchronous work. */
     public static View boundary(View child, Function<Throwable, View> fallback) {
@@ -310,6 +312,10 @@ public final class React {
         String path = HotReload.viewPath();
         return element(view, path, path);
     }
+    /** Framework-only borrowed element from an already decoded Flight value. The adapter
+     * checks React.isValidElement; no Java object is recovered from the native payload. */
+    static View borrowedElement(JSObject element) { return new NativeElement(element); }
+    static View borrowedChild(JSObject value) { return new NativeChild(value); }
     private static JSObject element(View view, String position, String container) {
         return element(view, position, container, null);
     }
@@ -335,6 +341,7 @@ public final class React {
                 if (extension instanceof NativeDescription description) yield withKey(description.build().apply(keyedPosition), replacementKey);
                 if (extension instanceof NativeElement nativeElement) yield withKey(nativeElement.element(), replacementKey);
                 if (extension instanceof NativePortal nativePortal) yield nativePortal.element();
+                if (extension instanceof NativeChild nativeChild) yield nativeChild.value();
                 throw new IllegalArgumentException("Unsupported React view extension: " + extension.getClass().getName());
             }
         };

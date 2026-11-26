@@ -55,12 +55,12 @@ final class ReferenceRegistryGenerator {
                 boolean bootstrap = module.getBrowserEntry() != null || module.getSsrEntry() != null;
                 if (bootstrap) {
                     if (module.getBrowserBridge() != null || module.getSsrBridge() != null ||
-                            entries.stream().anyMatch(entry -> entry.kind() != ReferenceDescriptor.Kind.CLIENT_PROPS))
+                            entries.stream().anyMatch(entry -> !entry.kind().typedClient()))
                         throw new IOException("Generated client bootstrap requires only shared props contracts and compiled entries");
                     files.put(browser, bytes(clientBootstrap(entries, relative(output.resolve(browser), owned(root, module.getBrowserEntry(), inputs, 16 * 1024 * 1024)), true)));
                     files.put(server, bytes(clientBootstrap(entries, relative(output.resolve(server), owned(root, module.getSsrEntry(), inputs, 16 * 1024 * 1024)), false)));
                 } else {
-                    if (entries.stream().anyMatch(entry -> entry.kind() == ReferenceDescriptor.Kind.CLIENT_PROPS))
+                    if (entries.stream().anyMatch(entry -> entry.kind().typedClient()))
                         throw new IOException("Shared client props require generated bootstrap entries");
                     files.put(browser, bytes(clientBridge(entries, relative(output.resolve(browser), owned(root, module.getBrowserBridge(), inputs)), true)));
                     files.put(server, bytes(clientBridge(entries, relative(output.resolve(server), owned(root, module.getSsrBridge(), inputs)), false)));

@@ -108,7 +108,7 @@ function argumentsFor(action, args) {
   return args;
 }
 async function start() {
-  const components = metadata.entries.filter(entry => entry.kind === 'CLIENT' || entry.kind === 'CLIENT_PROPS');
+  const components = metadata.entries.filter(entry => ['CLIENT', 'CLIENT_PROPS', 'CLIENT_NATIVE'].includes(entry.kind));
   const javaModules = new Map([...new Set(components.map(entry => entry.module))].map(module =>
     [module, pathToFileURL(resolve(here, '../client/target/jx/references/client', module + '.mjs')).href]));
   const referenceModule = pathToFileURL(resolve(here, 'reference-client.js')).href;
@@ -124,6 +124,8 @@ async function start() {
   }
   const clients = new Map([...sides.keys()].map(side => [side, clientReference(side, 'notes.form.v1')]));
   const postbackClients = new Map([...sides.keys()].map(side => [side, clientReference(side, 'notes.postback.v1')]));
+  const nativeClients = new Map([...sides.keys()].map(side => [side, clientReference(side, 'notes.native-client.v1')]));
+  const counterClients = new Map([...sides.keys()].map(side => [side, clientReference(side, 'counter.client.v1')]));
   const ssr = createSsrHost(here, [...javaModules].map(([module, file]) => ({side: 'jx', module, clientId: manifest[file].id}))
     .concat({side: 'reference', clientId: manifest[referenceModule].id}));
   const http = createServer(async (request, response) => {
@@ -147,6 +149,10 @@ async function start() {
         const value = session(request);
         if (url.pathname === '/__test/reset') {
           if (active !== 0) throw new Rejection(409);
+          // The privileged reset starts one isolated test, after all requests
+          // from the preceding test ended. Retain its caller and retire the
+          // preceding test's sessions instead of accumulating to the cap.
+          for (const id of sessions.keys()) if (id !== value.id) sessions.delete(id);
           for (const gate of gates.values()) { clearTimeout(gate.timer); gate.reject(new Error('Fixture reset')); }
           gates.clear(); nextGates.clear(); recentErrors.clear(); java.reset(); reference.reset();
           json(response, 200, {reset: true}); return;
@@ -188,7 +194,8 @@ async function start() {
         response.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'});
         response.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="csrf" content="' + value.csrf + '"><link rel="icon" href="data:,"><title>Typed Server Functions</title></head><body><div id="app"></div><script src="/assets/application.js"></script></body></html>'); return;
       }
-      const postback = ['/start', '/notes', '/other'].includes(url.pathname) && ['GET', 'POST'].includes(request.method);
+      const nativeProps = url.pathname === '/native-props' && request.method === 'GET';
+      const postback = nativeProps || ['/start', '/notes', '/other'].includes(url.pathname) && ['GET', 'POST'].includes(request.method);
       if (!(request.method === 'GET' && url.pathname === '/flight' || request.method === 'POST' && url.pathname === '/action' || postback)) throw new Rejection(404);
       if (active >= 8) throw new Rejection(503);
       active++;
@@ -240,7 +247,17 @@ async function start() {
         const props = {save, other: otherAction, bound: save.bind(null, 'signature-probe'), note: value.subject + '-note', build: metadata.build,
           csrf: value.csrf, operation: token(), permalink: automatic ? null : '/notes' + suffix, otherPermalink: automatic ? null : '/other' + suffix,
           primaryKey: automatic && url.searchParams.get('shift') === '1' && request.method === 'POST' ? 'moved' : 'original'};
-        const envelope = {tree: createElement(postbackClients.get(side), props), formState};
+        let tree;
+        if (nativeProps) {
+          const preview = exported(side, 'notes.preview.v1'), note = value.subject + '-note';
+          tree = side === 'jx' ? java.renderNative(nativeClients.get(side), counterClients.get(side), preview, save, note)
+            : createElement(nativeClients.get(side), {preview, save, note,
+                children: createElement('div', {'data-testid':'nested-server-child'},
+                  createElement('h2', null, 'Server-composed native children'),
+                  createElement('p', {'data-testid':'native-owner'}, note),
+                  createElement(counterClients.get(side), {initial:5, label:'nested'}))});
+        } else tree = createElement(postbackClients.get(side), props);
+        const envelope = {tree, formState};
         const collected = collectFlight(renderToPipeableStream, envelope, manifest, error => {
           const correlation = token(); if (recentErrors.size === 8) recentErrors.delete(recentErrors.keys().next().value);
           recentErrors.set(correlation, error); return 'ACTION_FAILED_' + correlation;

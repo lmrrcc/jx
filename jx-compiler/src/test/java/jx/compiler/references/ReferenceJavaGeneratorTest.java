@@ -43,6 +43,9 @@ class ReferenceJavaGeneratorTest {
                 public static final ServerFormAction.Contract<Model> SAVE = null;
                 @ClientReference(id="producer.panel", module="producer.client", exportName="Panel", propsSchema="model-v1")
                 public static final ClientPropsContract<Model> PANEL = null;
+                public record NativeModel(View children, ServerFunction<java.util.List<Request>,Response[]> action) {}
+                @ClientReference(id="producer.native", module="producer.client", exportName="NativePanel", propsSchema="native-v1")
+                public static final NativeClientPropsContract<NativeModel,Model> NATIVE = null;
                 public static final class Nested {
                     @ServerReference(id="producer.nested", module="producer.actions", exportName="nested",
                             inputSchema="nested-v1", outputSchema="text-v1")
@@ -94,6 +97,12 @@ class ReferenceJavaGeneratorTest {
                     }
                     public static jx.react.ReactClientReferences.Export exportClient(ComponentType<Actions.Model> component) {
                         return ActionsReferences.exportPANEL(component, java.util.function.Function.identity());
+                    }
+                    public static ComponentType<Actions.NativeModel> nativeClient(JSObject reference) {
+                        return ActionsReferences.bindNATIVE(reference);
+                    }
+                    public static jx.react.ReactClientReferences.Export nativeExport(ComponentType<Actions.NativeModel> component) {
+                        return ActionsReferences.exportNATIVE(component, java.util.function.Function.identity());
                     }
                     public static ServerFunction<Actions.Box<String>.Nested<Actions.Request[]>,String> nested(JSObject reference) {
                         return Actions$NestedReferences.bindNESTED(reference);
