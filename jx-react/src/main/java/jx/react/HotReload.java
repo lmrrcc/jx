@@ -153,9 +153,12 @@ public final class HotReload {
         hot.restore = function(checkpoint) {
             requireOwnedExports();
             var text = JSON.stringify(checkpoint);
+            if (typeof text !== 'string') throw new Error('Invalid JX checkpoint');
             if (new TextEncoder().encode(text).length > 8388608) throw new Error('JX checkpoint exceeds eight MiB');
             var copy = JSON.parse(text);
-            if (copy.version !== 1 || !Array.isArray(copy.components) || !Array.isArray(copy.stores) || copy.components.length > 4096 || copy.stores.length > 128) throw new Error('Invalid JX checkpoint');
+            if (!copy || typeof copy !== 'object' || Array.isArray(copy) || copy.version !== 1
+                || !Array.isArray(copy.components) || !Array.isArray(copy.stores)
+                || copy.components.length > 4096 || copy.stores.length > 128) throw new Error('Invalid JX checkpoint');
             var classes = copy.classes === undefined ? [] : copy.classes;
             if (!Array.isArray(classes) || classes.length + copy.components.length > 4096) throw new Error('Invalid JX class checkpoint count');
             var paths = new Set();
@@ -167,6 +170,32 @@ public final class HotReload {
                     throw new Error('Invalid JX class checkpoint');
                 paths.add(value.path);
             });
+            function boundedString(value, maximum, empty) {
+                return typeof value === 'string' && (empty || value.length > 0) && value.length <= maximum;
+            }
+            copy.components.forEach(function(frame) {
+                if (!frame || Array.isArray(frame) || !boundedString(frame.path, 32768, false)
+                    || !boundedString(frame.signature, 8388608, false) || paths.has(frame.path)
+                    || !Array.isArray(frame.hooks) || frame.hooks.length > 256)
+                    throw new Error('Invalid JX functional checkpoint');
+                paths.add(frame.path);
+                frame.hooks.forEach(function(slot) {
+                    if (!slot || Array.isArray(slot) || !boundedString(slot.kind, 64, false)
+                        || !boundedString(slot.schema, 1024, true)
+                        || (slot.schema === '' ? slot.payload !== null : !boundedString(slot.payload, 1048576, true)))
+                        throw new Error('Invalid JX hook checkpoint');
+                });
+            });
+            var storeIds = new Set();
+            copy.stores.forEach(function(store) {
+                if (!store || Array.isArray(store) || !boundedString(store.id, 1024, false)
+                    || !boundedString(store.signature, 1024, false) || !boundedString(store.schema, 1024, false)
+                    || !boundedString(store.payload, 1048576, true) || storeIds.has(store.id))
+                    throw new Error('Invalid JX store checkpoint');
+                storeIds.add(store.id);
+            });
+            // Validation of every owner completes before any incoming registry or
+            // readiness state changes. A rejected payload cannot partially replace it.
             hot.incomingComponents.clear(); hot.incomingStores.clear();
             hot.incomingClasses.clear();
             hot.classRestoreClosed = false;
