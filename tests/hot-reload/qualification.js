@@ -46,6 +46,10 @@ export function qualifyHotReload({ development, root, port }) {
   for (const scenario of ['counter', 'todo', 'components100']) {
     test('qualification: ' + scenario + ' Java and CSS updates retain state with a persistent worker', async ({ page, browser }) => {
       test.setTimeout(600_000);
+      await page.addInitScript(() => {
+        globalThis.qualificationInitialPaint = false;
+        window.addEventListener('jx:hot-update', () => { globalThis.qualificationInitialPaint = true; }, { once: true });
+      });
       expect(Number.parseInt(process.versions.node, 10), 'Qualification requires Node.js 22 or newer').toBeGreaterThanOrEqual(22);
       const example = scenario === 'todo' ? 'todo-app' : 'counter-app';
       const prepare = scenario === 'components100' ? project => execute('java', ['tools/HotReloadFixture.java', project], { cwd: root }) : undefined;
@@ -61,7 +65,7 @@ export function qualifyHotReload({ development, root, port }) {
         const opened = performance.now();
         await page.goto(url + (scenario === 'todo' ? '/todos?filter=active' : '/'));
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await page.waitForFunction(() => globalThis.qualificationInitialPaint);
         const coldVisibleMs = serverReadyMs + performance.now() - opened;
         const state = scenario === 'todo' ? page.getByRole('textbox', { name: 'What needs doing?' })
           : page.getByRole('button', { name: scenario === 'counter' ? 'Increment First counter' : 'Counter 50', exact: true });
