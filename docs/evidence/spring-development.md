@@ -40,3 +40,9 @@ register its rebuild counter before the initial page's two-frame paint completed
 Its log showed 105 text publications and no new Java generation. The test now
 waits for the initial hot-commit event before observing edits; compilation, DOM,
 focus and zero-rebuild assertions remain intact.
+
+The next gate exposed the same initial-event race in Todo qualification: all 35
+Java generations passed state checks, but the first timing sample recorded version
+1 (startup) while the compiler published version 2. All three measured fixtures
+now wait for the initial hot-commit event before recording timing samples. The
+focused Todo qualification passed with the version-to-timing assertion unchanged.
