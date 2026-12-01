@@ -46,7 +46,9 @@ jobs:
         with:
           name: fast-dev-resource-timings
           if-no-files-found: ignore
-          path: tests/hot-reload/test-results/**/resource-timings.json
+          path: |
+            tests/hot-reload/test-results/**/resource-timings.json
+            tests/hot-reload/test-results/**/java-timings.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

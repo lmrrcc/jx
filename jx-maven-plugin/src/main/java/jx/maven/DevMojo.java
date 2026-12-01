@@ -18,7 +18,7 @@ import org.apache.maven.project.MavenProject;
  * Watch sources/assets, build the application and publish state-preserving browser updates on loopback.
  * Requires a Maven wrapper in this project or an ancestor.
  */
-@Mojo(name = "dev", threadSafe = false)
+@Mojo(name = "dev", threadSafe = false, requiresDependencyResolution = org.apache.maven.plugins.annotations.ResolutionScope.RUNTIME)
 public final class DevMojo extends AbstractMojo {
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
@@ -28,6 +28,12 @@ public final class DevMojo extends AbstractMojo {
 
     @Parameter(defaultValue = "${project.basedir}/src/main/web", property = "jx.webDirectory", required = true)
     private File webDirectory;
+
+    @Parameter(defaultValue = "auto", property = "jx.devMode")
+    private String devMode;
+    @Parameter(defaultValue = "${plugin.artifacts}", readonly = true, required = true)
+    private List<org.apache.maven.artifact.Artifact> pluginArtifacts;
+    private volatile FastDevelopment fast;
 
     @Parameter(defaultValue = "4173", property = "jx.port")
     private int port;
@@ -56,6 +62,12 @@ public final class DevMojo extends AbstractMojo {
     private final AtomicReference<Process> running = new AtomicReference<>();
 
     @Override public void execute() throws MojoExecutionException {
+        if (!List.of("auto", "fast", "maven").contains(devMode)) throw new MojoExecutionException("jx.devMode must be auto, fast or maven");
+        String unsupported = "verify".equals(buildGoal) ? "verify requires the Maven lifecycle" : FastDevelopment.unsupported(project);
+        for (String property : List.of("jx.sourceDirectory", "jx.outputDirectory", "jx.compiledJavaScript", "jx.nodeExecutable"))
+            if (System.getProperty(property) != null) unsupported = "custom " + property;
+        if ("fast".equals(devMode) && unsupported != null) throw new MojoExecutionException("Fast development unsupported: " + unsupported);
+        if ("auto".equals(devMode) && unsupported != null) getLog().info("JX auto fallback to Maven: " + unsupported);
         if (port < 1 || port > 65535) throw new MojoExecutionException("jx.port must be between 1 and 65535");
         if (!List.of("package", "verify").contains(buildGoal))
             throw new MojoExecutionException("jx.buildGoal must be package or verify, without recursive dev goals");
@@ -67,18 +79,30 @@ public final class DevMojo extends AbstractMojo {
         if (watchDirectories != null) watchDirectories.forEach(file -> watched.add(file.toPath()));
         Path web = webDirectory.toPath().toAbsolutePath().normalize();
         watched.add(web);
+        for (MavenProject parent = project.getParent(); parent != null; parent = parent.getParent())
+            if (parent.getFile() != null) watched.add(parent.getFile().toPath());
+        try {
+            Path npm = BrowserMojo.npmRoot(basedir);
+            watched.add(npm.resolve("package-lock.json")); watched.add(npm.resolve("package.json"));
+        } catch (IOException failure) { throw new MojoExecutionException("Cannot resolve browser tools", failure); }
         var status = new AtomicReference<>(new DevServer.Status(0, "building"));
         Thread owner = Thread.currentThread();
         Thread shutdown = new Thread(() -> {
             owner.interrupt();
             stopProcess();
+            if (fast != null) fast.close();
         }, "jx-dev-shutdown");
         Runtime.getRuntime().addShutdownHook(shutdown);
+        boolean workerAttempted = false;
         try (DevServer server = new DevServer(browserDirectory.toPath(), port, status, apiOrigin, apiSessionCookie)) {
             Path wrapper = mavenExecutable == null ? findWrapper(basedir) : mavenExecutable.toPath().toAbsolutePath();
             getLog().info("JX development server: http://127.0.0.1:" + server.port() + " (Ctrl+C stops the server and build)");
             DevelopmentSnapshot observed = DevelopmentSnapshot.read(watched);
             build(wrapper, status, server, observed, watched);
+            if (!"maven".equals(devMode) && unsupported == null && status.get().state().equals("ready")) {
+                workerAttempted = true;
+                startFast(observed, watched, web);
+            }
             DevelopmentSnapshot built = observed;
             DevelopmentSnapshot successful = status.get().state().equals("ready") ? observed : new DevelopmentSnapshot(java.util.Map.of());
             long lastChange = System.nanoTime();
@@ -101,7 +125,35 @@ public final class DevMojo extends AbstractMojo {
                             status.updateAndGet(old -> old.state("failed"));
                             getLog().error("Resource update failed; previous assets retained: " + failure.getMessage());
                         }
-                    } else build(wrapper, status, server, observed, watched);
+                    } else if (fast != null) {
+                        status.updateAndGet(old -> old.state("building")); server.signal();
+                        try {
+                            var result = fast.build(observed.revision(), buildTimeoutSeconds);
+                            if (superseded(observed, watched)) {
+                                getLog().info("Discarded superseded JX build revision " + observed.revision());
+                            } else if (result.success()) {
+                                fast.publishFiles(); server.publish();
+                                status.updateAndGet(old -> new DevServer.Status(old.version() + 1, "ready", old.resources() + 1,
+                                        old.reload() + (server.reloadRequired() ? 1 : 0)));
+                            } else if (!result.success()) {
+                                result.diagnostics().forEach(getLog()::error);
+                                status.updateAndGet(old -> old.state("failed"));
+                            }
+                            getLog().info("JX fast timing revision=" + observed.revision() + " javaMs=" + result.javaMs()
+                                    + " teaVmMs=" + result.teaVmMs() + " bundleMs=" + result.bundleMs());
+                        } catch (Exception failure) {
+                            fast.close(); fast = null;
+                            if ("fast".equals(devMode)) throw new MojoExecutionException("Fast development failed; restart jx:dev", failure);
+                            getLog().warn("JX auto fallback to Maven: " + failure.getMessage());
+                            build(wrapper, status, server, observed, watched);
+                        }
+                    } else {
+                        build(wrapper, status, server, observed, watched);
+                        if (!workerAttempted && !"maven".equals(devMode) && unsupported == null && status.get().state().equals("ready")) {
+                            workerAttempted = true;
+                            startFast(observed, watched, web);
+                        }
+                    }
                     server.signal();
                     if (status.get().state().equals("ready")) successful = observed;
                 }
@@ -113,8 +165,22 @@ public final class DevMojo extends AbstractMojo {
             throw new MojoExecutionException("Cannot run JX development server", ex);
         } finally {
             stopProcess();
+            if (fast != null) fast.close();
             try { Runtime.getRuntime().removeShutdownHook(shutdown); }
             catch (IllegalStateException ignored) { /* JVM shutdown already owns the hook. */ }
+        }
+    }
+
+    private void startFast(DevelopmentSnapshot observed, List<Path> watched, Path web) throws MojoExecutionException {
+        try {
+            fast = new FastDevelopment(project, pluginArtifacts, browserDirectory.toPath().toAbsolutePath(), web);
+            var warmed = fast.build(observed.revision(), buildTimeoutSeconds);
+            if (!warmed.success() && !superseded(observed, watched)) throw new IOException(String.join("\n", warmed.diagnostics()));
+            getLog().info("JX fast development ready: persistent javac, TeaVM and esbuild; no Maven per source save");
+        } catch (Exception failure) {
+            if (fast != null) { fast.close(); fast = null; }
+            if ("fast".equals(devMode)) throw new MojoExecutionException("Cannot start fast development", failure);
+            getLog().warn("JX auto fallback to Maven: " + failure.getMessage());
         }
     }
 
@@ -142,7 +208,7 @@ public final class DevMojo extends AbstractMojo {
             boolean exited = process.waitFor(buildTimeoutSeconds, TimeUnit.SECONDS);
             if (!exited) { stopProcess(); getLog().error("JX build timed out after " + buildTimeoutSeconds + " seconds"); }
             boolean success = exited && process.exitValue() == 0;
-            if (success && superseded(requested, watched)) {
+            if (superseded(requested, watched)) {
                 getLog().info("Discarded superseded JX build revision " + requested.revision());
                 return;
             }

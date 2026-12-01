@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cp, mkdir, mkdtemp, readFile, writeFile, unlink } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile, unlink, readdir, stat } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const counterPort = Number(process.env.HOT_COUNTER_PORT || 4673);
 const todoPort = Number(process.env.HOT_TODO_PORT || 4773);
 
-async function development(example, port, run, { sourceRuntime = false } = {}) {
+async function development(example, port, run, { sourceRuntime = false, mode = 'auto' } = {}) {
   await mkdir(path.join(root, '.cache/hot-reload'), { recursive: true });
   const project = await mkdtemp(path.join(root, '.cache/hot-reload', example + '-'));
   await cp(path.join(root, 'examples', example, 'src'), path.join(project, 'src'), { recursive: true });
@@ -34,7 +34,7 @@ async function development(example, port, run, { sourceRuntime = false } = {}) {
   const log = createWriteStream(logPath);
   const startup = performance.now();
   const server = spawn(path.join(root, 'mvnw'), ['-B', '-ntp', '-Dmaven.repo.local=' + path.join(root, '.cache/maven-repository'),
-    '-f', path.join(project, 'pom.xml'), 'dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev', '-Djx.port=' + port],
+    '-f', path.join(project, 'pom.xml'), 'dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev', '-Djx.port=' + port, '-Djx.devMode=' + mode],
     { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stdout.pipe(log); server.stderr.pipe(log);
   const url = 'http://127.0.0.1:' + port;
@@ -43,6 +43,7 @@ async function development(example, port, run, { sourceRuntime = false } = {}) {
       if (server.exitCode != null) throw new Error('Maven dev exited: ' + await readFile(logPath, 'utf8'));
       try { return (await (await fetch(url + '/__jx_dev/version')).json()).state; } catch { return 'starting'; }
     }, { timeout: 180_000, intervals: [500] }).toBe('ready');
+    if (mode === 'fast') await expect.poll(() => readFile(logPath, 'utf8'), { timeout: 180_000 }).toContain('JX fast development ready');
     expect(await readFile(path.join(project, 'target/site/application.js'), 'utf8')).toBe('production artifact sentinel');
     await run({ project, url, serverReadyMs: performance.now() - startup });
   } catch (failure) {
@@ -62,6 +63,100 @@ async function development(example, port, run, { sourceRuntime = false } = {}) {
 async function edit(file, transform) {
   await writeFile(file, transform(await readFile(file, 'utf8')));
 }
+
+test('classic React starter renders from JX and retains its count across source and CSS saves', async ({ page }) => {
+  await development('react-starter', counterPort, async ({ project, url }) => {
+    await page.goto(url);
+    await expect(page.getByRole('heading', { name: 'Vite + React' })).toBeVisible();
+    await expect(page.getByText('Edit src/App.jsx and save to test HMR')).toBeVisible();
+    for (const name of ['Vite logo', 'React logo']) {
+      await expect(page.getByRole('img', { name })).toBeVisible();
+      expect(await page.getByRole('img', { name }).evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    }
+    await page.getByRole('button', { name: 'count is 0' }).click();
+    await page.getByRole('button', { name: 'count is 1' }).click();
+    const app = path.join(project, 'src/main/jx/jx/example/starter/App.jx');
+    await edit(app, text => text.replace('Vite + React</h1>', 'Vite + React updated</h1>'));
+    await expect(page.getByRole('heading', { name: 'Vite + React updated' })).toBeVisible();
+    const button = page.getByRole('button', { name: 'count is 2' });
+    await expect(button).toBeVisible();
+    await expect(button).toBeFocused();
+    const original = await button.elementHandle();
+    await edit(path.join(project, 'src/main/web/App.css'), text => text + '\nh1 { color: rgb(123, 45, 67); }\n');
+    await expect(page.getByRole('heading')).toHaveCSS('color', 'rgb(123, 45, 67)');
+    expect(await button.evaluate((current, old) => current === old, original)).toBe(true);
+    await original.dispose();
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.getByRole('img', { name: 'React logo' })).toHaveCSS('animation-name', 'none');
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(36, 36, 36)');
+    await expect(page.getByRole('img', { name: 'React logo' })).toHaveCSS('animation-name', 'logo-spin');
+  });
+});
+
+test('persistent worker applies 100 Java generations without Maven and recovers from errors and deletion', async ({ page }) => {
+  // A soak test, with latency reported separately rather than hidden in a functional timeout.
+  test.setTimeout(600_000);
+  await development('react-starter', counterPort, async ({ project, url }) => {
+    await page.goto(url);
+    await page.getByRole('button', { name: 'count is 0' }).click();
+    const app = path.join(project, 'src/main/jx/jx/example/starter/App.jx');
+    const original = await readFile(app, 'utf8');
+    const timings = [];
+    const metadata = path.join(project, 'target/jx/dev-browser');
+    const session = (await readdir(metadata)).find(name => name.startsWith('fast-'));
+    const objectCache = path.join(metadata, session, 'cache/java/lang/Object.teavm-cls');
+    const objectDate = (await stat(objectCache)).mtimeMs;
+    await page.evaluate(() => { globalThis.hotCount = 0; window.addEventListener('jx:hot-update', () => globalThis.hotCount++); });
+    for (let index = 0; index < 105; index++) {
+      const before = await page.evaluate(() => globalThis.hotCount);
+      const started = performance.now();
+      const committed = page.evaluate(count => new Promise(resolve => {
+        if (globalThis.hotCount > count) return resolve();
+        window.addEventListener('jx:hot-update', resolve, { once: true });
+      }), before);
+      await writeFile(app, original.replace('Vite + React</h1>', 'Revision ' + index + '</h1>'));
+      await committed;
+      timings.push({ warmup: index < 5, elapsedMs: performance.now() - started });
+      await expect(page.getByRole('heading', { name: 'Revision ' + index, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'count is 1' })).toBeVisible();
+    }
+    expect((await stat(objectCache)).mtimeMs).toBe(objectDate);
+    await writeFile(app, original.replace('Hooks.useState(0)', 'Hooks.useState(missingSymbol)'));
+    await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
+    await page.getByRole('button', { name: 'count is 1' }).click();
+    await writeFile(app, original);
+    await expect(page.getByRole('heading', { name: 'Vite + React' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'count is 2' })).toBeVisible();
+    // A source deletion must not resolve against an old class file from the previous build.
+    await unlink(app);
+    await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
+    await writeFile(app, original.replace('Vite + React</h1>', 'Recovered deletion</h1>'));
+    await expect(page.getByRole('heading', { name: 'Recovered deletion' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'count is 2' })).toBeVisible();
+    const helper = path.join(project, 'src/main/java/jx/example/starter/Label.java');
+    const helperSource = 'package jx.example.starter; public final class Label { public static final int VALUE = 3; public static <T> T same(T value) { return value; } }';
+    await writeFile(helper, helperSource);
+    await writeFile(app, original.replace('Vite + React</h1>', '{Label.same("Constant " + Label.VALUE)}</h1>'));
+    await expect(page.getByRole('heading', { name: 'Constant 3' })).toBeVisible();
+    await writeFile(helper, helperSource.replace('VALUE = 3', 'VALUE = 7'));
+    await expect(page.getByRole('heading', { name: 'Constant 7' })).toBeVisible();
+    await writeFile(path.join(project, 'src/main/java/jx/example/starter/Renamed.java'), helperSource.replace('class Label', 'class Renamed'));
+    await unlink(helper);
+    await writeFile(app, original.replace('Vite + React</h1>', '{Renamed.same("Renamed " + Renamed.VALUE)}</h1>'));
+    await expect(page.getByRole('heading', { name: 'Renamed 3' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'count is 2' })).toBeVisible();
+    const log = await readFile(path.join(project, 'development.log'), 'utf8');
+    expect((log.match(/Building JX browser assets with/g) || []).length).toBe(1);
+    expect(log).not.toContain('fallback');
+    expect(log).toMatch(/App\.jx.*missingSymbol/s);
+    const samples = timings.filter(t => !t.warmup).map(t => t.elapsedMs).sort((a, b) => a - b);
+    const file = test.info().outputPath('java-timings.json');
+    await writeFile(file, JSON.stringify({ p50: samples[49], p95: samples[94], max: samples[99], timings }, null, 2));
+    await test.info().attach('java-timings.json', { path: file, contentType: 'application/json' });
+  }, { mode: 'fast' });
+});
 
 test('runtime attestation accepts one version marker without invoking exports or getters', () => {
   function compiled() {}

@@ -15,10 +15,11 @@ import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
 
 /**
- * Stateless compiler service. Calls use immutable snapshots and are independent across modules/threads.
+ * Compiler service. Calls use immutable snapshots; Java checks serialize use of the compiler tool.
  * Java checks require a JDK 25 and never run annotation processors.
  */
 public final class JxCompiler {
+    private final javax.tools.JavaCompiler javaCompiler = JavaModel.compiler();
     /** Parse markup and preserve ordinary Java text. Errors are returned, including incomplete editor input. */
     public Syntax.ParsedSource parse(SourceFile source) { return new MarkupParser(source).parse(); }
 
@@ -95,11 +96,21 @@ public final class JxCompiler {
      */
     public List<Diagnostic> check(Compilation compilation, List<Path> ordinaryJavaSources,
                                   List<Path> classpath, Path classOutput) throws IOException {
+        try (StandardJavaFileManager manager = JavaModel.compiler().getStandardFileManager(null, Locale.ROOT, StandardCharsets.UTF_8)) {
+            return check(compilation, ordinaryJavaSources, classpath, classOutput, manager);
+        }
+    }
+
+    /** Compile once into bytecode using a caller-owned reusable file manager. Calls must be
+     * serialized; the caller closes the manager after its compilation session. Diagnostics
+     * retain original JX coordinates. No annotation processors execute. */
+    public synchronized List<Diagnostic> check(Compilation compilation, List<Path> ordinaryJavaSources,
+                                  List<Path> classpath, Path classOutput, StandardJavaFileManager manager) throws IOException {
         if (!compilation.successful()) return compilation.diagnostics();
         List<Diagnostic> result = new ArrayList<>(compilation.diagnostics());
         var collector = new javax.tools.DiagnosticCollector<JavaFileObject>();
         Files.createDirectories(classOutput);
-        try (StandardJavaFileManager manager = JavaModel.compiler().getStandardFileManager(collector, Locale.ROOT, StandardCharsets.UTF_8)) {
+        {
             List<JavaFileObject> units = new ArrayList<>();
             Map<java.net.URI, GeneratedSource> generated = new LinkedHashMap<>();
             for (GeneratedSource source : compilation.generatedSources()) {
@@ -112,7 +123,7 @@ public final class JxCompiler {
                     "-d", classOutput.toAbsolutePath().toString(), "-classpath",
                     String.join(java.io.File.pathSeparator, classpath.stream().map(p -> p.toAbsolutePath().toString()).toList()));
             StringWriter messages = new StringWriter();
-            boolean success = JavaModel.compiler().getTask(messages, manager, collector, options, null, units).call();
+            boolean success = javaCompiler.getTask(messages, manager, collector, options, null, units).call();
             for (javax.tools.Diagnostic<? extends JavaFileObject> diagnostic : collector.getDiagnostics()) {
                 if (diagnostic.getKind() != javax.tools.Diagnostic.Kind.ERROR
                         && diagnostic.getKind() != javax.tools.Diagnostic.Kind.WARNING

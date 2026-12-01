@@ -213,6 +213,7 @@ Useful properties:
 | Property | Default / behavior |
 | --- | --- |
 | jx.port | 4173; loopback binding only |
+| jx.devMode | auto; persistent workers for supported conventional browser modules, explicit Maven fallback otherwise. fast requires worker support; maven forces the full lifecycle. |
 | jx.apiOrigin | Optional loopback HTTP backend, e.g. http://127.0.0.1:8181; forwards /api/ only |
 | jx.apiSessionCookie | Optional single session cookie name; requires apiOrigin; enables bounded CSRF header and validated relative Location forwarding |
 | jx.browserDirectory | target/jx/dev-site for dev; target/site for package |
@@ -245,8 +246,10 @@ deletion/rename is deliberately conservative and is not yet general graph-aware
 invalidation. Standalone image elements and absolute CSS URLs are not yet covered
 by this resource-refresh proof.
 
-HTML and web bootstrap edits explicitly reload the document. Java changes still
-use Maven; results whose input snapshot has changed during compilation are
+HTML and web bootstrap edits explicitly reload the document. Supported Java/JX
+changes now use [persistent compiler and bundler workers](decisions/0010-persistent-development-worker.md)
+after the initial Maven build. Unsupported project configurations report their
+Maven fallback; results whose input snapshot has changed during compilation are
 discarded. `/__jx_dev/events` supplies SSE notifications (at most eight concurrent
 streams, periodic reconnection), with one-second polling for recovery. Build logs
 include the content revision and coordinator-clock build/publication durations;

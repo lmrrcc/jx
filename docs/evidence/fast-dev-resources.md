@@ -34,11 +34,12 @@ browser test edits during a Maven build and verifies that its superseded revisio
 is discarded. JVM tests cover content classification, atomic resource publication,
 size/path ownership constraints inherited by publication, and SSE delivery.
 
+The subsequent [persistent worker implementation](../decisions/0010-persistent-development-worker.md)
+adds `jx.devMode=auto|fast|maven` and the React starter in `examples/react-starter`.
 Remaining work includes the original-loop Counter/Todo/100-component baseline
-with all stage timings; persistent compiler and Node workers; full CSS dependency
-validation, root-relative assets, standalone image elements and graph-aware
-deletion; the literal Vite starter; typed HTTP contract/client/adapter generation;
+with all stage timings; full CSS dependency validation, root-relative assets,
+standalone image elements and graph-aware deletion; typed HTTP contract/client/adapter generation;
 the project generator; Spring process ownership; editor buffer integration; and
-the final R-31 gate. `jx.devMode` has not been introduced. Java edits still launch
-Maven. No starter/Java latency budget, general asset compatibility, release
+the final R-31 gate. Unsupported project configurations still launch
+Maven. No general starter/Java latency guarantee, general asset compatibility, release
 publication, or overall roadmap completion is claimed.
