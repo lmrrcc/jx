@@ -66,7 +66,7 @@ partial; its slice status and the
 from outstanding acceptance.
 M1-26's bounded protected data-route proof is accepted in PR82. Production SSR
 hosting and G0 review publication stay open. See the [dated status review](status.md#progress-review--23-november-2026)
-for remaining platform work and evidence limits. G0 has not passed.
+for remaining platform work and evidence limits. Update 1 December: PR90 closes the bounded G0 review; React parity and ST/HR remain open.
 
 The Flight proof merged in [PR #49](https://github.com/lmrrcc/jx/pull/49) as
 `5fa53c0`, after the 15-step gate and both Verify checks passed. Direct `.jx`
@@ -884,7 +884,7 @@ as a test, with a recorded decision.
 | M1-28 | 08 | 100-component scale fixture and an editor latency benchmark in the IntelliJ tests | `./gradlew test` in `tooling/intellij` | ✅ done within the recorded SDK benchmark scope: [PR79](https://github.com/lmrrcc/jx/pull/79), merged `c533d99`, after gate 15/15 in 368 s and both Verify checks on `c96e945`. Original 96 SDK tests/ZIP/Verifier and 100-component raw timings remain source-specific evidence; integrated gate passes 198 JVM checks. No general typing-latency guarantee, speedup factor or new SDK execution on the publication assembly. [Evidence](evidence/intellij-editor-scale.md). |
 | M1-29 | 08 | Source-preserving structural edit proof (component rename across closed files), or the recorded limit | `./gradlew test` in `tooling/intellij` | ✅ bounded proof and limit recorded: [PR79](https://github.com/lmrrcc/jx/pull/79), merged `c533d99`, after gate/Verify. Original SDK run proves exact-source rename across 101 closed files, collision rejection and one-step undo/redo across 25 files. Stock Java control reproduces the SDK undo guard at 101 retained files; installed-IDE undo at that size remains unqualified. [Evidence](evidence/intellij-editor-scale.md). |
 | M1-30 | 09 | Artifacts installed to a file repository; an outside consumer builds with only that repository | `npm run test:consumer` | ✅ bounded file-distribution proof accepted in [PR84](https://github.com/lmrrcc/jx/pull/84), merged `20267ab`; all 20 local gate steps pass in 503 s and both Verify checks pass on `1551e80`. Integrated 206 JVM, 47 runtime, 975 conformance checks/217 exclusions and four real hot workflows pass. The independent consumer resolves 429 artifacts from the frozen file repository into an empty Maven cache, rebuilds offline and passes Chrome; missing-plugin and inventory controls reject. Publisher preparation and independent locked npm can use the network; signing, public repositories and component-library ABI remain separate. [Evidence](evidence/artifact-consumer.md). |
-| M1-31 | — | G0 review: ledger updated, go/change/stop recorded per proof, M2–M3 re-cut | [review record](g0-review.md) | 🟡 partial: all five proof prerequisites are accepted, including ABI2 PR89 (`248293a`); decisions, limits and the functional-first M2/M3/ST/HR order are recorded. This review still requires its own gate/Verify/merge; G0 is not yet passed. |
+| M1-31 | — | G0 review: ledger updated, go/change/stop recorded per proof, M2–M3 re-cut | [review record](g0-review.md) | ✅ done within the five proof boundaries: PR90 merged as `5afbf23`; gate 21/21 in 509 seconds and both Verify checks passed on `3526aa5`. React parity, starter, fast reload and GA remain open. |
 
 ## M2 — G1: shared application skeleton (19 Dec–18 Jan)
 
