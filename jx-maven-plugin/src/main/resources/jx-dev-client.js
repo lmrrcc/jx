@@ -8,6 +8,7 @@
   let applying = false;
   let checkpoint;
   let failedUpdate = false;
+  let updateFailure = '';
   const hot = { enabled: true, defer: false, initialized: false, boot };
   globalThis.__JX_HOT__ = hot;
 
@@ -68,6 +69,7 @@
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       restoreFocus(previousFocus);
       failedUpdate = false;
+      updateFailure = '';
       checkpoint = undefined;
       notice(hot.notices?.length ? 'JX update: ' + hot.notices.join('\n') : '');
       window.dispatchEvent(new CustomEvent('jx:hot-update', { detail: { ...next, restoreMs: performance.now() - started } }));
@@ -154,14 +156,15 @@
         try { await update(next); }
         catch (failure) {
           version = next.version; session = next.session;
-          notice('JX hot update failed. Fix the code and save to retry.\n' + String(failure));
+          updateFailure = 'JX hot update failed. Fix the code and save to retry.\n' + String(failure);
+          notice(updateFailure);
         }
       } else if (next.state === 'ready' && next.resources !== resources) {
         const started = performance.now();
         try {
           await styles(next);
           await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-          notice('');
+          notice(updateFailure);
           window.dispatchEvent(new CustomEvent('jx:resource-update', { detail: { ...next, visibleMs: performance.now() - started } }));
         } catch (failure) {
           resources = next.resources;

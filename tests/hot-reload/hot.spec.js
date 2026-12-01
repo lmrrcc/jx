@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cp, mkdir, mkdtemp, readFile, writeFile, unlink, readdir, stat } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile, unlink } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -104,10 +104,6 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
     const app = path.join(project, 'src/main/jx/jx/example/starter/App.jx');
     const original = await readFile(app, 'utf8');
     const timings = [];
-    const metadata = path.join(project, 'target/jx/dev-browser');
-    const session = (await readdir(metadata)).find(name => name.startsWith('fast-'));
-    const objectCache = path.join(metadata, session, 'cache/java/lang/Object.teavm-cls');
-    const objectDate = (await stat(objectCache)).mtimeMs;
     await page.evaluate(() => { globalThis.hotCount = 0; window.addEventListener('jx:hot-update', () => globalThis.hotCount++); });
     for (let index = 0; index < 105; index++) {
       const before = await page.evaluate(() => globalThis.hotCount);
@@ -122,7 +118,11 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
       await expect(page.getByRole('heading', { name: 'Revision ' + index, exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'count is 1' })).toBeVisible();
     }
-    expect((await stat(objectCache)).mtimeMs).toBe(objectDate);
+    const cacheLog = await readFile(path.join(project, 'development.log'), 'utf8');
+    const recompiled = [...cacheLog.matchAll(/recompiledMethods=(\d+)/g)].map(match => Number(match[1]));
+    expect(recompiled.length).toBe(106);
+    expect(recompiled[0]).toBeGreaterThan(100);
+    expect(Math.max(...recompiled.slice(1))).toBeLessThan(recompiled[0] / 10);
     await writeFile(app, original.replace('Hooks.useState(0)', 'Hooks.useState(missingSymbol)'));
     await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
     await page.getByRole('button', { name: 'count is 1' }).click();
@@ -362,6 +362,10 @@ test('compiled runtime drift and a missing attestation reject replacement before
     await originalNode.dispose();
     await first.getByRole('button', { name: 'Increment First counter', exact: true }).click();
     await expect(first.getByRole('status')).toHaveText('2');
+    // A subsequent resource revision must not erase a rejected Java generation's diagnostic.
+    await edit(path.join(project, 'src/main/web/style.css'), text => text + '\n.counter { border-top-width: 9px; }\n');
+    await expect(first).toHaveCSS('border-top-width', '9px');
+    await expect(page.locator('#__jx_dev_notice')).toContainText('JX hot update failed');
     await writeFile(runtime, validRuntime);
     const app = path.join(project, 'src/main/jx/jx/example/counter/App.jx');
     await edit(app, text => text.replace('Two counters. One Java application.', 'Attested Java application.'));

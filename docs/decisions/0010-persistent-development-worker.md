@@ -12,23 +12,39 @@ The JVM worker owns one JX compiler and javac file manager. Each request lowers
 all module JX sources and compiles all module Java together once into a clean,
 session-owned staging directory. Source-mapped diagnostics are retained. Successful
 bytecode is reconciled into a separate class directory: identical bytes retain
-their timestamps, changed bytes must be newer than the last TeaVM cache write,
-and deletion or a failed compilation clears the session's cache. If the filesystem
-cannot represent a sufficiently new timestamp, the cache is cleared too.
+their timestamps, and changed bytes produce an explicit set of class names to
+invalidate. Cache validity depends on byte content, not filesystem timestamp
+resolution. Deletion or a failed compilation clears the session's caches.
 
-Each generation uses a new application classloader and a new TeaVMTool from the
-pinned 0.16.0 API. Development uses incremental compilation and fast dependency
+Each generation uses a new application classloader and a new TeaVM compiler from
+the pinned 0.16.0 API. Development uses incremental compilation and fast dependency
 analysis; production Maven settings are unchanged. No application classes are
 loaded into the coordinator, and no old Java values are transferred into a new
 browser generation. Existing typed checkpoint compatibility rules still apply.
 
-TeaVM 0.16's renamed-class timestamp lookup requests the logical JVM resource
-name, which may not exist in the browser class library. The development resource
-loader uses TeaVM's public substitution mapping to resolve that name to the actual
-substitute class resource and its real JAR timestamp. This supplies both actual
-bytes and actual dates, not a fabricated cache-valid flag. JVM class loading is
-unchanged. The 100-update test checks that the unchanged Object library cache
-entry retains its timestamp while application text updates visibly.
+The initial worker used a fresh TeaVMTool with disk caches, as specified in the
+approved plan. It reached a measured starter p95 of 2.15 seconds. The user's
+subsequent request to reduce that delay led to a narrower compiler integration:
+`TeaVMBuilder` with `MemoryCachedClassReaderSource`, `InMemoryProgramCache` and
+`InMemoryMethodNodeCache`, following TeaVM 0.16's own development server. These
+are compiler metadata and serialized programs/ASTs; they contain no browser
+application instances. TeaVM checks dependency invalidation for cached methods.
+Changed physical and substituted logical class names are evicted together.
+
+The worker owns the caches and uses them sequentially. Successful builds commit;
+failed or cancelled builds discard pending entries and invalidate all caches.
+Generation-specific providers and classloaders are released after every build.
+To bound historical symbols retained during long editing sessions, all cache
+tables are replaced after 256 successful generations, and on deletion or failure.
+That periodic build pays the cold compiler cost. The 100-update browser test
+checks actual reused-method counts alongside visible output and retained state.
+This removes the disk-cache timestamp alias workaround entirely.
+
+The integration uses TeaVM's public embedding API, which upstream documents as
+unstable between versions. TeaVM stays pinned; an upgrade must rerun the cache
+invalidation and browser tests. References: [embedding API](https://github.com/konsoletyper/teavm#embedding-teavm)
+and the `org/teavm/devserver/CodeServlet.java` source in the
+[0.16.0 source archive](https://repo.maven.apache.org/maven2/org/teavm/teavm-devserver/0.16.0/teavm-devserver-0.16.0-sources.jar).
 
 JSON-line requests and replies have explicit record schemas and carry both the
 workspace revision and configuration fingerprint. Frames are bounded, output logs
