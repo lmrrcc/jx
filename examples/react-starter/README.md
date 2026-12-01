@@ -11,8 +11,11 @@ From the repository root, after installing the framework and npm dependencies:
 ./mvnw -Dmaven.repo.local=.cache/maven-repository -f examples/react-starter/pom.xml dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev -Djx.port=4173
 ```
 
-Open http://127.0.0.1:4173. Click the counter, then save a text change in `App.jx`:
-compatible hook state survives the update. CSS saves in `src/main/web/App.css`
+Open http://127.0.0.1:4173. Click the counter, then change the static heading text
+in `App.jx`: React updates it without compilation or remounting. The counter and
+focus stay intact. Java expressions, attributes and structural edits still compile.
+See the [text measurements](../../docs/evidence/development-text-updates.md) for scope and latency.
+CSS saves in `src/main/web/App.css`
 update without recompiling Java or remounting React. After the initial Maven build,
 Java/JX saves use persistent compiler and bundler workers. Add `-Djx.devMode=fast`
 to require that path (fail instead of falling back), or `-Djx.devMode=maven` to

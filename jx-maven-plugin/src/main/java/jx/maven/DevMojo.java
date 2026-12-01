@@ -98,7 +98,10 @@ public final class DevMojo extends AbstractMojo {
             Path wrapper = mavenExecutable == null ? findWrapper(basedir) : mavenExecutable.toPath().toAbsolutePath();
             getLog().info("JX development server: http://127.0.0.1:" + server.port() + " (Ctrl+C stops the server and build)");
             DevelopmentSnapshot observed = DevelopmentSnapshot.read(watched);
+            var textUpdates = new DevelopmentTextUpdates(basedir.resolve("src/main/jx"));
+            var initialText = textUpdates.read(observed);
             build(wrapper, status, server, observed, watched);
+            if (status.get().state().equals("ready")) textUpdates.accept(initialText);
             if (!"maven".equals(devMode) && unsupported == null && status.get().state().equals("ready")) {
                 workerAttempted = true;
                 startFast(observed, watched, web);
@@ -106,16 +109,37 @@ public final class DevMojo extends AbstractMojo {
             DevelopmentSnapshot built = observed;
             DevelopmentSnapshot successful = status.get().state().equals("ready") ? observed : new DevelopmentSnapshot(java.util.Map.of());
             long lastChange = System.nanoTime();
+            long pollMillis = 2;
             while (!Thread.currentThread().isInterrupted()) {
-                Thread.sleep(50);
+                Thread.sleep(pollMillis);
+                long scanStarted = System.nanoTime();
                 DevelopmentSnapshot current;
                 try { current = DevelopmentSnapshot.read(watched); }
                 catch (java.nio.file.NoSuchFileException transientSave) { continue; }
+                // Small modules get low latency; expensive scans back off to avoid a busy watcher.
+                pollMillis = Math.max(2, Math.min(1000, (System.nanoTime() - scanStarted) * 9 / 1_000_000));
                 if (!current.equals(observed)) { observed = current; lastChange = System.nanoTime(); }
-                if ((!observed.equals(built) || status.get().state().equals("building")) && System.nanoTime() - lastChange >= 50_000_000L) {
+                if ((!observed.equals(built) || status.get().state().equals("building")) && System.nanoTime() - lastChange >= 2_000_000L) {
+                    long textStarted = System.nanoTime();
+                    var text = textUpdates.read(observed);
+                    long textPrepared = System.nanoTime();
+                    // Text, like CSS, updates the running generation and consumes no dependency bytecode.
+                    // All watched Java/POM/tool configuration must match its checked source baseline.
+                    // A compiler build still verifies the complete dependency-content fingerprint.
+                    boolean textOnly = fast != null && textUpdates.compatible(text);
+                    long textChecked = System.nanoTime();
+                    if (!textOnly && System.nanoTime() - lastChange < 50_000_000L) continue;
                     built = observed;
                     DevelopmentSnapshot.Change change = observed.changeFrom(successful, web);
-                    if (change != DevelopmentSnapshot.Change.JAVA) {
+                    if (textOnly) {
+                        if (superseded(observed, watched)) { built = successful; continue; }
+                        server.publishText(text.plan());
+                        status.updateAndGet(old -> old.state("ready"));
+                        getLog().info("Published JX text without compilation, revision " + observed.revision()
+                                + " prepareMs=" + (textPrepared - textStarted) / 1_000_000
+                                + " matchMs=" + (textChecked - textPrepared) / 1_000_000
+                                + " publishMs=" + (System.nanoTime() - textChecked) / 1_000_000);
+                    } else if (change != DevelopmentSnapshot.Change.JAVA) {
                         try {
                             server.publishResources(web, change == DevelopmentSnapshot.Change.RELOAD);
                             status.updateAndGet(old -> new DevServer.Status(old.version(), "ready", old.resources() + 1,
@@ -155,7 +179,7 @@ public final class DevMojo extends AbstractMojo {
                         }
                     }
                     server.signal();
-                    if (status.get().state().equals("ready")) successful = observed;
+                    if (status.get().state().equals("ready")) { successful = observed; textUpdates.accept(text); }
                 }
             }
         } catch (InterruptedException ex) {

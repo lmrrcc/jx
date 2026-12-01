@@ -50,7 +50,18 @@ public final class JxCompiler {
         return compile(sources, ComponentDependencies.read(List.copyOf(classpath)));
     }
 
+    /** Development-only lowering with React-managed text slots. Production compilation is unchanged.
+     * Requires the matching JX core/React runtime; diagnostics still map to the original sources.
+     * The returned code must pass {@link #check} before its text plan can be used for updates. */
+    public Compilation compileDevelopment(List<SourceFile> sources, List<Path> classpath) throws IOException {
+        return compile(sources, ComponentDependencies.read(List.copyOf(classpath)), true);
+    }
+
     private Compilation compile(List<SourceFile> sources, ComponentDependencies dependencies) {
+        return compile(sources, dependencies, false);
+    }
+
+    private Compilation compile(List<SourceFile> sources, ComponentDependencies dependencies, boolean development) {
         List<Diagnostic> diagnostics = new ArrayList<>();
         List<JavaModel> models = new ArrayList<>();
         for (SourceFile source : sources.stream().sorted(Comparator.comparing(s -> s.path().toString())).toList()) {
@@ -85,7 +96,10 @@ public final class JxCompiler {
         Map<String, String> signatures = HookSignatures.compute(generated, components);
         ComponentDependencies resolved = dependencies;
         List<GeneratedSource> finalSources = models.stream()
-                .map(model -> new Lowerer(model, components, new ArrayList<>(), signatures, resolved).lower()).toList();
+                .map(model -> {
+                    var lowerer = new Lowerer(model, components, new ArrayList<>(), signatures, resolved);
+                    return (development ? lowerer.development() : lowerer).lower();
+                }).toList();
         return new Compilation(finalSources, components, diagnostics);
     }
 

@@ -246,6 +246,13 @@ deletion/rename is deliberately conservative and is not yet general graph-aware
 invalidation. Standalone image elements and absolute CSS URLs are not yet covered
 by this resource-refresh proof.
 
+Eligible static DOM text changes now use [React-owned text revisions](decisions/0011-development-text-updates.md)
+within the existing compiled generation. They preserve mounted components and
+focus and skip compilation/bundling. This applies to text directly returned by
+functional components; Java expressions, attributes, structural changes, helper
+inputs and custom component children still compile. New tabs and reconnects get
+the latest text data. See the [separate text benchmark](evidence/development-text-updates.md).
+
 HTML and web bootstrap edits explicitly reload the document. Supported Java/JX
 changes now use [persistent compiler and bundler workers](decisions/0010-persistent-development-worker.md)
 after the initial Maven build. Unsupported project configurations report their

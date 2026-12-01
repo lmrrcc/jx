@@ -27,6 +27,16 @@ Java/JX update evidence, not cold startup, CSS, Todo, the periodic 256-generatio
 cache reset, or the planned 100-component timing matrix.
 Raw samples are emitted as `java-timings.json` and retained by Verify.
 
+A subsequent full-gate run of this compiler implementation measured 435.23 ms
+median, 484.29 ms p95 and 1,264.02 ms maximum, meeting the starter threshold in
+that run. The separate [text-data path](development-text-updates.md) now measures
+static markup independently; this compiler test uses Java expressions to ensure
+each measured save still generates bytecode and a new TeaVM bundle.
+A later full-suite run with development text instrumentation measured 995.50 ms
+median, 1,414.33 ms p95 and 1,555.21 ms maximum. The earlier sub-second result is
+not a stable latency guarantee; these runs do not isolate machine load from the
+effect of instrumentation.
+
 Two earlier disk-cache experiments exceeded the 240-second test bound. Profiling
 showed repeated cache misses for substituted Java-library classes. A resource
 alias correction fixed that issue, but the disk-cache worker still missed the

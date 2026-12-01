@@ -112,7 +112,8 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
         if (globalThis.hotCount > count) return resolve();
         window.addEventListener('jx:hot-update', resolve, { once: true });
       }), before);
-      await writeFile(app, original.replace('Vite + React</h1>', 'Revision ' + index + '</h1>'));
+      // Java expressions deliberately exercise javac/TeaVM, independently of the text-only path.
+      await writeFile(app, original.replace('Vite + React</h1>', '{"Revision ' + index + '"}</h1>'));
       await committed;
       timings.push({ warmup: index < 5, elapsedMs: performance.now() - started });
       await expect(page.getByRole('heading', { name: 'Revision ' + index, exact: true })).toBeVisible();
@@ -155,6 +156,86 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
     const file = test.info().outputPath('java-timings.json');
     await writeFile(file, JSON.stringify({ p50: samples[49], p95: samples[94], max: samples[99], timings }, null, 2));
     await test.info().attach('java-timings.json', { path: file, contentType: 'application/json' });
+  }, { mode: 'fast' });
+});
+
+test('100 text-only edits update through React without compilation, remounting or lost reconnect state', async ({ page, context }) => {
+  await development('react-starter', counterPort, async ({ project, url }) => {
+    await page.goto(url);
+    const app = path.join(project, 'src/main/jx/jx/example/starter/App.jx');
+    const original = await readFile(app, 'utf8');
+    const button = page.getByRole('button', { name: 'count is 0' });
+    await button.click();
+    const heading = await page.getByRole('heading').elementHandle();
+    const initial = await (await fetch(url + '/__jx_dev/version')).json();
+    const logBefore = await readFile(path.join(project, 'development.log'), 'utf8');
+    await page.evaluate(() => {
+      globalThis.textUpdates = 0; globalThis.rebuilds = 0;
+      window.addEventListener('jx:text-update', event => { globalThis.textUpdates++; globalThis.lastTextUpdate = event.detail; });
+      window.addEventListener('jx:hot-update', () => globalThis.rebuilds++);
+      for (const name of ['capture', 'dispose']) globalThis.__JX_HOT__[name] = () => { throw new Error('Text edit must not ' + name); };
+    });
+    const timings = [];
+    for (let index = 0; index < 105; index++) {
+      const before = await page.evaluate(() => globalThis.textUpdates);
+      const started = performance.now();
+      const committed = page.evaluate(count => new Promise(resolve => {
+        if (globalThis.textUpdates > count) return resolve(globalThis.lastTextUpdate);
+        window.addEventListener('jx:text-update', event => resolve(event.detail), { once: true });
+      }), before);
+      await writeFile(app, original.replace('Vite + React</h1>', 'Text revision ' + index + '</h1>'));
+      const update = await committed;
+      timings.push({ warmup: index < 5, elapsedMs: performance.now() - started, browserVisibleMs: update.visibleMs });
+      await expect(page.getByRole('heading', { name: 'Text revision ' + index, exact: true })).toBeVisible();
+    }
+    expect(await heading.evaluate(node => node === document.querySelector('h1'))).toBe(true);
+    await expect(page.getByRole('button', { name: 'count is 1' })).toBeFocused();
+    expect(await page.evaluate(() => globalThis.rebuilds)).toBe(0);
+    const current = await (await fetch(url + '/__jx_dev/version')).json();
+    expect(current.version).toBe(initial.version);
+    expect(current.resources).toBe(initial.resources);
+    const logAfter = await readFile(path.join(project, 'development.log'), 'utf8');
+    expect(logAfter.slice(logBefore.length)).not.toMatch(/JX fast timing|recompiledMethods|Building JX browser/);
+    // Reopening a page must receive the latest data even though the compiled fallback is older.
+    const second = await context.newPage();
+    await second.goto(url);
+    await expect(second.getByRole('heading', { name: 'Text revision 104' })).toBeVisible();
+    await writeFile(app, original.replace('Vite + React</h1>', '&lt;img src=x onerror=alert(1)&gt;</h1>'));
+    await expect(page.getByRole('heading')).toHaveText('<img src=x onerror=alert(1)>');
+    await expect(second.getByRole('heading')).toHaveText('<img src=x onerror=alert(1)>');
+    await expect(page.locator('h1 img')).toHaveCount(0);
+    // Updates arriving while a prior paint acknowledgement is pending must be coalesced.
+    for (let index = 0; index < 5; index++) await writeFile(app, original.replace('Vite + React</h1>', 'Burst ' + index + '</h1>'));
+    await expect(page.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
+    await expect(second.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
+    await writeFile(app, original.replace('Vite + React</h1>', 'Broken</h2>'));
+    await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
+    const failedStatus = await (await fetch(url + '/__jx_dev/version')).json();
+    await expect(page.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
+    await writeFile(app, original.replace('Vite + React</h1>', 'Recovered text</h1>'));
+    await expect(page.getByRole('heading', { name: 'Recovered text' })).toBeVisible();
+    await expect(page.locator('#__jx_dev_notice')).toHaveCount(0);
+    expect((await (await fetch(url + '/__jx_dev/version')).json()).version).toBe(initial.version);
+    // An old polling response arriving after recovery cannot restore its stale error notice.
+    await page.route('**/__jx_dev/version', route => route.fulfill({ json: failedStatus }));
+    await page.waitForResponse(response => response.url().endsWith('/__jx_dev/version'));
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.locator('#__jx_dev_notice')).toHaveCount(0);
+    await page.unroute('**/__jx_dev/version');
+    await second.close();
+    await heading.dispose();
+    // Reload restores real capture/dispose, then a Java change must still use the full compiler.
+    await page.reload();
+    await page.getByRole('button', { name: 'count is 0' }).click();
+    await writeFile(app, original.replace('previous -> previous + 1', 'previous -> previous + 2').replace('Vite + React</h1>', 'Logic changed</h1>'));
+    await expect(page.getByRole('heading', { name: 'Logic changed' })).toBeVisible();
+    await page.getByRole('button', { name: 'count is 1' }).click();
+    await expect(page.getByRole('button', { name: 'count is 3' })).toBeVisible();
+    expect((await (await fetch(url + '/__jx_dev/version')).json()).version).toBeGreaterThan(initial.version);
+    const samples = timings.filter(t => !t.warmup).map(t => t.elapsedMs).sort((a, b) => a - b);
+    const file = test.info().outputPath('text-timings.json');
+    await writeFile(file, JSON.stringify({ p50: samples[49], p95: samples[94], max: samples[99], timings }, null, 2));
+    await test.info().attach('text-timings.json', { path: file, contentType: 'application/json' });
   }, { mode: 'fast' });
 });
 
@@ -265,7 +346,7 @@ test('a save during Maven compilation discards the superseded generation', async
     await expect(first.getByRole('status')).toHaveText('1');
     expect(await page.evaluate(() => globalThis.headings)).not.toContain('Superseded revision.');
     expect(await readFile(path.join(project, 'development.log'), 'utf8')).toContain('Discarded superseded JX build revision');
-  });
+  }, { mode: 'maven' });
 });
 
 test('real .jx saves preserve counter state, apply new code/CSS, survive errors and reset changed hooks', async ({ page }) => {

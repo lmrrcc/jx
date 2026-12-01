@@ -37,6 +37,8 @@ final class DevServer implements AutoCloseable {
     private final AtomicReference<java.util.List<ResourceVersion>> resources = new AtomicReference<>(java.util.List.of());
     private boolean reloadRequired;
     private final AtomicReference<Status> status;
+    private record TextUpdate(long revision, long generation, java.util.List<jx.compiler.DevelopmentTextPlan.Entry> entries) {}
+    private final AtomicReference<TextUpdate> textUpdate = new AtomicReference<>(new TextUpdate(0, 0, java.util.List.of()));
     private final String client;
     private final DevelopmentProxy proxy;
 
@@ -125,6 +127,11 @@ final class DevServer implements AutoCloseable {
                 .filter(name -> name.endsWith(".html") || name.endsWith(".mjs") || name.endsWith(".js") && !name.equals("/application.js"))
                 .anyMatch(name -> !java.util.Arrays.equals(prior.files().get(name), next.get(name)));
         installResources(new Assets(Map.copyOf(next), Set.copyOf(forbidden)));
+        textUpdate.updateAndGet(old -> new TextUpdate(old.revision() + 1, status.get().version() + 1, java.util.List.of()));
+    }
+
+    void publishText(jx.compiler.DevelopmentTextPlan plan) {
+        textUpdate.updateAndGet(old -> new TextUpdate(old.revision() + 1, status.get().version(), plan.entries()));
     }
 
     boolean reloadRequired() { return reloadRequired; }
@@ -173,7 +180,8 @@ final class DevServer implements AutoCloseable {
     private String statusJson() {
         Status current = status.get();
         return "{\"version\":" + current.version() + ",\"state\":\"" + current.state() + "\",\"session\":\"" + session
-                + "\",\"resources\":" + current.resources() + ",\"reload\":" + current.reload() + "}";
+                + "\",\"resources\":" + current.resources() + ",\"reload\":" + current.reload()
+                + ",\"text\":" + DevProtocol.JSON.toJson(textUpdate.get()) + "}";
     }
     private void handle(HttpExchange exchange) throws IOException {
         try (exchange) {

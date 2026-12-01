@@ -15,7 +15,7 @@ public final class GenerateMojo extends AbstractJxMojo {
     @Override public void execute() throws MojoExecutionException, MojoFailureException {
         try {
             var result = new GenerationService().generate(sourceDirectory.toPath(), List.of(), outputDirectory.toPath(),
-                    metadataDirectory.toPath(), classDirectory.toPath(), componentClasspath(false));
+                    metadataDirectory.toPath(), classDirectory.toPath(), componentClasspath(false), Boolean.getBoolean("jx.hotReload"));
             report(result.compilation().diagnostics());
             project.addCompileSourceRoot(outputDirectory.getAbsolutePath());
             getLog().info("JX generated " + result.written() + " changed source(s), removed " + result.deleted() + " owned source(s)");

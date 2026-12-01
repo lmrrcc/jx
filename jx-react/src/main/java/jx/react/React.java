@@ -321,6 +321,7 @@ public final class React {
             // A real array, so React gives the collection one position and matches its items by key.
             case View.Items items -> array(children(items.children(), position + "/items"), items.staticChildren());
             case View.Extension extension -> {
+                if (extension instanceof jx.internal.DevelopmentText text) yield developmentText(text.id(), text.fallback());
                 if (extension instanceof NativeDescription description) yield withKey(description.build().apply(keyedPosition), replacementKey);
                 if (extension instanceof NativeElement nativeElement) yield withKey(nativeElement.element(), replacementKey);
                 if (extension instanceof NativePortal nativePortal) yield nativePortal.element();
@@ -360,6 +361,10 @@ public final class React {
         }
         return result;
     }
+    @JSBody(params = {"id", "fallback"}, script = "var hot = globalThis.__JX_HOT__; return hot && hot.text ? React.createElement(hot.text.component, {id: id, fallback: fallback}) : fallback;",
+            imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    private static native JSObject developmentText(String id, String fallback);
+
     private static <P> JSObject component(View.ComponentView<P> view, String path, boolean root) {
         return component(view, path, root, view.key());
     }

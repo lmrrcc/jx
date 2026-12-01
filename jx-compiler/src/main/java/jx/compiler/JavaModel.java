@@ -15,7 +15,8 @@ import javax.lang.model.element.Modifier;
 import javax.tools.*;
 import static jx.compiler.Syntax.*;
 
-record JavaModel(ParsedSource parsed, String packageName, List<String> imports, List<ComponentMetadata> components, List<String> topLevelTypes) {
+record JavaModel(ParsedSource parsed, String packageName, List<String> imports, List<ComponentMetadata> components, List<String> topLevelTypes,
+                 List<SourceSpan> directRenderReturns) {
     static JavaModel read(ParsedSource parsed, List<Diagnostic> diagnostics) {
         StringBuilder shadow = new StringBuilder(parsed.source().content());
         for (Node node : parsed.nodes()) if (node instanceof Element element) {
@@ -74,6 +75,7 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
                 }
             }.scan(unit, Set.of());
             List<ComponentMetadata> components = new ArrayList<>();
+            List<SourceSpan> directRenderReturns = new ArrayList<>();
             for (Tree declaration : unit.getTypeDecls()) {
                 if (!(declaration instanceof ClassTree type)) continue;
                 boolean annotated = type.getModifiers().getAnnotations().stream().anyMatch(annotation ->
@@ -98,6 +100,20 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
                     continue;
                 }
                 MethodTree render = renders.getFirst();
+                new TreeScanner<Void, Void>() {
+                    @Override public Void visitClass(ClassTree nested, Void ignored) { return null; }
+                    @Override public Void visitLambdaExpression(LambdaExpressionTree nested, Void ignored) { return null; }
+                    @Override public Void visitReturn(ReturnTree returned, Void ignored) {
+                        ExpressionTree expression = returned.getExpression();
+                        while (expression instanceof ParenthesizedTree parentheses) expression = parentheses.getExpression();
+                        if (expression != null && expression.getKind() == Tree.Kind.NULL_LITERAL) {
+                            long start = positions.getStartPosition(unit, expression);
+                            for (Node node : parsed.nodes()) if (node instanceof Element element && element.span().start() == start)
+                                directRenderReturns.add(element.span());
+                        }
+                        return null;
+                    }
+                }.scan(render.getBody(), null);
                 boolean hasProps = !render.getParameters().isEmpty();
                 // A generic Props record is named with its type arguments, such as Props<T>.
                 String parameterType = hasProps ? render.getParameters().getFirst().getType().toString().replaceFirst("<.*", "") : "";
@@ -169,7 +185,7 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
             List<String> topLevelTypes = unit.getTypeDecls().stream().filter(ClassTree.class::isInstance)
                     .map(ClassTree.class::cast).map(c -> packageName.isEmpty() ? c.getSimpleName().toString()
                             : packageName + "." + c.getSimpleName()).toList();
-            return new JavaModel(parsed, packageName, imports, List.copyOf(components), topLevelTypes);
+            return new JavaModel(parsed, packageName, imports, List.copyOf(components), topLevelTypes, List.copyOf(directRenderReturns));
         } catch (IOException ex) { throw new IllegalStateException("Cannot parse Java source", ex); }
     }
 

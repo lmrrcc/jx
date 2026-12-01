@@ -22,6 +22,9 @@ final class Lowerer {
     private final Map<String, String> signatures;
     private final boolean orderedEditor;
     private long editorPropSlots;
+    private Map<Integer, DevelopmentTextPlan.Entry> developmentText = Map.of();
+
+    Lowerer development() { developmentText = DevelopmentTextPlan.slots(model); return this; }
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics) {
         this(model, components, diagnostics, Map.of());
@@ -63,7 +66,11 @@ final class Lowerer {
                 case JavaText java -> copy(java.span());
                 case Element element -> element(element);
                 case Interpolation interpolation -> nodes(interpolation.expression());
-                case Text text -> out.synthetic(quote(whitespace(text.value())), text.span().start());
+                case Text text -> {
+                    var slot = developmentText.get(text.span().start());
+                    out.synthetic(slot == null ? quote(whitespace(text.value()))
+                            : "new jx.internal.DevelopmentText(" + quote(slot.id()) + ", " + quote(slot.value()) + ")", text.span().start());
+                }
             }
         }
     }

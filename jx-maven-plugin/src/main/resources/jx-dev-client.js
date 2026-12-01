@@ -9,8 +9,52 @@
   let checkpoint;
   let failedUpdate = false;
   let updateFailure = '';
+  let pending;
+  let textRevision = 0;
+  let textValues = new Map();
+  const textListeners = new Map();
   const hot = { enabled: true, defer: false, initialized: false, boot };
+  hot.text = { component: TextSlot };
   globalThis.__JX_HOT__ = hot;
+
+  function TextSlot({ id, fallback }) {
+    const React = globalThis.__JX_VENDOR__.React;
+    const subscribe = React.useCallback(listener => {
+      let listeners = textListeners.get(id);
+      if (!listeners) textListeners.set(id, listeners = new Set());
+      listeners.add(listener);
+      return () => { listeners.delete(listener); if (!listeners.size) textListeners.delete(id); };
+    }, [id]);
+    return React.useSyncExternalStore(subscribe, () => textValues.get(id) ?? fallback, () => fallback);
+  }
+  function textData(next) {
+    const data = next.text;
+    if (!data || data.generation !== next.version) return null;
+    if (!Number.isSafeInteger(data.revision) || data.revision < 0 || !Array.isArray(data.entries) || data.entries.length > 4096)
+      throw new Error('Invalid JX text revision');
+    const values = new Map();
+    let characters = 0;
+    for (const entry of data.entries) {
+      if (!entry || typeof entry.id !== 'string' || !/^[a-f0-9]{64}:[0-9]{1,6}$/.test(entry.id)
+          || typeof entry.value !== 'string' || values.has(entry.id)) throw new Error('Invalid JX text slot');
+      characters += entry.value.length;
+      if (characters > 65536) throw new Error('JX text payload exceeds limit');
+      values.set(entry.id, entry.value);
+    }
+    return { revision: data.revision, values };
+  }
+  function resetText(next) {
+    const data = textData(next);
+    textValues = data?.values || new Map(); textRevision = data?.revision || 0;
+  }
+  resetText(initial);
+
+  function drain() {
+    if (pending && !receiving && !applying) {
+      const next = pending; pending = undefined;
+      queueMicrotask(() => receive(next).catch(() => {}));
+    }
+  }
 
   function notice(message) {
     let element = document.getElementById('__jx_dev_notice');
@@ -47,7 +91,7 @@
     scrollTo(previous.scrollX, previous.scrollY);
   }
 
-  async function boot(main, next = { version, session }) {
+  async function boot(main, next = initial) {
     if (applying) throw new Error('A JX update is already being applied');
     applying = true;
     hot.initialized = true;
@@ -59,6 +103,7 @@
       if (!failedUpdate && typeof hot.capture === 'function') checkpoint = hot.capture();
       if (typeof hot.dispose === 'function') { teardownStarted = true; hot.dispose(); }
       if (checkpoint != null && typeof hot.restore === 'function') hot.restore(checkpoint);
+      resetText(next);
       main([]);
       if (typeof hot.ready === 'function') {
         let timeout;
@@ -78,7 +123,7 @@
       notice('JX hot update failed. Your previous state checkpoint is retained. Fix the code and save.\n' + String(failure));
       window.dispatchEvent(new CustomEvent('jx:hot-error', { detail: String(failure) }));
       throw failure;
-    } finally { applying = false; }
+    } finally { applying = false; drain(); }
   }
 
   async function update(next) {
@@ -144,7 +189,12 @@
   }
 
   async function receive(next) {
-    if (receiving || applying) return;
+    if (next.session === session && (next.version < version || next.resources < resources
+        || next.version === version && (next.text?.revision || 0) < textRevision)) return;
+    if (receiving || applying) {
+      if (!pending || next.session !== pending.session || newer(next, pending)) pending = next;
+      return;
+    }
     receiving = true;
     try {
       if (next.state === 'ready' && (document.body?.hasAttribute('data-jx-waiting')
@@ -171,7 +221,31 @@
           notice('JX resource update failed. Previous styles retained. Fix the resources and save.\n' + String(failure));
         }
       }
-    } finally { receiving = false; }
+      if (next.state === 'ready' && next.version === version && !updateFailure && next.text?.revision > textRevision) {
+        const data = textData(next);
+        if (data) {
+          const started = performance.now();
+          const previous = textValues;
+          globalThis.__JX_VENDOR__.ReactDOMCore.flushSync(() => {
+            textValues = data.values;
+            for (const [id, listeners] of textListeners) if (previous.get(id) !== textValues.get(id))
+              for (const listener of listeners) listener();
+          });
+          textRevision = data.revision;
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          notice('');
+          window.dispatchEvent(new CustomEvent('jx:text-update', { detail: { version, session, revision: textRevision, visibleMs: performance.now() - started } }));
+        }
+      }
+    } finally { receiving = false; drain(); }
+  }
+
+  function newer(next, previous) {
+    for (const [a, b] of [[next.version, previous.version], [next.resources, previous.resources],
+        [next.reload, previous.reload], [next.text?.revision || 0, previous.text?.revision || 0]]) {
+      if (a !== b) return a > b;
+    }
+    return true;
   }
 
   async function check() {

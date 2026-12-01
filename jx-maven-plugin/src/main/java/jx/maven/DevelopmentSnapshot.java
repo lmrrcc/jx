@@ -62,7 +62,7 @@ record DevelopmentSnapshot(Map<Path, String> files) {
         return hash(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
-    private static String hash(byte[] bytes) {
+    static String hash(byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)); }
         catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }

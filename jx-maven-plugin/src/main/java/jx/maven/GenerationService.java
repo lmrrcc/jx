@@ -23,12 +23,18 @@ final class GenerationService {
     }
     Result generate(Path sourceDirectory, List<Path> indexDirectories, Path outputDirectory,
                     Path metadataDirectory, Path classDirectory, List<Path> classpath) throws IOException, InvalidSources {
+        return generate(sourceDirectory, indexDirectories, outputDirectory, metadataDirectory, classDirectory, classpath, false);
+    }
+    Result generate(Path sourceDirectory, List<Path> indexDirectories, Path outputDirectory,
+                    Path metadataDirectory, Path classDirectory, List<Path> classpath, boolean development) throws IOException, InvalidSources {
         Path root = sourceDirectory.toAbsolutePath().normalize();
         List<SourceFile> authored = readSources(root);
         Map<Path, SourceFile> indexed = new LinkedHashMap<>();
         for (Path directory : indexDirectories) for (SourceFile source : readSources(directory)) indexed.put(source.path(), source);
         for (SourceFile source : authored) indexed.put(source.path(), source);
-        Compilation compilation = new JxCompiler().compile(List.copyOf(indexed.values()), classpath);
+        var compiler = new JxCompiler();
+        Compilation compilation = development ? compiler.compileDevelopment(List.copyOf(indexed.values()), classpath)
+                : compiler.compile(List.copyOf(indexed.values()), classpath);
         if (!compilation.successful()) throw new InvalidSources(compilation.diagnostics());
         List<GeneratedSource> generated = compilation.generatedSources().stream().filter(s -> s.source().path().startsWith(root)).toList();
         outputDirectory = outputDirectory.toAbsolutePath().normalize();

@@ -28,7 +28,7 @@ public final class DevWorker {
                 try {
                     clear(stage); Files.createDirectories(stage);
                     var dependencies = config.classpath().stream().map(Path::of).toList();
-                    var compilation = compiler.compile(GenerationService.readSources(Path.of(config.root(), "src/main/jx")), dependencies);
+                    var compilation = compiler.compileDevelopment(GenerationService.readSources(Path.of(config.root(), "src/main/jx")), dependencies);
                     var diagnostics = compiler.check(compilation, javaSources(Path.of(config.root(), "src/main/java")), dependencies, stage, manager);
                     diagnostics.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).limit(100).forEach(d -> errors.add(bounded(d.toString())));
                     checked = System.nanoTime();
