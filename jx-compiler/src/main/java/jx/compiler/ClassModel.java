@@ -14,13 +14,15 @@ import jx.compiler.Syntax.ParsedSource;
  * checks assignability, constructor bodies and the concrete override types after lowering. */
 final class ClassModel {
     private static final Set<String> GENERATED = Set.of("JX", "StateUpdate", "statePatch", "__JxMetadata");
+    private static final Set<String> DEFAULTS_GENERATED = Set.of("PropsInput", "propsInput", "__jxDefaults");
     private static final Set<String> RESERVED_FIELDS = Set.of(
             "key", "ref", "__self", "__source", "__proto__", "prototype", "constructor");
     private static final Set<String> JAVA_LANG_FIELDS = Set.of("String", "Integer", "Long", "Float", "Double",
             "Boolean", "Byte", "Short", "Character", "Object", "Void");
-    private static final Set<String> UNSUPPORTED_LIFECYCLES = Set.of("context", "contextType", "contextTypes",
-            "childContextTypes", "getChildContext", "getDerivedStateFromProps", "getDerivedStateFromError",
-            "componentDidCatch", "componentWillMount", "componentWillReceiveProps", "componentWillUpdate", "defaultProps");
+    private static final Set<String> UNSUPPORTED_LIFECYCLES = Set.of("context", "contextTypes",
+            "childContextTypes", "getChildContext");
+    private static final Set<String> LEGACY_LIFECYCLES = Set.of("componentWillMount", "UNSAFE_componentWillMount",
+            "componentWillReceiveProps", "UNSAFE_componentWillReceiveProps", "componentWillUpdate", "UNSAFE_componentWillUpdate");
 
     private final ParsedSource parsed;
     private final ClassTree owner;
@@ -75,24 +77,44 @@ final class ClassModel {
         List<? extends Tree> arguments = parameterized.getTypeArguments();
         ClassTree props = nestedRecord(arguments.get(0), "Props", "props");
         ClassTree state = nestedRecord(arguments.get(1), null, "state");
+        boolean defaultDeclaration = owner.getMembers().stream().anyMatch(member -> memberName(member).equals("defaultProps"));
         for (Tree member : owner.getMembers()) {
             String name = memberName(member);
-            if (GENERATED.contains(name)) error("JX110", "'" + name + "' is reserved for generated class component members", member);
-            if (UNSUPPORTED_LIFECYCLES.contains(name) || name.startsWith("UNSAFE_"))
+            if (GENERATED.contains(name) || defaultDeclaration && DEFAULTS_GENERATED.contains(name))
+                error("JX110", "'" + name + "' is reserved for generated class component members", member);
+            if (UNSUPPORTED_LIFECYCLES.contains(name) || name.startsWith("UNSAFE_") && !LEGACY_LIFECYCLES.contains(name))
                 error("JX111", "Native class authoring does not yet support React lifecycle member '" + name + "'", member);
+            if (LEGACY_LIFECYCLES.contains(name) && !(member instanceof MethodTree))
+                error("JX111", "Native lifecycle '" + name + "' must be declared as an instance method", member);
         }
         List<MethodTree> renders = methods("render");
         if (renders.size() != 1 || !instanceMethod(renders.getFirst(), 0, true)
                 || renders.getFirst().getBody() == null)
             error("JX110", "A native class component requires exactly one public instance render() method without type parameters", owner);
+        Tree contextValue = contextValue();
+        boolean defaults = defaultProps(arguments.getFirst());
         boolean constructor = owner.getMembers().stream().filter(MethodTree.class::isInstance).map(MethodTree.class::cast)
                 .anyMatch(method -> method.getReturnType() == null && method.getModifiers().getFlags().contains(Modifier.PUBLIC)
-                        && method.getTypeParameters().isEmpty() && method.getParameters().size() == 1
-                        && sameType(method.getParameters().getFirst().getType(), arguments.getFirst()));
-        if (!constructor) error("JX110", "A native class component requires a public constructor taking its Props record", owner);
+                        && method.getTypeParameters().isEmpty() && method.getParameters().size() == (contextValue == null ? 1 : 2)
+                        && sameType(method.getParameters().getFirst().getType(), arguments.getFirst())
+                        && (contextValue == null || genericType(method.getParameters().get(1).getType(),
+                                "java.util.function.Supplier", contextValue)));
+        if (!constructor) error("JX110", "A native class component requires a public constructor taking its Props record"
+                + (contextValue == null ? "" : " and Supplier<" + spelling(contextValue) + "> for contextType"), owner);
         List<ComponentMetadata.Prop> properties = fields(props, true);
         List<ComponentMetadata.Prop> stateFields = fields(state, false);
-        Set<ComponentMetadata.Lifecycle> lifecycles = lifecycles(arguments);
+        List<ComponentMetadata.StateField> stateLayout = stateLayout(state, stateFields);
+        boolean nullableState = owner.getModifiers().getAnnotations().stream().anyMatch(annotation -> {
+            String name = annotation.getAnnotationType().toString();
+            return (name.equals("jx.NullableState") || owner.getMembers().stream().noneMatch(member ->
+                    member instanceof ClassTree nested && nested.getSimpleName().contentEquals("NullableState")))
+                    && JavaModel.isJxAnnotation("NullableState", name, packageName, imports, unit);
+        });
+        boolean contextShouldUpdate = contextShouldUpdate(arguments, contextValue);
+        Set<ComponentMetadata.Lifecycle> lifecycles = lifecycles(arguments, contextShouldUpdate);
+        Set<ComponentMetadata.Lifecycle> contextLifecycles = legacyLifecycles(arguments, contextValue, lifecycles);
+        boolean derivedProps = derivation("getDerivedStateFromProps", arguments.subList(0, 2), arguments.get(1), false);
+        boolean derivedError = derivation("getDerivedStateFromError", List.of(), arguments.get(1), true);
         if (diagnostics.size() != before) return null;
         SourceSpan declaration = span(owner);
         int descriptorOffset = declaration.end() - 1;
@@ -100,7 +122,23 @@ final class ClassModel {
         String name = owner.getSimpleName().toString();
         return new ComponentMetadata(qualified(name), name, packageName, imports, true, properties,
                 parsed.source().path(), declaration, descriptorOffset, ComponentMetadata.Memo.NONE, 0,
-                new ComponentMetadata.ClassSpec(kind, state.getSimpleName().toString(), stateFields, lifecycles));
+                new ComponentMetadata.ClassSpec(kind, state.getSimpleName().toString(), stateFields, lifecycles,
+                        contextValue == null ? null : spelling(contextValue), derivedProps, derivedError, contextShouldUpdate, defaults,
+                        contextLifecycles, nullableState, stateLayout));
+    }
+
+    private boolean defaultProps(Tree propsType) {
+        List<? extends Tree> members = owner.getMembers().stream()
+                .filter(member -> memberName(member).equals("defaultProps")).toList();
+        if (members.isEmpty()) return false;
+        Tree member = members.getFirst();
+        if (members.size() != 1 || !(member instanceof VariableTree field)
+                || !field.getModifiers().getFlags().containsAll(Set.of(Modifier.PUBLIC,Modifier.STATIC,Modifier.FINAL))
+                || field.getInitializer() == null || !genericType(field.getType(),"jx.ClassProps",propsType)) {
+            error("JX111", "defaultProps must be one public static final ClassProps<Props> field with an initializer", member);
+            return false;
+        }
+        return true;
     }
 
     private ClassTree nestedRecord(Tree argument, String requiredName, String role) {
@@ -130,19 +168,46 @@ final class ClassModel {
             String name = variable.getName().toString();
             if (!name.matches("[A-Za-z_$][A-Za-z0-9_$]*") || RESERVED_FIELDS.contains(name) || name.startsWith("__jx"))
                 error("JX110", "Record field '" + name + "' must be an ASCII Java identifier not reserved for native class identity or renderer metadata", variable);
-            if (!props && !name.isEmpty()) {
+            boolean generatesInput = owner.getMembers().stream().anyMatch(candidate -> memberName(candidate).equals("defaultProps"));
+            Tree presence = props ? null : presenceValue(variable.getType());
+            if ((!props || generatesInput) && !name.isEmpty()) {
                 String setter = "with" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
-                if (!updateMethods.add(setter)) error("JX110", "State field '" + name
-                        + "' collides with another field's generated update method '" + setter + "'", variable);
+                if (!updateMethods.add(setter)) error("JX110", (props ? "Props field '" : "State field '") + name
+                        + "' collides with another field's generated builder method '" + setter + "'", variable);
+                if (presence != null) {
+                    String undefined = "undefined" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
+                    if (!updateMethods.add(undefined)) error("JX110", "State field '" + name
+                            + "' collides with generated builder method '" + undefined + "'", variable);
+                }
             }
             String javaType = spelling(variable.getType());
-            if (!fieldType(variable.getType())) error("JX110", "Class field '" + name + "' uses unsupported type " + javaType
-                    + "; use int, long, float, double, boolean, their boxed types, String, or a reifiable reference/array type", variable);
+            if (presence == null && (!fieldType(variable.getType()) || !props && namedType(variable.getType(), "jx.Presence")))
+                error("JX110", "Class field '" + name + "' uses unsupported type " + javaType
+                    + "; use supported scalar/reference types, or Presence<T> with a supported reference value type for state", variable);
             boolean optional = props && variable.getModifiers().getAnnotations().stream().anyMatch(annotation ->
                     JavaModel.isJxAnnotation("OptionalProp", annotation.getAnnotationType().toString(), packageName, imports, unit));
             fields.add(new ComponentMetadata.Prop(name, javaType, span(variable), optional));
         }
         return fields;
+    }
+
+    private Tree presenceValue(Tree tree) {
+        if (!(unannotated(tree) instanceof ParameterizedTypeTree type) || !namedType(type.getType(), "jx.Presence")
+                || type.getTypeArguments().size() != 1) return null;
+        Tree value = unannotated(type.getTypeArguments().getFirst());
+        return !(value instanceof PrimitiveTypeTree) && fieldType(value) && !namedType(value, "jx.Presence") ? value : null;
+    }
+
+    private List<ComponentMetadata.StateField> stateLayout(ClassTree state, List<ComponentMetadata.Prop> declarations) {
+        if (state == null) return List.of();
+        List<ComponentMetadata.StateField> result = new ArrayList<>();
+        for (Tree member : state.getMembers()) if (member instanceof VariableTree field
+                && !field.getModifiers().getFlags().contains(Modifier.STATIC)) {
+            Tree presence = presenceValue(field.getType());
+            result.add(new ComponentMetadata.StateField(declarations.get(result.size()),
+                    presence == null ? null : spelling(presence)));
+        }
+        return result;
     }
 
     private boolean fieldType(Tree tree) {
@@ -165,7 +230,7 @@ final class ClassModel {
         };
     }
 
-    private Set<ComponentMetadata.Lifecycle> lifecycles(List<? extends Tree> arguments) {
+    private Set<ComponentMetadata.Lifecycle> lifecycles(List<? extends Tree> arguments, boolean contextShouldUpdate) {
         Set<ComponentMetadata.Lifecycle> result = EnumSet.noneOf(ComponentMetadata.Lifecycle.class);
         lifecycle("componentDidMount", ComponentMetadata.Lifecycle.MOUNT, List.of(), "void", result);
         lifecycle("componentWillUnmount", ComponentMetadata.Lifecycle.UNMOUNT, List.of(), "void", result);
@@ -174,16 +239,121 @@ final class ClassModel {
                 arguments.subList(0, 2), canonical(arguments.get(2)), result);
         lifecycle("shouldComponentUpdate", ComponentMetadata.Lifecycle.SHOULD_UPDATE,
                 arguments.subList(0, 2), "boolean", result);
+        if (contextShouldUpdate) result.add(ComponentMetadata.Lifecycle.SHOULD_UPDATE);
+        List<MethodTree> catches = methods("componentDidCatch");
+        if (!catches.isEmpty()) {
+            MethodTree method = catches.getFirst();
+            boolean valid = catches.size() == 1 && instanceMethod(method, 2, false) && method.getBody() != null
+                    && canonical(method.getReturnType()).equals("void")
+                    && namedType(method.getParameters().get(0).getType(), "java.lang.Throwable")
+                    && namedType(method.getParameters().get(1).getType(), "jx.ComponentErrorInfo");
+            if (!valid) error("JX111", "componentDidCatch must be one public or protected instance void method taking Throwable and ComponentErrorInfo", method);
+            else result.add(ComponentMetadata.Lifecycle.CATCH);
+        }
         if (result.contains(ComponentMetadata.Lifecycle.SNAPSHOT) && !result.contains(ComponentMetadata.Lifecycle.UPDATE))
             error("JX111", "getSnapshotBeforeUpdate requires componentDidUpdate to consume its snapshot", owner);
-        if (kind == ComponentMetadata.ClassKind.PURE_COMPONENT && result.contains(ComponentMetadata.Lifecycle.SHOULD_UPDATE))
-            error("JX111", "PureComponent supplies shallow comparison; do not override shouldComponentUpdate", owner);
         return result;
+    }
+
+    private Set<ComponentMetadata.Lifecycle> legacyLifecycles(List<? extends Tree> arguments, Tree contextValue,
+                                                             Set<ComponentMetadata.Lifecycle> lifecycles) {
+        Set<ComponentMetadata.Lifecycle> contextual = EnumSet.noneOf(ComponentMetadata.Lifecycle.class);
+        lifecycle("componentWillMount", ComponentMetadata.Lifecycle.WILL_MOUNT, List.of(), "void", lifecycles);
+        lifecycle("UNSAFE_componentWillMount", ComponentMetadata.Lifecycle.UNSAFE_WILL_MOUNT, List.of(), "void", lifecycles);
+        legacy("componentWillReceiveProps", ComponentMetadata.Lifecycle.WILL_RECEIVE_PROPS,
+                arguments.subList(0, 1), contextValue, lifecycles, contextual);
+        legacy("UNSAFE_componentWillReceiveProps", ComponentMetadata.Lifecycle.UNSAFE_WILL_RECEIVE_PROPS,
+                arguments.subList(0, 1), contextValue, lifecycles, contextual);
+        legacy("componentWillUpdate", ComponentMetadata.Lifecycle.WILL_UPDATE,
+                arguments.subList(0, 2), contextValue, lifecycles, contextual);
+        legacy("UNSAFE_componentWillUpdate", ComponentMetadata.Lifecycle.UNSAFE_WILL_UPDATE,
+                arguments.subList(0, 2), contextValue, lifecycles, contextual);
+        return contextual;
+    }
+
+    private void legacy(String name, ComponentMetadata.Lifecycle capability, List<? extends Tree> parameters,
+                        Tree contextValue, Set<ComponentMetadata.Lifecycle> lifecycles,
+                        Set<ComponentMetadata.Lifecycle> contextual) {
+        boolean plainSeen = false, contextSeen = false;
+        for (MethodTree method : methods(name)) {
+            int arity = method.getParameters().size();
+            boolean withContext = arity == parameters.size() + 1;
+            boolean valid = arity == parameters.size() || withContext && contextValue != null;
+            valid &= instanceMethod(method, arity, false) && method.getBody() != null
+                    && canonical(method.getReturnType()).equals("void")
+                    && !(withContext ? contextSeen : plainSeen);
+            if (valid) for (int index = 0; index < parameters.size(); index++)
+                valid &= sameType(method.getParameters().get(index).getType(), parameters.get(index));
+            if (valid && withContext)
+                valid = sameType(method.getParameters().getLast().getType(), contextValue);
+            if (!valid) error("JX111", "'" + name + "' requires one public or protected void instance method with the declared Props"
+                    + (parameters.size() == 2 ? " and state" : "")
+                    + " types; one overload may append the declared contextType value type", method);
+            else {
+                lifecycles.add(capability);
+                if (withContext) { contextual.add(capability); contextSeen = true; }
+                else plainSeen = true;
+            }
+        }
+    }
+
+    private Tree contextValue() {
+        List<? extends Tree> members = owner.getMembers().stream().filter(member -> memberName(member).equals("contextType")).toList();
+        if (members.isEmpty()) return null;
+        Tree member = members.getFirst();
+        if (members.size() == 1 && member instanceof VariableTree field
+                && field.getModifiers().getFlags().containsAll(Set.of(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL))
+                && field.getInitializer() != null && unannotated(field.getType()) instanceof ParameterizedTypeTree type
+                && namedType(type.getType(), "jx.Context") && type.getTypeArguments().size() == 1
+                && !(unannotated(type.getTypeArguments().getFirst()) instanceof WildcardTree))
+            return type.getTypeArguments().getFirst();
+        error("JX111", "contextType must be one initialized public static final jx.Context<T> field with a concrete value type", member);
+        return null;
+    }
+
+    private boolean derivation(String name, List<? extends Tree> parameters, Tree state, boolean fromError) {
+        List<MethodTree> methods = methods(name);
+        if (methods.isEmpty()) return false;
+        MethodTree method = methods.getFirst();
+        Set<Modifier> flags = method.getModifiers().getFlags();
+        boolean valid = methods.size() == 1 && flags.containsAll(Set.of(Modifier.PUBLIC, Modifier.STATIC))
+                && method.getTypeParameters().isEmpty() && method.getBody() != null
+                && method.getParameters().size() == (fromError ? 1 : parameters.size())
+                && genericType(method.getReturnType(), "jx.StatePatch", state);
+        if (valid && fromError) valid = namedType(method.getParameters().getFirst().getType(), "java.lang.Throwable");
+        else if (valid) for (int index = 0; index < parameters.size(); index++)
+            valid &= sameType(method.getParameters().get(index).getType(), parameters.get(index));
+        if (!valid) error("JX111", name + " must be one public static StatePatch<" + spelling(state) + "> method taking "
+                + (fromError ? "Throwable" : "the declared Props and state types"), method);
+        return valid;
+    }
+
+    private boolean genericType(Tree tree, String name, Tree argument) {
+        return unannotated(tree) instanceof ParameterizedTypeTree type && namedType(type.getType(), name)
+                && type.getTypeArguments().size() == 1 && sameType(type.getTypeArguments().getFirst(), argument);
+    }
+
+    private boolean namedType(Tree tree, String qualifiedName) {
+        if (tree == null) return false;
+        String name = unannotated(tree).toString();
+        if (name.equals(qualifiedName)) return true;
+        int separator = qualifiedName.lastIndexOf('.');
+        String simple = qualifiedName.substring(separator + 1);
+        if (!name.equals(simple)) return false;
+        if (owner.getMembers().stream().anyMatch(member -> member instanceof ClassTree nested
+                && nested.getSimpleName().contentEquals(simple))
+                || unit.getTypeDecls().stream().anyMatch(member -> member instanceof ClassTree type
+                && type.getSimpleName().contentEquals(simple))) return false;
+        List<String> explicit = imports.stream().filter(value -> value.endsWith("." + simple)).toList();
+        if (!explicit.isEmpty()) return explicit.size() == 1 && explicit.getFirst().equals(qualifiedName);
+        String targetPackage = qualifiedName.substring(0, separator);
+        return targetPackage.equals("java.lang") || packageName.equals(targetPackage) || imports.contains(targetPackage + ".*");
     }
 
     private void lifecycle(String name, ComponentMetadata.Lifecycle capability, List<? extends Tree> parameters,
                            String returnType, Set<ComponentMetadata.Lifecycle> result) {
-        List<MethodTree> methods = methods(name);
+        List<MethodTree> methods = methods(name).stream()
+                .filter(method -> capability != ComponentMetadata.Lifecycle.SHOULD_UPDATE || method.getParameters().size() != 3).toList();
         if (methods.isEmpty()) return;
         MethodTree method = methods.getFirst();
         boolean valid = methods.size() == 1 && instanceMethod(method, parameters.size(), false)
@@ -196,6 +366,20 @@ final class ClassModel {
             valid &= sameType(method.getParameters().get(index).getType(), parameters.get(index));
         if (!valid) error("JX111", "'" + name + "' must be one public or protected instance override with the declared Props, state and snapshot types", method);
         else result.add(capability);
+    }
+
+    private boolean contextShouldUpdate(List<? extends Tree> arguments, Tree contextValue) {
+        List<MethodTree> methods = methods("shouldComponentUpdate").stream()
+                .filter(method -> method.getParameters().size() == 3).toList();
+        if (methods.isEmpty()) return false;
+        MethodTree method = methods.getFirst();
+        boolean valid = contextValue != null && methods.size() == 1 && instanceMethod(method, 3, false)
+                && method.getBody() != null && canonical(method.getReturnType()).equals("boolean")
+                && sameType(method.getParameters().get(0).getType(), arguments.get(0))
+                && sameType(method.getParameters().get(1).getType(), arguments.get(1))
+                && sameType(method.getParameters().get(2).getType(), contextValue);
+        if (!valid) error("JX111", "Three-argument shouldComponentUpdate requires contextType and one public or protected boolean instance method taking Props, state and that context value type", method);
+        return valid;
     }
 
     private static boolean instanceMethod(MethodTree method, int arity, boolean publicOnly) {

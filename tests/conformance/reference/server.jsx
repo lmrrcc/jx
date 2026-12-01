@@ -7,6 +7,10 @@ import {version as staticVersion} from 'react-dom/static';
 import { HydratedPage } from './cases/hydrate-server.jsx';
 import { cases } from './cases.jsx';
 import { combinedServer } from './combined-server.jsx';
+import {renderBootstrap} from './bootstrap.jsx';
+import {resumeBootstrap} from './resume-bootstrap.jsx';
+import {resourceHeaders} from './resource-headers.jsx';
+import {renderImportMap} from './import-map.jsx';
 import { Writable } from 'node:stream';
 import {
   renderToPipeableStream, renderToReadableStream, renderToStaticMarkup, renderToString,
@@ -71,6 +75,16 @@ function Streaming() {
 }
 
 export const server = {
+  renderLegacy: id => {
+    globalThis.__benchLog = [];
+    const Case = cases[id];
+    const html = renderToString(<StrictMode><Case /></StrictMode>);
+    return {html, log: globalThis.__benchLog.slice()};
+  },
+  renderBootstrap,
+  resumeBootstrap,
+  resourceHeaders,
+  renderImportMap,
   ...combinedServer,
   reactVersion: () => reactVersion,
   domVersion: () => domVersion,

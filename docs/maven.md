@@ -30,7 +30,9 @@ consumer configuration. It explicitly binds these plugin goals:
 | check | process-sources | javac validation with original-source diagnostics |
 | generate-test | generate-test-sources | Compile src/test/jx using production component metadata |
 | check-test | process-test-sources | Validate production/test Java with test classpath |
+| record-codecs | generate-sources | Generate browser JSON codecs from selected compiled dependency records |
 | browser | prepare-package | Bundle TeaVM's ES module and copy web assets |
+| web-jar | prepare-package | Attach the built site as a resource-only web classifier JAR |
 | dev | Explicit command only | Rebuild, serve loopback assets, and preserve compatible browser state |
 
 A minimal plugin execution configuration is:
@@ -57,6 +59,47 @@ Normal Maven compilation compiles the generated Java. Configure TeaVM 0.16.0
 `targetFileName=application.js`. The browser goal generates the framework's
 small main-function bootstrap and bundles it with the locked React runtime.
 Application behavior requires no authored JavaScript.
+
+To embed a browser site in a Spring application, bind `web-jar` after `browser`.
+The [Todo POM](../examples/todo-app/pom.xml) binds TeaVM first and browser/web-jar
+next at `process-classes`, making the attached artifact available to downstream
+reactor tests. The backend's runtime dependency selects classifier `web` and
+excludes every transitive dependency from the browser module. Spring serves the
+archive's `META-INF/resources` using its ordinary classpath resource handler;
+no filesystem site location is needed. `web-jar` excludes source maps, source and
+class files and dot files, rejects symlinks/noncanonical names, and recreates the
+archive so removed assets do not survive. Keep the site directory immutable while
+the goal runs. See the [empty-directory proof](evidence/packaged-spring-todo.md).
+
+## Shared record codecs
+
+Put portable response records in a dependency JAR and select them in the browser
+module. The shared artifact needs no JX, browser, Spring or Jackson dependency:
+
+```xml
+<execution>
+  <id>todo-contract</id>
+  <goals><goal>record-codecs</goal></goals>
+  <configuration><contractTypes>
+    <contractType>jx.example.contract.Todo</contractType>
+  </contractTypes></configuration>
+</execution>
+```
+
+`TodoJson.decode(Json)` and `TodoJson.encode(Todo)` are generated beside the
+record's package in `target/generated-sources/jx-contracts`. javac reads dependency
+class symbols without loading the application or running processors. The initial
+subset is public top-level non-generic records with required `String`, `boolean`
+and `int` fields, using exact component names. Unknown fields in incoming JSON
+are ignored; missing/null/wrong-type required fields fail. Custom retained
+annotations and other types fail generation rather than being interpreted as
+Jackson policy. Actual server serialization must match this subset, as the
+[Todo proof](evidence/shared-todo-contract.md) verifies through real HTTP.
+
+The bounded, hashed ownership manifest is stored under `target/jx/contracts`.
+Removing a selected type deletes only owned generated sources/classes. Unknown
+or manually edited output is preserved with an explicit failure. This goal does
+not generate request DTOs, server endpoints, async clients or compatibility rules.
 
 ## Files and incremental behavior
 
@@ -143,12 +186,35 @@ bootstrap. Development writes `target/jx/dev-site`, leaving packaged `target/sit
 assets intact for a separately running backend. Do not serve development output
 as a production artifact.
 
+### Development runtime attestation
+
+A browser entry point using this JX runtime automatically makes the framework's
+`HotRuntime` class reachable. TeaVM exports it as `JxHotRuntime`; no additional
+application annotation or method is required. Its one `protocolN` export name
+and the runtime's initialization check derive from the same Java version constant.
+The bootstrap validates that marker without calling it: invoking an exported Java
+wrapper can initialize the TeaVM application's entry class before `main`.
+
+The development bootstrap imports the attestation from the actual compiled
+JavaScript, rather than inferring compatibility from the Maven plugin version.
+An old main-only module fails bundling with a missing `JxHotRuntime` export; the
+last published application remains live. A compiled runtime advertising another
+protocol is rejected during candidate evaluation, before capture or disposal.
+Rebuild the application with the matching JX runtime and reload the development
+page when migrating from an older protocol. Do not copy a JavaScript version
+constant into an old bundle.
+
+Ordinary production builds still import only `main` and do not activate hot
+replacement. This uses TeaVM's documented
+[JavaScript module exports](https://www.teavm.org/docs/runtime/js-modules.html).
+
 Useful properties:
 
 | Property | Default / behavior |
 | --- | --- |
 | jx.port | 4173; loopback binding only |
 | jx.apiOrigin | Optional loopback HTTP backend, e.g. http://127.0.0.1:8181; forwards /api/ only |
+| jx.apiSessionCookie | Optional single session cookie name; requires apiOrigin; enables bounded CSRF header and validated relative Location forwarding |
 | jx.browserDirectory | target/jx/dev-site for dev; target/site for package |
 | jx.buildGoal | package; verify is also accepted |
 | jx.buildTimeoutSeconds | 180, allowed range 10–1800 |
@@ -176,12 +242,21 @@ frontend separately:
 ./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository \
   -f examples/todo-app/pom.xml \
   dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev \
-  -Djx.port=4180 -Djx.apiOrigin=http://127.0.0.1:8181
+  -Djx.port=4180 -Djx.apiOrigin=http://127.0.0.1:8181 \
+  -Djx.apiSessionCookie=JXSESSION
 ```
 
 Open http://127.0.0.1:4180/todos for hot updates. The development proxy forwards
 only `/api/` to that loopback backend, with bounded bodies and timeouts. It rejects
-cross-origin mutations and does not forward cookies or authorization headers.
+cross-origin mutations. By default it strips cookies and authorization headers.
+The explicit session option forwards only the selected cookie and `X-CSRF-TOKEN`,
+never `Authorization` or other cookies. Backend session cookies must be host-only,
+`Path=/`, `HttpOnly`, and `SameSite=Lax` or `Strict`; `Secure` is preserved, never
+removed. Invalid/duplicate session cookies or external/non-normalized locations
+fail before response headers are published. The proxy never follows redirects.
+Cookies are scoped by host, not port; the two loopback origins deliberately share
+one backend session. This is not isolation between unrelated apps on the same host.
+Configure the Todo password hash as described in the [session proof](evidence/session-csrf-todo.md).
 The page served directly by the backend on 8181 is the normal packaged app.
 
 `npm run test:hot` copies the Counter and Todo sources into isolated cache

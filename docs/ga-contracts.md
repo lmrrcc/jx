@@ -1,7 +1,10 @@
 # GA proposal: shared Java contracts and Spring integration
 
-Status: design proposal, 19 November 2026. This is an appendix to the
-[GA roadmap](ga-roadmap.md), not an implemented API or accepted replacement ADR.
+Status: design proposal, 19 November 2026, with a bounded locally verified
+Todo-record slice added on 26 November. This is an appendix to the
+[GA roadmap](ga-roadmap.md). Only the scope in
+[ADR0009](decisions/0009-shared-record-wire-contract.md) is implemented;
+the broader generated-protocol design below remains proposed.
 
 ## Consumer promise
 
@@ -11,12 +14,15 @@ a typed asynchronous client, correct codecs and safe errors without hand-copying
 record fields, endpoint strings or JSON property names. Pure reusable domain
 calculations can run on both sides. Network calls remain visibly asynchronous.
 
-Current evidence: backend `TodoRepository.Todo` in
-[TodoRepository.java](../examples/todo-api/src/main/java/jx/example/api/TodoRepository.java)
-and the frontend Todo model represent the same payload independently. Browser
-`TodoGateway` repeats controller URL and JSON details. The current
-[browser contract](browser.md) supplies bounded cancellable JSON requests, not
-a generated protocol. Remove this duplication in the first reference migration.
+Current evidence: [todo-contract](../examples/todo-contract/src/main/java/jx/example/contract/Todo.java)
+now supplies the same response record and operation paths to Spring and the browser.
+The Maven `record-codecs` goal generates its browser read/write codec from javac
+record symbols; the actual Spring/TeaVM Todo flow passes all three Chrome scenarios.
+Separate [exact-value vectors](evidence/shared-exact-values.md) now qualify twelve
+long/decimal/missing/null values through actual Java/TeaVM and Spring using explicit
+adapters. Request DTO generation, generated richer wire policies, typed async
+operations and general server adapters remain open. The [browser contract](browser.md) supplies bounded
+cancellable JSON requests; this first record codec is not a complete protocol.
 
 ## Module and dependency model
 
@@ -131,7 +137,9 @@ the backend remains authoritative even if a notification is lost.
 **Preferred development candidate:** the Spring backend is the browser-visible
 origin, with narrowly configured forwarding of development assets/hot channels.
 Alternative: a constrained local proxy with explicit auth/cookie/redirect rules.
-Choose after an actual session/CSRF/OIDC test; neither is proven today.
+The [M1-21 session proof](evidence/session-csrf-todo.md) implements the constrained
+proxy alternative for the Todo session/CSRF flow. OIDC, backend-fronted hot assets
+and the broader identity-generation/cross-tab owner above remain separate work.
 
 Current `DevelopmentProxy` deliberately drops Cookie, Authorization and Set-Cookie.
 Do not casually turn it into a general-purpose authenticated proxy. Required tests:
@@ -166,6 +174,11 @@ field/type change must fail compatibility checks. A negative fixture must reject
 an entity or dependency pulling JDBC/server credentials into the browser closure.
 Later: external Boot/Kotlin and schema-first Rust consumers; two-tenant auth;
 streaming/upload; old-tab and rollback tests; clean published-artifact onboarding.
+
+The first local Todo/codec/exact-value proofs now pass. This does not close the
+broader evolution, dependency-closure or published-artifact requirements above:
+the generator rejects an unsupported JDBC field, but is not a general browser
+dependency scanner, and no old-client/new-server skew gate is claimed.
 
 Review references: [Spring mappings](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-requestmapping.html),
 [Spring CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html),

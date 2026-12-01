@@ -44,8 +44,14 @@ public final class PrePush {
             "npm run test:lazy",
             "npm run test:rsc",
             "npm run test:counter",
+            "java tools/VerifyComponentLibrary.java .cache/maven-repository",
             "npm run test:todo",
-            "npm run test:hot");
+            "npm run test:packaged",
+            "npm run test:auth",
+            "npm run test:ssr-protected",
+            "npm run test:hot",
+            "npm run test:extension",
+            "npm run test:consumer");
 
     private PrePush() {}
 

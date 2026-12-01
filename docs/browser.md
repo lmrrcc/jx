@@ -9,6 +9,8 @@ All callbacks execute on the browser thread; application logic remains Java.
 Codecs explicitly validate their wire schema:
 
 ```java
+import jx.Cancellation;
+
 record Todo(String id, String title, boolean completed, int version) {
     static Todo decode(Json json) {
         return new Todo(json.get("id").stringValue(), json.get("title").stringValue(),
@@ -46,8 +48,74 @@ one minute and eight MiB. Request encoding and streamed response reads both enfo
 the byte limit. There is no automatic retry. The server still owns authentication,
 authorization, CSRF policy, validation, and concurrency controls.
 
-For Elm commands, return `request::cancel` from the command work. Store command
-replacement additionally guards late results from transports that ignore abort.
+Use `request.withHeader("X-CSRF-TOKEN", maskedToken)` for a session-bound CSRF
+header. `Http.Header` validates token names and bounded printable ASCII values,
+rejects browser-controlled and JSON media headers, and redacts values in its string
+form. Requests defensively copy at most 16 distinct case-insensitive headers,
+with at most 8 KiB per value and 32 KiB total. No global credential store is added.
+The previous three- and five-argument request constructors still create requests
+without extra headers; recompile consumers for the expanded pre-GA record shape.
+
+HTTP, Elm commands and subscriptions share `jx.Cancellation` from `jx-core`.
+Return the owned cancellation handle from command work, as the compiling
+[`TodoGateway`](../examples/todo-app/src/main/java/jx/example/todo/TodoGateway.java)
+does. Its mutation command first obtains a fresh session token and owns both HTTP
+stages; it never retries the mutation. Store replacement additionally guards late results from transports that
+ignore abort. Use `Cancellation.NONE` when no resource needs releasing.
+
+This pre-GA API consolidation replaces `jx.browser.Cancellation` and
+`jx.elm.Cancellation`. Update those imports to `jx.Cancellation` and recompile
+consumers; the HTTP and command method return descriptors have changed. The core
+contract adds no browser, Spring or networking dependency. Cancellation remains
+idempotent, runs on the operation's owning thread and does not roll back server
+work that has already happened.
+
+The consolidation's selected Maven reactor (`tests/runtime-browser,examples/todo-app`
+with dependencies) passes 144 JVM checks and compiles both TeaVM applications in
+25.729 seconds. The complete runtime browser suite passes 16/16 in 5.0 seconds,
+including real HTTP cancellation, late Elm replies, owned subscription disposal
+and independent hot generations. A JVM regression additionally covers completion
+before work returns its cancellation handle: the owner releases it once and
+rejects later replies. [PR73](https://github.com/lmrrcc/jx/pull/73) was then
+merged as `d9151c0` after the 15-step local gate passed in 313 seconds on
+`0bb3f17`, and both [PR Verify](https://github.com/lmrrcc/jx/actions/runs/45791829041)
+and [push Verify](https://github.com/lmrrcc/jx/actions/runs/45791655823) passed.
+The integrated conformance run passes 975 checks with 217 mode exclusions across
+149 cases; both examples and the real hot workflow also pass. Resource-hook
+ownership and route-loading integration remain separate G0 tasks.
+
+## Owned resources
+
+`Http.task(request, decoder)` describes work without starting it. Every start
+owns an independent HTTP operation and returns `jx.Cancellation`. Its typed
+failure is the unchanged `Http.Failure<T>`, including HTTP status, timeout/network
+category and response body.
+
+```java
+Resource<String, Http.Failure<String>> resource = Hooks.useResource(
+    "/api/value",
+    path -> Http.task(Http.Request.get(path), json -> json.get("title").stringValue()));
+
+String text = switch (resource) {
+    case Resource.Loading<String, Http.Failure<String>> ignored -> "Loading";
+    case Resource.Ready<String, Http.Failure<String>> ready -> ready.value();
+    case Resource.Failed<String, Http.Failure<String>> failed ->
+        "Request failed: " + failed.error().kind();
+};
+```
+
+The key identifies the complete read: include every reactive input, including
+identity/tenant generation and explicit retries when needed. Inline loader lambdas
+do not reload an unchanged key. Work starts after commit and is cancelled when the
+key changes, the component unmounts or React disconnects its effects. Obsolete or
+duplicate replies cannot publish into a new request. No value from the previous
+key is exposed while the new key is loading. Effect reconnection starts fresh
+work; use repeatable reads here and put mutations in explicit events/commands.
+
+This API neither suspends nor supplies server data or a global cache. Unexpected
+loader/start exceptions reach React error handling; declared failures remain
+typed data. See [the ownership decision](decisions/0008-resource-task-ownership.md)
+and the compiling [resource consumer](../tests/runtime-browser/src/main/java/jx/fixture/ResourceApplication.java).
 
 ## History routing
 
@@ -77,3 +145,34 @@ requests. Routing does not authorize any backend operation.
 The runtime browser fixture contains compiling consumers and contract tests for
 HTTP results and errors, limits, timeout/cancellation, push/replace, route and query
 parameters, and browser back/forward. See [runtime verification](runtime.md).
+
+## Route-owned data
+
+A route loader is an ordinary custom hook over the same resource contract:
+
+```java
+private static Resource<Page, Problem> useRouteData(Router router) {
+    Location location = Hooks.useSyncExternalStore(router);
+    return Hooks.useResource(location, Application::loadPage);
+}
+```
+
+`loadPage(Location)` returns a cold `Task<Page, Problem>`. It can match a route,
+decode path/query parameters and return `Http.task(...)` for a repeatable read.
+An unmatched route can return a task that completes synchronously with a typed
+not-found result. Keep any authorization decision on the server.
+
+The router retains the same location object while path, query and hash are
+unchanged, so an unrelated parent render does not reload. Changing any of those
+parts replaces the operation; back/forward navigation also starts a new owned
+read. If authentication or another input can change independently of location,
+include its generation in a stable, memoized request key. Do not allocate a new
+opaque key object on every render or omit reactive inputs from the key.
+
+The compiling [route resource consumer](../tests/runtime-browser/src/main/java/jx/fixture/RouteResourceApplication.java)
+and its [browser checks](../tests/runtime-browser/tests/route-resource.spec.js)
+exercise decoded parameters, query replacement, history navigation, stale replies,
+typed failures, unmount/remount and a second observer that keeps using the router.
+The task source is controlled test data; the existing resource HTTP check proves
+real transport abort separately. This G0 composition does not add route actions,
+prefetching, shared caching, SSR loading or production server rewrite rules.

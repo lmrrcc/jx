@@ -83,6 +83,7 @@ import { ChildrenUtilities } from './cases/children-utilities.jsx';
 import { Portal } from './cases/portal.jsx';
 import { FlushSync } from './cases/flush-sync.jsx';
 import { ResourceHints } from './cases/resource-hints.jsx';
+import { ImagePreload } from './cases/image-preload.jsx';
 import { SpreadProps } from './cases/spread-props.jsx';
 import { DefaultProps } from './cases/default-props.jsx';
 import { GenericList } from './cases/generic-list.jsx';
@@ -107,7 +108,17 @@ import { ClassRuntime } from './cases/class-runtime.jsx';
 import { ClassKeyed } from './cases/class-keyed.jsx';
 import { ClassContextCase } from './cases/class-context.jsx';
 import { ClassDerivedProps } from './cases/class-derived-props.jsx';
+import { ClassErrorLifecycle } from './cases/class-error-lifecycle.jsx';
 import { ClassAuthoring } from './cases/class-authoring.jsx';
+import { ClassLifecycleAuthoring } from './cases/class-lifecycle-authoring.jsx';
+import { ClassNextContext } from './cases/class-next-context.jsx';
+import { ClassNullPatch } from './cases/class-null-patch.jsx';
+import { ClassNullableState, ClassNullableDerived } from './cases/class-nullable-state.jsx';
+import { ClassDefaults, ClassDefaultsAuthoring } from './cases/class-defaults.jsx';
+import { ClassPurePolicy } from './cases/class-pure-policy.jsx';
+import { ClassLegacy, ClassLegacySuppression, ClassLegacyInterrupted } from './cases/class-legacy.jsx';
+import { ClassLegacyAuthoring } from './cases/class-legacy-authoring.jsx';
+import { ClassSparseAuthoring } from './cases/class-sparse-authoring.jsx';
 
 export const cases = {
   'runtime-utilities': RuntimeUtilities,
@@ -126,7 +137,21 @@ export const cases = {
   'class-keyed': ClassKeyed,
   'class-context': ClassContextCase,
   'class-derived-props': ClassDerivedProps,
+  'class-error-lifecycle': ClassErrorLifecycle,
   'class-authoring': ClassAuthoring,
+  'class-lifecycle-authoring': ClassLifecycleAuthoring,
+  'class-next-context': ClassNextContext,
+  'class-null-patch': ClassNullPatch,
+  'class-nullable-state': ClassNullableState,
+  'class-nullable-derived': ClassNullableDerived,
+  'class-defaults': ClassDefaults,
+  'class-defaults-authoring': ClassDefaultsAuthoring,
+  'class-pure-policy': ClassPurePolicy,
+  'class-legacy': ClassLegacy,
+  'class-legacy-suppression': ClassLegacySuppression,
+  'class-legacy-interrupted': ClassLegacyInterrupted,
+  'class-legacy-authoring': ClassLegacyAuthoring,
+  'class-sparse-authoring': ClassSparseAuthoring,
   'state-counter': StateCounter,
   'state-lazy-init': StateLazyInit,
   'callable-state': CallableState,
@@ -210,6 +235,7 @@ export const cases = {
   'portal': Portal,
   'flush-sync': FlushSync,
   'resource-hints': ResourceHints,
+  'image-preload': ImagePreload,
   'spread-props': SpreadProps,
   'default-props': DefaultProps,
   'generic-list': GenericList,

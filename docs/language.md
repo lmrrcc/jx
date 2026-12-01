@@ -92,20 +92,123 @@ The generated schema supports `int`, `long`, `float`, `double`, `boolean`, their
 boxed forms, `String`, and reifiable named/array reference types. References are
 nullable and preserve identity. Primitive fields reject null; the runtime's exact
 JavaScript-number policy still applies to `long`. Scalar `byte`/`short`/`char`,
-parameterized fields, generic classes/records and indirect component inheritance
-are outside this slice. Primitive arrays remain reference values.
+general parameterized fields, generic classes/records and indirect component inheritance
+are outside this slice. Primitive arrays remain reference values. The explicit
+state-only Presence form below is a separate supported schema shape.
+
+### Explicit nullable and sparse class state
+
+R-28-03h4 passes five new compiler tests and eight focused React/JX projects;
+full integration and publication qualification remain pending.
+`@jx.NullableState` opts a direct `@Component` class into null aggregate state:
+
+```java
+@Component
+@NullableState
+public final class Panel extends ClassComponent<Panel.Props, Panel.Model, Void> {
+    public record Props(String title) {}
+    public record Model(Presence<Integer> count, Presence<String> note) {}
+    public Panel(Props props) { super(props, null); }
+    public void begin() { setState(statePatch().withCount(1).build()); }
+    public void clearNoteValue() { setState(statePatch().undefinedNote().build()); }
+    public View render() {
+        return <p>{state() == null ? "Not started" : state().count().toString()}</p>;
+    }
+}
+```
+
+The marker never infers permission from a constructor body and does not make
+props nullable. Use it only on a direct top-level class component; lifecycle
+pending/previous state arguments can then be null. A `Presence<T>` state field
+uses a native optional property and distinguishes absent, own undefined and a
+defined value (including null for the supported reference value types).
+`T` follows the supported boxed scalar/String/reifiable reference/array rules;
+raw, wildcard and nested parameterized forms fail with a source diagnostic.
+
+The generated `withCount(Integer)` sets a defined value. `undefinedNote()`
+assigns own undefined; omitting a setter leaves the existing property unchanged.
+There is no generated deletion operation or setter for a null aggregate.
+Ordinary fields and required props retain their checks. Generated builder
+collisions fail before Java generation. An explicit typed `StateCodec` can preserve
+nullable aggregate and sparse state through the existing conservative checkpoint
+journal. The annotation does not generate a codec or relax commit/owner checks;
+complete hidden/Pure/preflight behavior remains separate R-28-04 work.
+See [the source contract and qualification](evidence/class-sparse-authoring.md)
+and the authored [normal](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredSparse.jx)
+and [Pure](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredSparsePure.jx) consumers.
+
+### Class lifecycle declarations
 
 Declared mount, update, unmount, snapshot and should-update overrides enable those
-existing runtime callbacks. `PureComponent` supplies shallow comparison and cannot
-declare should-update. Unsupported lifecycle declarations fail with `JX111`; schema
+existing runtime callbacks. `PureComponent` supplies shallow comparison by default.
+An explicit should-update override takes precedence, including the typed three-
+argument context policy; React emits its normal development warning. Prefer
+`ClassComponent` for new custom policies. React still bypasses a false policy for
+force updates and changed context. The compiling
+[PureContextPolicy.jx](../tests/conformance/src/main/jx/jx/conformance/cases/PureContextPolicy.jx)
+and [PureLegacyPolicy.jx](../tests/conformance/src/main/jx/jx/conformance/cases/PureLegacyPolicy.jx)
+exercise both signatures. Unsupported lifecycle declarations fail with `JX111`; schema
 and authoring constraints use `JX110`; hook-looking calls in native classes use
 `JX201`. Hooks belong to function components. Reserved native field names and
 generated members (`JX`, `StateUpdate`, `statePatch`, `__JxMetadata`) are rejected.
 
+Direct class declarations can also compose native context and error lifecycles.
+A `public static final Context<T> contextType` requires a public constructor
+`ComponentName(Props props, Supplier<T> context)`; the supplier reads the current
+native context. Public static `getDerivedStateFromProps(Props, Model)` and
+`getDerivedStateFromError(Throwable)` return `StatePatch<Model>`, or null for no
+derived update. They are pure render-phase calculations. A public/protected
+`componentDidCatch(Throwable, ComponentErrorInfo)` override reports errors after
+React commits the fallback. The compiler validates these signatures and composes
+the existing typed runtime descriptor; it does not add another rendering system.
+See the compiling
+[AuthoredLifecycle.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredLifecycle.jx)
+consumer for context, partial derivation and error recovery together.
+
+A context-aware class can declare a public/protected three-argument
+`boolean shouldComponentUpdate(Props nextProps, Model nextState, T nextContext)`.
+The third type must match `Context<T> contextType`. This is a generated descriptor
+policy, not an override of a three-argument method on `ClassComponent`; omit
+`@Override` on this overload. If the ordinary two-argument override is also
+declared, the typed three-argument policy takes precedence. Keep the decision
+pure and use its arguments for pending values; instance accessors still expose
+the current values. See
+[AuthoredContextPolicy.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredContextPolicy.jx)
+for a compiling consumer. A class extending `PureComponent` may also declare the
+two-argument override or typed three-argument policy; the custom decision replaces
+the normal shallow comparison and React's development warning is preserved.
+The compiling
+[ClassPurePolicy.jx](../tests/conformance/src/main/jx/jx/conformance/cases/ClassPurePolicy.jx)
+consumer demonstrates both forms. Pure classes without a custom policy retain
+their normal native comparison.
+
+The three deprecated lifecycle methods and their `UNSAFE_` forms may also be
+declared directly. Each must be one public/protected, non-static, non-generic
+`void` method: mount takes no arguments, receive-props takes `Props`, and
+will-update takes `Props, Model`. A context-aware class may additionally append
+its exact `Context<T>` value type to a receive/update signature:
+
+```java
+protected void UNSAFE_componentWillReceiveProps(Props next, String nextContext) {
+    // Current values stay on the peer; arguments describe the pending update.
+}
+```
+
+The typed overload is a descriptor policy, so omit `@Override` on it. If its
+ordinary override is also declared, the typed overload takes precedence for that
+spelling only. The deprecated and `UNSAFE_` spellings remain independently
+enabled. Generated descriptors preserve native `defaultProps`, context and all
+other class options. React owns warnings, queued state and suppression by modern
+derived-props/snapshot APIs. These are render-phase callbacks, not effect or
+commit notifications; do not schedule state from will-update callbacks.
+See [AuthoredLegacy.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredLegacy.jx),
+[AuthoredLegacyPure.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredLegacyPure.jx)
+and their [evidence](evidence/class-legacy-lifecycles.md#direct-jx-authoring--r-28-03h2b).
+
 [AuthoredCounter.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredCounter.jx),
 [AuthoredPure.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredPure.jx)
 and their [parent](../tests/conformance/src/main/jx/jx/conformance/cases/ClassAuthoring.jx)
-are compiling consumers. Native editor qualification, advanced class lifecycles
+are compiling consumers. Native editor qualification, remaining class options
 and state-preserving class hot replacement remain separate roadmap work; hot
 replacement currently resets class state. See the
 [authoring decision](decisions/0006-java-class-components.md#r-28-02a-authoring-decision--25-november-2026).
@@ -170,7 +273,8 @@ signatures. Attributes can appear in any order. Boolean shorthand means `true`.
 
 ### Optional props and defaults
 
-A Props field marked `@jx.OptionalProp` may be omitted in markup. An omitted field
+A Props field marked `@jx.OptionalProp` may be omitted in markup. For functional
+components and classes without native `defaultProps`, an omitted field
 receives Java's default for its type (null, zero or false); the record's compact
 constructor supplies any other default:
 
@@ -180,9 +284,19 @@ public record Props(@OptionalProp String label, @OptionalProp String tone) {
 }
 ```
 
-`<Badge />` then renders with the default label. As with a default parameter in
-JavaScript, the default also replaces an explicit null. A null attribute value,
+`<Badge />` then renders with the default label. This Java constructor also replaces
+an explicit null; JavaScript's undefined defaulting is a different operation. A null attribute value,
 such as `data-tone={props.tone()}` here, adds no attribute.
+
+A native class may instead declare `public static final ClassProps<Props> defaultProps`
+using its generated `propsInput()` builder. In that form, omitted `@OptionalProp`
+fields remain absent until React resolves the constructor's native defaults;
+explicit null, zero, false and empty strings are retained. Every optional field
+must have a defined default (including null for a nullable type), validated when
+the descriptor initializes. Unmarked fields still produce a missing-prop diagnostic.
+The builder is safe during static initialization and also supports typed raw
+input through `Views.classPropsView`. The [native default-props contract](evidence/class-default-props.md)
+contains the complete example, schema ownership, cloning semantics and current scope.
 
 ### Spread
 
@@ -400,9 +514,22 @@ animation classes, and `React.addTransitionType(type)` labels the running
 transition. The event callbacks of `ViewTransition` are not offered.
 
 `Resources` in `jx.react` offers React DOM's resource hints: `preconnect`,
-`prefetchDNS`, `preload`, `preinit`, `preloadModule` and `preinitModule`. Each adds
-its element to the document head once per URL; `Resources.Options` carries the
-optional settings.
+`prefetchDNS`, `preload`, `preinit`, `preloadModule` and `preinitModule`. React
+deduplicates equivalent hints and includes server-rendered hints in its HTML.
+`Resources.Options` carries the optional settings. Responsive image preloads use
+the source set and sizes to choose a browser candidate and identify an equivalent
+hint:
+
+```java
+Resources.preload("/images/hero.jpg", Resources.Options.as("image")
+        .withImageSources("/images/hero-small.jpg 640w, /images/hero-large.jpg 1280w", "100vw")
+        .withReferrerPolicy("no-referrer"));
+```
+
+These methods return new immutable options. Null omits a setting; image-specific
+settings require `as="image"`. The browser interprets the candidate syntax and
+referrer policy. The existing seven-argument `Options` constructor continues to
+work and omits the three new settings. See [React's preload contract](https://react.dev/reference/react-dom/preload).
 
 `React.mount` and `React.mountStrict` take an optional `React.RootOptions`:
 `withIdentifierPrefix` for the ids of `useId`, and `withCaughtError`,
@@ -425,6 +552,29 @@ returns a `PipeableStream` with `shellReady()` and `allReady()` promises and
 `pipe(sink)`, to a Java `HtmlSink` or a Node `Writable`; the second returns the
 promise of a `ReadableStream` that wraps the web stream. `StreamOptions` carries
 the identifier prefix, the bootstrap scripts and modules, and an error callback.
+
+The Java `HtmlSink` overload returns `Promise<Void>` for **delivery**, resolving
+after `end()` returns and rejecting if a write, end, or fatal renderer destruction
+fails. Observe this promise: `shellReady()` and `allReady()` describe rendering,
+not a successful response write. The original Java throwable is preserved. A
+failed write receives no subsequent writes or `end`; abort may instead finish
+successfully with Suspense fallbacks. A second `pipe` call rejects and leaves the
+first destination alone. The sink is synchronous on Node's event loop and owns
+any storage it accumulates; use the native `Writable` overload for asynchronous
+I/O, backpressure and host-owned completion/error/close handling.
+
+```java
+StringBuilder html = new StringBuilder();
+Promise<String> delivered = stream.pipe(new ReactServer.HtmlSink() {
+    @Override public void write(String chunk) { html.append(chunk); }
+    @Override public void end() {}
+}).map(ignored -> html.toString());
+```
+
+This pre-GA return-type change preserves ordinary Java statement calls but changes
+the binary method descriptor and any custom implementation of `PipeableStream`;
+recompile consumers. Ignoring the returned promise also ignores delivery failure.
+The compiling consumer is the conformance Node server's `collect` method.
 
 `ReactStatic.prerender(view, options)` and `ReactStatic.prerenderToNodeStream(view, options)`
 produce static HTML ahead of a request: they wait for every `React.suspense`

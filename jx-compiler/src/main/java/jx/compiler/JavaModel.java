@@ -4,6 +4,7 @@ import com.sun.source.tree.*;
 import com.sun.source.util.JavacTask;
 import com.sun.source.util.SourcePositions;
 import com.sun.source.util.Trees;
+import com.sun.source.util.TreeScanner;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -27,14 +28,51 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
         }
         DiagnosticCollector<JavaFileObject> collector = new DiagnosticCollector<>();
         try (StandardJavaFileManager manager = compiler().getStandardFileManager(collector, null, java.nio.charset.StandardCharsets.UTF_8)) {
-            JavacTask task = (JavacTask) compiler().getTask(null, manager, collector,
-                    List.of("-proc:none", "--release", "25"), null,
+            // This pass reads syntax only. Do not scan the IDE/process classpath, discover
+            // auto-start javac plugins, or reopen ct.sym for every authored component.
+            // The real compiler/IDE performs type attribution with the application's classpath.
+            manager.setLocationFromPaths(StandardLocation.CLASS_PATH, List.of());
+            manager.setLocationFromPaths(StandardLocation.SOURCE_PATH, List.of());
+            manager.setLocationFromPaths(StandardLocation.ANNOTATION_PROCESSOR_PATH, List.of());
+            // An empty path still inherits the host loader in javac. Use its public file-
+            // manager SPI to make plugin/service discovery JDK-only as well.
+            JavaFileManager syntaxManager = new ForwardingJavaFileManager<StandardJavaFileManager>(manager) {
+                @Override public ClassLoader getClassLoader(Location location) {
+                    return ClassLoader.getPlatformClassLoader();
+                }
+                @Override public <S> java.util.ServiceLoader<S> getServiceLoader(Location location, Class<S> service) {
+                    return java.util.ServiceLoader.load(service, ClassLoader.getPlatformClassLoader());
+                }
+            };
+            JavacTask task = (JavacTask) compiler().getTask(null, syntaxManager, collector,
+                    List.of("-proc:none", "--source", "25"), null,
                     List.of(new MemorySource(parsed.source().path().getFileName().toString().replaceFirst("\\.jx$", ".java"), shadow.toString())));
             CompilationUnitTree unit = task.parse().iterator().next();
             SourcePositions positions = Trees.instance(task).getSourcePositions();
             String packageName = unit.getPackageName() == null ? "" : unit.getPackageName().toString();
             List<String> imports = unit.getImports().stream().filter(i -> !i.isStatic())
                     .map(i -> i.getQualifiedIdentifier().toString()).toList();
+            // This marker must not silently decorate a functional, nested or unprocessed class.
+            new TreeScanner<Void,Set<String>>() {
+                @Override public Void visitClass(ClassTree type, Set<String> enclosingNames) {
+                    var names = new java.util.HashSet<>(enclosingNames);
+                    type.getMembers().stream().filter(ClassTree.class::isInstance).map(ClassTree.class::cast)
+                            .map(value -> value.getSimpleName().toString()).forEach(names::add);
+                    for (AnnotationTree annotation : type.getModifiers().getAnnotations()) {
+                        String spelling = annotation.getAnnotationType().toString();
+                        if ((spelling.equals("jx.NullableState") || !names.contains("NullableState")
+                                && isJxAnnotation("NullableState", spelling, packageName, imports, unit))
+                                && (!unit.getTypeDecls().contains(type)
+                                || type.getModifiers().getAnnotations().stream().noneMatch(value ->
+                                    isComponentAnnotation(value.getAnnotationType().toString(), packageName, imports, unit))
+                                || ClassModel.kind(type, packageName, imports, unit) == null))
+                            diagnostics.add(Diagnostic.error(parsed.source(), "JX111",
+                                    "@NullableState requires a direct top-level @Component class extending ClassComponent or PureComponent",
+                                    span(positions, unit, annotation, shadow.length())));
+                    }
+                    return super.visitClass(type, names);
+                }
+            }.scan(unit, Set.of());
             List<ComponentMetadata> components = new ArrayList<>();
             for (Tree declaration : unit.getTypeDecls()) {
                 if (!(declaration instanceof ClassTree type)) continue;

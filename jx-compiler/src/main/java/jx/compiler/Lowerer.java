@@ -14,6 +14,7 @@ final class Lowerer {
     private static final long MAX_EDITOR_PROP_SLOTS = 65_536;
     private final JavaModel model;
     private final List<ComponentMetadata> components;
+    private ComponentDependencies dependencies = ComponentDependencies.EMPTY;
     private final List<Diagnostic> diagnostics;
     private final SourceFile source;
     private final MappedBuilder out;
@@ -28,6 +29,12 @@ final class Lowerer {
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics, Map<String, String> signatures) {
         this(model, components, diagnostics, signatures, false);
+    }
+
+    Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,
+            Map<String, String> signatures, ComponentDependencies dependencies) {
+        this(model, components, diagnostics, signatures, false);
+        this.dependencies = dependencies;
     }
 
     static Lowerer editor(JavaModel model, List<ComponentMetadata> components) {
@@ -185,8 +192,23 @@ final class Lowerer {
             error("JX102", component.simpleName() + " does not declare a children property", element.nameSpan());
         if (!children.isEmpty() && attributes.containsKey("children"))
             error("JX101", "Children are specified both as a property and nested content", attributes.get("children").nameSpan());
-        out.synthetic("jx.Views.component(" + element.name() + ".JX, ", anchor);
-        if (!component.hasProps()) out.synthetic("null", anchor);
+        boolean nativeDefaults = component.classSpec() != null && component.classSpec().defaultProps();
+        out.synthetic((nativeDefaults ? "jx.Views.classPropsView(" : "jx.Views.component(") + element.name() + ".JX, ", anchor);
+        if (nativeDefaults) {
+            out.synthetic(element.name() + ".propsInput()",anchor);
+            for (ComponentMetadata.Prop prop : component.props()) {
+                Attribute attribute = attributes.get(prop.name());
+                boolean nested = prop.name().equals("children") && !children.isEmpty();
+                if (attribute == null && !nested) {
+                    if (!prop.optional()) error("JX103", "Missing required property '" + prop.name() + "' on " + component.simpleName(), element.nameSpan());
+                    continue;
+                }
+                out.synthetic(".with" + Character.toUpperCase(prop.name().charAt(0)) + prop.name().substring(1) + "(",anchor);
+                if (attribute != null) value(attribute); else componentChildren(children,anchor);
+                out.synthetic(")",anchor);
+            }
+            out.synthetic(".build()",anchor);
+        } else if (!component.hasProps()) out.synthetic("null", anchor);
         else {
             out.synthetic("new " + element.name() + ".Props" + (component.propsTypeParameters() == 0 ? "" : "<>") + "(", anchor);
             boolean first = true;
@@ -330,10 +352,12 @@ final class Lowerer {
     }
 
     private ComponentMetadata resolve(String name, SourceSpan span) {
+        String problem = dependencies.problem(new SourceContext(model.parsed().source().path(), model.packageName(), model.imports()), name);
+        if (problem != null) { error("JX120", problem, span); return null; }
         List<ComponentMetadata> candidates = ComponentLookup.candidates(components,
                 new SourceContext(source.path(), model.packageName(), model.imports()), name);
         if (candidates.size() == 1) return candidates.getFirst();
-        error("JX104", candidates.isEmpty() ? "Unknown component '" + name + "' (include its .jx source in this compilation)"
+        error("JX104", candidates.isEmpty() ? "Unknown component '" + name + "' (include its .jx source or a component-library descriptor on the classpath)"
                 : "Ambiguous component '" + name + "'", span);
         return null;
     }

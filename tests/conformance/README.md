@@ -139,17 +139,41 @@ only after that assertion step succeeds; a later case failure cancels its credit
 The reporter rejects missing or misplaced markers. Features merely appearing in
 the same case earn no pair evidence.
 
-The integrated derived-props run over PR #54 passes 879 checks, with 169 skipped
-cells across 131 case IDs: client 129 reference / 128 JX, hydrate 98 per side,
-static 104 per side and lazy 109 per side. Fifty-four pairs have complete local
-evidence in their declared modes; 6,274 of the 6,328 current candidates remain
+The selected nullable/Presence authoring integration passes **1,017 checks** with
+**223 declared exclusions across 155 case IDs** in 4.5 minutes: client 153 reference
+/152 JX, hydrate 113, static 119 and lazy 124 per side. The table adds only
+`class-sparse-authoring`; all earlier rows and **62/6,328** pairs remain unchanged.
+Its selected reactor passes 200 JVM checks plus TeaVM. The earlier compiler mutant
+retains its source scope. PR87 is accepted after gate 20/20 in 551s and both Verify checks on `5b7714c`; the final integrated reactor passes 218 JVM checks and runtime 47/47.
+
+The accepted `.jx` legacy authoring integration passes **1,009 checks**, with
+**223 declared exclusions across 154 case IDs**: client 152 reference /151 JX,
+hydrate 112, static 118 and lazy 123 per side. Only `class-legacy-authoring` is
+added to the prior table; previous rows and all 62/6,328 interaction pairs are
+unchanged. PR86 is accepted after the 20-step gate in 512 seconds and both Verify checks on `0beb087`; the integrated reactor has 213 JVM checks and runtime 47/47.
+
+The earlier selected legacy runtime integration passes **1,001 checks**, with **223
+declared exclusions across 153 case IDs**: client 151 reference /150 JX,
+hydrate 111, static 117 and lazy 122 per side. The conformance table adds only
+the four legacy cases, and the interaction table is unchanged. PR85 is accepted
+after the 20-step gate in 425 seconds and both Verify checks on `d1899eb`;
+this slice supplies no new pair credit.
+
+The earlier published defaults integration (PR72) passes **975 checks**, with
+**217 skipped cells across 149 case IDs**: client 147 reference /146 JX,
+hydrate 108, static 114 and lazy 119 per side. Both recorded result tables
+match. Its 15-step gate passed in 332 seconds and both Verify checks passed
+on `8372309`. The runtime and authored defaults cases add no pair credit.
+
+Sixty-two pairs have complete local
+evidence in their declared modes; 6,266 of the 6,328 current candidates remain
 open. The active universe includes 113 features after eight utility rows become
 available. The eventual universe still includes 118 features and 6,903 candidate
 pairs, including 575 deferred-feature pairs. **R-27 remains partial.** See the
 [interaction evidence record](../../docs/ga-react-interactions.md) for the two
 initial combined scenarios, children-composition regressions, seven ref pairs,
 six portal pairs, four action pairs, three optimistic/store pairs, three transition
-pairs, four server/resource pairs, two PureComponent key/ref pairs and acceptance
+pairs, four earlier server/resource pairs, eight header/resource pairs, two PureComponent key/ref pairs and acceptance
 status. R-27-02a merged in [PR #39](https://github.com/lmrrcc/jx/pull/39)
 at `413558b636679dd5926f4d7bf1c987ea707ed95c`, after its 755-check bench and green
 Verify. R-27-02b merged in [PR #40](https://github.com/lmrrcc/jx/pull/40) at
@@ -187,6 +211,92 @@ cancels successors, retry while pending and unmount/remount with a fresh owner.
 The cancellation behavior is fixture-local, not the G0 API; this action fixture
 does not qualify R-28 class behavior. R-27-03a, R-27-03b optimistic/store and
 R-27-03c transition are merged.
+
+`class-error-lifecycle` adds nested native class boundaries. Eight integrated
+projects prove recovery from Java child render, derived-props and commit errors,
+original failure identity, fallback DOM already committed when reporting runs,
+and React's component-stack string. Native React interop children throw a real
+Error, an object, null and undefined; the Java projection preserves their values
+and distinguishes their kinds. Its bounded diagnostic contract reads own string
+data properties and may omit accessor-backed Error stacks. This is tested within
+the Java consumer against actual native descriptors, not represented as a new
+React wrapper API. Reset retains boundary state while remounting the failed
+child; keyed remount resets the boundary. Actual DOM handles and an unaffected
+sibling establish identity. Own-boundary render and event errors follow React's
+exclusions. All 40 existing class checks also pass. The full run passes 887 checks,
+169 skipped, across 132 cases; package passes 47 core, 48 compiler and 15 Maven
+tests. A subsequent eight-project focused run requires exactly eight expected
+caught-error reports in order and one uncaught event error, rejecting unrelated
+reports. Case evidence adds only this case; interaction evidence stays 54/6328.
+The scoped reporting mutant was killed after a passing baseline, zero survived/unusable. Production diagnostics, server error
+recovery and compiler error lifecycle syntax remain unqualified; static checks
+initial HTML only. Run the mutant exclusively, with no other build/browser work:
+
+```sh
+java tools/MutateBench.java --only class-error-report-dropped --keep
+```
+
+The catalog at the error-lifecycle merge has 127 entries; the historical full
+campaign remains 100. PR [#57](https://github.com/lmrrcc/jx/pull/57) merged as
+`6ebfc76` after the 15-step gate passed in 342 seconds and both Verify checks
+passed on `baa2da5`.
+
+`class-lifecycle-authoring` exercises a direct `.jx` Pure class whose generated
+descriptor composes typed context, static prop/error derivation and committed
+didCatch. All eight focused projects pass, requiring exactly one expected caught
+report and no unrelated errors. The integrated package passes 47 core, 52 compiler,
+15 Maven and 10 LSP tests; the full bench passes 895 checks/169 skipped/133 cases,
+including all 56 class cells. Provider
+and null context updates retain local state, derived partial patches preserve
+unmentioned fields, and the callback observes the committed fallback and original
+Java error. Recovery retains the actual class-ref identity and independent local
+state while replacing the failed rendered subtree and recreating its child;
+Playwright DOM handles distinguish those operations. Static compares initial
+HTML only. Real-core javac and LSP tests cover signatures, typed source projection
+and original-source error mapping, without claiming native IDE qualification.
+The compiler mutant `class-authoring-error-derive-lost` was killed by this case
+after the unmutated baseline passed, in the five-mutant campaign on `e63ea76`
+(five killed, zero survived/unusable). This slice's compiler, LSP, authored
+consumers and shared spec are byte-identical to that candidate; the other four
+mutations qualify separate preload/sink/act work. Run just the compiler mutation
+in an exclusive build/browser window with
+`java tools/MutateBench.java --only class-authoring-error-derive-lost --keep`.
+Case evidence adds only this case; pair evidence stays 54/6328. The catalog has
+128 mutants after the source-preserving rebase onto the Forms-integrated error
+lifecycle head, with no new full-catalog run beyond the historical 100. The
+15-step gate passed in 352 seconds; PR #58 merged as `338872c` after both
+Verify checks passed on `0011c1d`.
+
+`class-next-context` compares a native React three-argument should-update method
+with both an explicit Java descriptor policy and a generated `.jx` overload.
+The runtime consumer passed eight projects before compiler implementation; the
+final 64-project class regression also passes. Integration over preload
+base `a805810` passes 51 core, 2 React-option, 53 compiler, 15 Maven and
+10 LSP tests; the complete bench passes 911 checks/169 skipped/135 cases
+(133/132 client, 102 hydrate, 108 static and 113 lazy per side).
+All 64 class cells pass; pair evidence stays 54/6328.
+Both Java forms preserve current
+values while receiving pending props/state/context, including provider identity
+and null, with no eager state change. Provider updates can commit despite false;
+initial rendering and forceUpdate bypass the policy. The authored three-argument
+overload takes precedence over its two-argument override, while the legacy Java
+contract remains available. Real DOM identity is retained. Core and real-javac
+tests cover checked schemas, context identity, immutable descriptor composition,
+failure propagation and editor projections. Both scoped mutants were killed
+after a passing baseline on `f49b48f`: `class-next-context-current` and
+`class-authored-context-policy-lost` fail `class-next-context` and the later
+`class-pure-policy` case. This slice owns two of the seven killed mutations,
+with zero survived/unusable; the historical full campaign remains 100. Scratch
+evidence is `jx-mutation-2296619748002841958`. Run this slice exclusively with
+`java tools/MutateBench.java --only class-next-context-current,class-authored-context-policy-lost --keep`.
+PR [#60](https://github.com/lmrrcc/jx/pull/60) merged as `3815001` after the
+15-step gate passed in 373 seconds and both
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/45665909511) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/45666011061) passed on `251aaa7`.
+Static checks only initial HTML. Custom policies on PureComponent,
+null initial props/state, direct null patches, legacy/UNSAFE options, native IDE
+qualification and class checkpoints remain open. No aggregate table or pair
+witness is credited.
 
 The optimistic/store scenario passes all eight focused checks. Its three witnesses
 combine optimistic state with external-store snapshots, transitions and Java async
@@ -298,6 +408,46 @@ not credit those witnesses. Hydration-owned and Node-only scenarios can carry
 interaction evidence in the client projects without implying other mode coverage.
 `npm run test:bench` runs the reporter regression checks and the full matrix.
 Focused runs never replace complete case or interaction tables.
+
+`class-null-patch` reproduces a direct typed-null patch rejected by JX while the
+native React side commits its callback. The repair preserves null updater-function
+and constructor guards. Its integrated package passes 54 core, 53 compiler,
+15 Maven and 10 LSP tests; the full bench passes 911 checks/169 skipped/135 cases,
+including all 72 class cells. Native queue ordering, no-op state/DOM identity and
+after-commit callbacks match in client, hydration and lazy modes; static compares
+initial HTML only. Pair evidence remains 54/6328. The callback-dropping mutant
+was killed by `class-null-patch` after a passing baseline on `f49b48f`, one of
+the seven scoped mutations with zero survived/unusable. The historical full
+campaign remains 100. Scratch evidence is `jx-mutation-2296619748002841958`;
+reproduce this slice exclusively with
+`java tools/MutateBench.java --only class-null-patch-callback-lost --keep`.
+After rebasing onto preload plus next-context candidate `cc2776e`, package
+checks pass 54 core/2 React/53 compiler/15 Maven/10 LSP and the null-patch/preload
+focused comparison passes 16 projects. This partial run leaves the complete
+tables unchanged. The final 15-step gate passes in 348 seconds, including the
+complete bench with 919 checks/169 skipped/136 cases and unchanged 54/6328 pairs.
+PR [#61](https://github.com/lmrrcc/jx/pull/61) merged as `a93e325` after both
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/45670379139) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/45670577701) passed on `1c23a22`.
+
+`class-pure-policy` compares ordinary and context-aware custom policies on actual
+native Pure classes. The runtime/compiler guard regressions first failed, then
+passed after removing those guards. The integration before preload passes 56 core, 54 compiler,
+15 Maven and 10 LSP tests, plus 919 browser checks/169 skipped/136 cases,
+including all 80 class cells. Equal-props rendering, false-policy skips with fresh
+instance state, callback timing, force/context bypass, DOM identity and the native
+development warning are asserted. Static compares initial HTML only. Pair evidence
+remains 54/6328. The policy-omission mutant was killed by `class-pure-policy`
+after a passing baseline on `f49b48f`, one of the seven scoped mutations with
+zero survived/unusable; the historical full campaign remains 100. Scratch
+evidence is `jx-mutation-2296619748002841958`. Reproduce this slice exclusively
+with `java tools/MutateBench.java --only class-pure-policy-suppressed --keep`.
+After integration over merged preload and null patches, the 15-step gate passes
+in 311 seconds: 56 core/2 React/54 compiler/15 Maven/10 LSP tests and the full
+927-check bench, with 169 skipped cells across 137 cases. All 80 class cells
+pass and pair evidence remains 54/6328. PR [#62](https://github.com/lmrrcc/jx/pull/62)
+merged as `39dd3ce` after both [PR Verify](https://github.com/lmrrcc/jx/actions/runs/45676165881)
+and [push Verify](https://github.com/lmrrcc/jx/actions/runs/45675888499) passed on `035e6ab`.
 
 ## Mutation check
 

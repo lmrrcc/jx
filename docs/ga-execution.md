@@ -1,11 +1,57 @@
 # GA execution backlog and daily review
 
-Draft 0.3, progress reviewed 25 November 2026. Parent: [GA roadmap](ga-roadmap.md).
+Draft 0.3, progress reviewed 26 November 2026. Parent: [GA roadmap](ga-roadmap.md).
 The Status column flags every work package: **✅ done · 🟡 partial · ⬜ planned**.
 It tracks the package's acceptance outcome; an existing baseline implementation
 does not complete its planned GA qualification work. IDs are stable for future
 issues/PRs and evidence records.
 No GitHub issues, scheduled jobs, deployments or releases were created by this plan.
+
+User clarification, 26 November: starter, tutorials and the fast update workflow
+use functional `@Component`/static `render`/`Hooks`. Compatible hook state must
+survive ordinary edits; compile errors keep the last good app and ordinary edits
+must not start Maven. Native class remount is the planned default refresh policy.
+Advanced class-state preservation moves after ST/HR as an optional R-28-04
+extension, still open with hidden/SCU-false ownership requirements. Existing class
+APIs and qualified proofs remain. React runtime parity and G0 otherwise retain
+their prerequisite status; this scheduling change accepts no unproved behavior.
+
+Latest sparse compiler acceptance: **✅ R-28-03h4 merged in PR87 as `4e41b15`**, after all 20 local gate steps passed in 551 seconds and both Verify checks passed on `5b7714c`. The integration passes **218 JVM, 47 runtime and 1,017 conformance checks / 223 exclusions / 155 cases**. Only the sparse row changes; prior rows and **62/6,328** pairs remain. Normal explicit checkpoint codecs remain admitted; Pure checkpoints and native IDE remain separate. The earlier mutation retains its recorded source scope.
+
+Latest compiler acceptance: **✅ R-28-03h2b legacy `.jx` authoring merged in PR86 as `50388f5`**, after all 20 local gate steps passed in 512 seconds and both Verify checks passed on `0beb087`. The integration passes **213 JVM, 47 runtime and 1,009 conformance checks /223 exclusions /154 cases**. Only the new authoring row changes; prior rows and **62/6,328** interaction pairs remain. The earlier compiler mutation retains its recorded scope; native IDE qualification and remaining class options are separate.
+
+Latest class-runtime acceptance: **✅ R-28-03h2a merged in PR85 as `51c0acb`**, after all 20 local gate steps passed in 425 seconds and both Verify checks passed on `d1899eb`. The integration passes **210 JVM, 47 runtime and 1,001 conformance checks /223 exclusions /153 cases**. Four new legacy cases preserve the existing **62/6,328** interaction result. Compiler declaration discovery, native IDE qualification and broader hot ownership remain separate; historical mutation results retain their original scope. See the [contract and evidence](evidence/class-legacy-lifecycles.md).
+
+Latest artifact-consumer acceptance: **✅ M1-30 merged in PR84 as `20267ab`**, after all 20 local gate steps passed in 503 seconds and both Verify checks passed on `1551e80`. An independent Java/.jx consumer resolves all 429 Maven artifacts from a frozen file repository into an empty cache, rebuilds offline and passes Chrome. Integrated **206 JVM, 47 runtime, 975 conformance checks/217 exclusions and four real hot workflows** pass. Publisher/npm provisioning, signing and supported public artifact release remain separate.
+
+Earlier MV3/WASM acceptance: **✅ M1-27 merged in PR83 as `c13bfd8`**, after all 19 local gate steps passed in 461 seconds and both Verify checks passed on `c1432dc`. The ZIP-extracted Java popup runs the pinned Rust/Brotli WASM module under actual MV3 CSP, opens and closes through Chrome's action API and rejects initialization under the negative CSP. Integrated **206 JVM, 47 runtime, 975 conformance checks/217 exclusions, three extension checks and four real hot workflows** pass. Full service-worker/storage/message, wallet and marketplace qualification remains separate.
+
+Earlier protected-SSR acceptance: **✅ M1-26 merged in PR82 as `968ccf3`**, after all 18 local gate steps passed in 495 seconds and both Verify checks passed on `20e0eaa`. The actual Spring-authenticated route preserves two immutable request snapshots, hydrates retained DOM without refetch and cleans up a disconnected suspended request. Integrated **206 JVM, 47 runtime, 975 conformance checks/217 exclusions, three protected SSR checks and four real hot workflows** pass. Progressive private streaming, backend-fetch abort and production SSR hosting remain open.
+
+Earlier session/CSRF acceptance: **✅ M1-21 merged in PR81 as `8795b35`**, after all 17 local gate steps passed in 451 seconds and both Verify checks passed on `cb279b0`. The native login, session rotation, CSRF/logout denial and two private workspaces are exercised through the executable JAR and actual Maven development proxy. Integrated **204 JVM, 47 runtime, 975 conformance checks/217 exclusions, four Todo, two packaged, two auth and four hot workflows** pass. OIDC, timed expiry/cross-tab recovery, general identity-generation disposal and deployment hardening remain separate.
+
+Earlier packaged-Spring acceptance: **✅ M1-20 merged in PR80 as `74eb3d9`**, after all 16 local gate steps passed in 404 seconds and both Verify checks passed on `f07bcd4`. The actual executable Boot JAR serves the Java browser UI and API from an empty directory. Integrated **201 JVM, 47 runtime, 975 conformance checks/217 exclusions, four Todo, two packaged Chrome and four hot workflows** pass. This is the bounded root-context CSR proof; authentication, deployment policy and the starter remain separately tracked.
+
+Earlier editor acceptance: **✅ M1-28/M1-29 merged in PR79 as `c533d99`**, after all 15 local gate steps passed in 368 seconds and both Verify checks passed on `c96e945`. The integration passes **198 JVM, 975 conformance checks with 217 exclusions, four Spring Todo scenarios and four hot workflows**. Original 96-test IntelliJ SDK/ZIP/Verifier evidence includes the 100-component timing fixture, exact-source rename on 101 closed files and undo/redo on 25 files. The native SDK undo limit at 101 retained files remains explicit; there is no blanket IDE-parity or new development-service claim.
+
+Earlier exact-value acceptance: **✅ M1-18 merged in PR78 as `07290dd`**, after all 15 local gate steps passed in 385 seconds and both Verify checks passed on `70a01ee`. The final integration passes **197 JVM, 47 runtime Chrome, 975 conformance checks with 217 mode exclusions, four real Spring Todo scenarios and four hot workflows**. Twelve shared vectors preserve long/decimal precision and missing versus null through the real HTTP boundary. The explicit adapters remain separate from the bounded generated codec; richer schemas, generated clients and protocol evolution remain open.
+
+Earlier shared-contract acceptance: **✅ M1-17/M1-19 merged in PR77 as `8ea78ba`**, after the 15-step gate passed in 374 seconds and both Verify checks passed on `0c0784a`. The final integration passes **195 JVM, 47 runtime Chrome, 975 conformance checks with 217 mode exclusions, three real Spring Todo scenarios and four hot workflows**. One portable record and its operation paths are shared; the generated codec supports required String/bool/int. Exact values are the next separate slice; generated clients, richer schemas and protocol evolution remain open.
+
+Earlier route acceptance: **✅ M1-16 merged in PR76 as `515f2c2`**, after the 15-step gate passed in 339 seconds and both Verify checks passed on `226f1b4`. The final integration passes **187 JVM, 47 runtime Chrome, 975 conformance checks with 217 mode exclusions and four real hot workflows**. The 149 cases and 62/6328 pair count are unchanged. Shared cancellation and owned resources remain accepted in PR73/75; shared Spring contracts are the next prepared slice.
+
+Earlier resource acceptance: **✅ M1-15 merged in PR75 as `f4b87ba`**, after the 15-step gate passed in 366 seconds and both Verify checks passed on `74ee92e`. The final integration passes **187 JVM, 45 runtime Chrome, 975 conformance checks with 217 mode exclusions and four real hot workflows**. The 149 cases and 62/6328 interaction count are unchanged. Cancellation remains accepted in PR73 and the bounded class journal in PR74; route loading is prepared separately.
+
+Earlier published journal integration: **975 passed /217 skipped /149 cases**,
+with 180 JVM checks, 39 runtime Chrome checks and four real hot workflow checks.
+The full run preserves **62/6328 pairs** (6266 active pairs open). Shared
+cancellation is **✅ merged in PR73 as `d9151c0`**; the bounded journal scopes
+R-28-04a/b1/b2 are **✅ merged in PR74 as `ae8cdca`**, after the 15-step gate
+passed in 406 seconds and both Verify checks passed on `4c02583`. Defaults remain
+accepted through PR72. The journal's three historical direct mutants and separate
+nullable-reset mutant retain their recorded source/observation scope. Full class
+hot reload, broader R-28/R-31 and G0 remain open; resource and route loading are
+prepared next. Earlier figures below record their respective slices.
 
 Progress: **GA-01 and GA-02 are complete**. GA-14, GA-15 and GA-18 have substantial
 partial implementations through the React parity tasks; their broader acceptance
@@ -94,8 +140,9 @@ evidence to **54 / 5,460**, with **5,406** active pairs open. Activating
 118-feature / 6,903-pair universe is unchanged, leaving 1,443 deferred-feature
 pairs. This runtime slice uses explicit descriptors and ordinary Java `Views`.
 `.jx` class authoring, native editor support and advanced lifecycle/context
-options remain open. Hot replacement resets class state; compatible class
-checkpoints are not implemented. All three targeted mutants were killed after
+options remained open in that first slice, whose hot replacement reset class
+state. The later bounded journal is now published through PR74; complete class
+checkpoint qualification remains open. All three targeted mutants were killed after
 the unmutated baseline passed, with zero survivors or unusable mutants.
 [PR #48](https://github.com/lmrrcc/jx/pull/48) merged as `ccfcb2d` after the local
 14-step gate and both Verify checks passed on `b8657cb`:
@@ -106,15 +153,22 @@ the historical full campaign of 100. See the
 [class-runtime decision](decisions/0006-java-class-components.md) and the
 [interaction evidence record](ga-react-interactions.md) for the unchanged eventual
 118-feature / 6,903-pair scope and its limits. G0 remains open: the serialized lazy
-boundary and basic Node rendering/hydration proofs are delivered, while component
-JARs, exact shared contracts, authenticated packaging and protected SSR data still
-need their complete evidence. Existing editor packages,
+boundary, bounded shared/exact contracts, authenticated packaging and protected
+SSR, MV3/Rust-WASM feasibility and the independent file-repository consumer
+proofs are now accepted. The bounded component JAR proof is accepted in PR89 (`248293a`):
+21 gate steps and both Verify checks pass, including 231 JVM tests and the
+standalone Maven/two-Chrome consumer. ABI2 preserves current class metadata;
+the two older metadata-loss RED→GREEN regressions retain their recorded scope
+([evidence](evidence/component-library-jar.md)).
+The remaining G0 review is tracked separately. Existing editor packages,
 the todo API and hot updates are useful baselines, not completion of their GA
 qualification packages. The Cherry Test unit/coverage baseline is delivered;
 TT-01–TT-06 in the implementation sequence track the remaining test tooling.
 
 Luca authorized continued implementation of React parity and G0 on 24 November,
-followed by the JX/Spring starter and faster hot reload. Preserve the automated
+followed by the JX/Spring starter and faster hot reload. The 26 November
+clarification makes the latter functional-first and places advanced class-state
+preservation afterward as an optional extension. Preserve the automated
 gates and record human qualification or applicability decisions explicitly.
 The current browser evidence is Chrome automation, not cross-browser qualification.
 
@@ -151,7 +205,82 @@ The complete bench passes **879 checks, 169 skipped, across 131 cases**: client
 class cases pass eight projects each, with unchanged **54 / 6,328** pair evidence.
 The catalog now has 124 mutants; the scoped dropped-derivation mutant was killed
 after a passing baseline, zero survived/unusable, on byte-identical derived source.
-The historical full campaign remains 100. Final gate and Verify are pending.
+The historical full campaign remains 100. PR #55 merged as `84eb8cd` after its
+15-step local gate passed in 377 seconds and both Verify checks passed on `021bc02`.
+
+R-28-03c adds native error-state derivation and committed reporting. Integration
+on PR #55's tested tree passes 47 core, 48 compiler and 15 Maven tests, plus
+**887 bench checks, 169 skipped, across 132 cases**: client 130 reference / 129 JX,
+hydrate 99, static 105 and lazy 110 per side. All six class cases pass eight
+projects each. Tightened assertions for exactly eight expected caught reports
+and one event error pass a further eight focused checks. Pair evidence remains
+**54 / 6,328**. The reporting mutant was killed after a passing baseline, zero survived/unusable; the catalog has 127 entries,
+without rerunning the historical full campaign of 100. PR
+[#57](https://github.com/lmrrcc/jx/pull/57) merged as `6ebfc76` after the 15-step
+gate passed in 342 seconds and both Verify checks passed on `baa2da5`.
+Production, server-error and broader foreign-value qualification remain open.
+
+R-28-03d composes those lifecycles in direct `.jx` class declarations. The
+integrated package passes 47 core, 52 compiler, 15 Maven and 10 LSP tests. The
+complete bench passes **895 checks, 169 skipped, across 133 cases**: client 131
+reference / 130 JX, hydrate 100, static 106 and lazy 111 per side. All 56 class
+cells pass, as do eight focused checks with strict expected-error assertions.
+Case evidence adds one consumer; pair evidence stays **54 / 6,328**. The compiler
+mutant was killed after a passing baseline on byte-identical source in the
+five-mutant candidate campaign `e63ea76` (five killed, zero survived/unusable).
+PR [#58](https://github.com/lmrrcc/jx/pull/58) merged as `338872c` after the
+15-step gate passed in 352 seconds and both Verify checks passed on `0011c1d`.
+Following the source-preserving rebase
+onto the Forms-integrated error-lifecycle head, the catalog has 128 entries; the
+historical full campaign remains 100. Native IDE qualification is separate.
+
+R-31-01 adds responsive image preload settings and the request referrer policy
+through immutable `Resources.Options`, retaining its original constructor.
+Integrated source `33a2fae` over merged lifecycle authoring `338872c` passes package
+(47 core, two React option, 52 compiler and 15 Maven tests) and **903 bench checks,
+169 skipped, 134 cases**: client 132 reference / 131 JX, hydrate 101, static 107
+and lazy 112 per side. All 15 reporter checks pass. The two targeted preload
+mutants were killed after the shared baseline passed; those files are unchanged
+from that qualified source. This closes a bounded option gap without adding pair
+credit (54 / 6,328 unchanged). PR #59 merged as `a805810` after its 15-step
+gate passed in 436 seconds and both Verify checks passed on `4af20f2`;
+no cross-browser or full parity qualification is implied.
+
+R-28-03e adds typed pending context to explicit and authored class update
+policies. Integration over merged preload `a805810` passes 51 core, 2 React,
+53 compiler, 15 Maven and 10 LSP tests, plus **911 bench checks, 169 skipped,
+across 135 cases**: 133 reference / 132 JX client, 102 hydrate, 108 static and
+113 lazy per side.
+All 64 class cells pass; pair evidence stays 54/6328. Its two mutants were
+killed after a passing baseline in the scoped seven-mutant `f49b48f` campaign;
+zero survived/unusable. PR [#60](https://github.com/lmrrcc/jx/pull/60) merged as
+`3815001` after the 15-step gate passed in 373 seconds and both Verify checks
+passed on `251aaa7`. The integrated catalog
+contains 132 entries;
+the historical full campaign remains 100.
+
+R-28-03f merged in [PR #61](https://github.com/lmrrcc/jx/pull/61) as `a93e325`.
+The direct null-patch defect was reproduced against native React before repair.
+Final integration passes 54 core, 2 React-option, 53 compiler, 15 Maven and 10 LSP
+tests; the complete bench matches **919 passes, 169 skipped, 136 cases**:
+134 reference / 133 JX client, 103 hydrate, 109 static and 114 lazy per side.
+Its callback-dropping mutant was killed after a passing baseline. The local
+15-step gate passed in 348 seconds and both Verify checks passed on `1c23a22`.
+Pair evidence remains 54/6328; other class options remain open.
+
+R-28-03g permits custom PureComponent update policies through typed descriptors
+and ordinary `.jx` declarations while retaining the actual native Pure base,
+default shallow comparison and development warning. Integration passes 56 core,
+2 React-option, 54 compiler, 15 Maven and 10 LSP tests; the complete bench passes
+**927 checks, 169 skipped, 137 cases**: client 135 reference / 134 JX, hydrate
+104, static 110 and lazy 115 per side. All 80 class cells pass. Its scoped
+policy-omission mutant was killed after a passing baseline on byte-identical
+capability sources; this is one of seven scoped mutations, not a new full-catalog
+campaign. The local 15-step gate passed in 311 seconds on `035e6ab`;
+[PR #62](https://github.com/lmrrcc/jx/pull/62) merged as `39dd3ce` after both
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/45676165881) and
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/45675888499) passed.
+The pair register stays 54/6328 and R-28 remains partial.
 
 R-30-01 now has a [Java Server Components proof](../tests/rsc-proof/README.md)
 using actual Flight and separate server/client Java programs. Seven Node and four
@@ -194,9 +323,10 @@ are recorded in [the R-28 slice table](ga-tasks.md#r-28-implementation-slices).
 
 Added 24 November 2026: [starter and fast development](ga-developer-experience.md)
 is an explicit product requirement. ST-01–ST-06 refine GA-09/12/13; HR-01–HR-10
-refine GA-08/24/25/26/27/28. All are planned. Luca confirmed on 25 November that
-the entire React parity track and all G0 proofs precede starter and fast-loop
-implementation. These slices do not add completed work to the register or change
+refine GA-08/24/25/26/27/28. All are planned. Luca's 26 November clarification keeps
+React runtime parity and all G0 proofs before functional starter and fast-loop
+implementation, while advanced native class checkpoints follow as an optional
+extension. These slices do not add completed work to the register or change
 the remaining shared-contract/security prerequisites.
 
 ## Work package register
@@ -215,22 +345,22 @@ exists, not when its document or skeleton module lands.
 | --- | --- | --- | --- | --- | --- |
 | GA-01 | Baseline and capability/evidence ledger / Q | — | M1 / M | Reproducible clean build, verified CI status, exact version manifest, gaps and commands recorded. **Done 2026-11-21, CI green at `3688d25`** — [task file](ga-01-baseline.md) | ✅ done |
 | GA-02 | Portfolio routes, owners and pilot selection / M | — | M1 / M | Canonical deployments and required journeys agreed; old-UI behavior/performance captured. **Done 2026-11-21** — [task file](ga-02-portfolio.md) | ✅ done |
-| GA-03 | Browser async ownership design / R | GA-01 | M1 / S | One HTTP/Elm/loader/Suspense cancellation/error model demonstrated in a spike | ⬜ planned |
-| GA-04 | Shared contract, codec and exact-value spike / C | GA-03 | M1 / M | One DTO/operation definition; real Spring/browser round trip, decimal/long/null boundaries | ⬜ planned |
-| GA-05 | Component-library JAR ABI spike / L | GA-01 | M1 / S | Independent producer and consumer, no source copying, metadata version failure tested | ⬜ planned |
+| GA-03 | Browser async ownership design / R | GA-01 | M1 / S | One HTTP/Elm/loader/Suspense cancellation/error model demonstrated in a spike | 🟡 partial: shared cancellation M1-14, effect-owned resources M1-15 and route proof M1-16 are merged; ADR0008 explicitly separates effect loading from Suspense/server ownership. Shared cache and server/Suspense data-owner qualification remain outside these bounded G0 proofs. |
+| GA-04 | Shared contract, codec and exact-value spike / C | GA-03 | M1 / M | One DTO/operation definition; real Spring/browser round trip, decimal/long/null boundaries | 🟡 bounded spike accepted: M1-17/M1-19 merged in PR77 and M1-18 in PR78, each after gate/Verify. Shared response/path contract, generated required String/bool/int codec and explicit long/decimal/presence adapters pass actual Spring/browser tests. Broader generated clients, richer schemas, protocol evolution and G0 review remain open. |
+| GA-05 | Component-library JAR ABI spike / L | GA-01 | M1 / S | Independent producer and consumer, no source copying, metadata version failure tested | ✅ bounded G0 proof accepted in PR89 (`248293a`); gate21/Verify,231 JVM and standalone Maven/2Chrome pass; general release/IDE/library hot replacement remain open |
 | GA-06 | Lazy-chunk Java identity spike / R | GA-05 | M1 / M | Lazy route absent initially; domain values/context/callbacks cross safely; no duplicate React. M1-22/M1-23 prove the serialized boundary; independent library consumption and automatic application packaging remain | 🟡 partial |
-| GA-07 | React SSR→hydration spike / W | GA-03 | M1 / M | Protected data-dependent route, scoped API/auth, two simultaneous identities, immutable hydration snapshot, abort and no duplicate fetch/mutation. Basic Node rendering/hydration is delivered; protected data isolation remains | 🟡 partial |
-| GA-08 | Native editor architecture/performance decision / T | GA-01 | M1 / M | Scale baseline; precise projection limits; source-preserving structural proof or explicit revised design | ⬜ planned |
-| GA-09 | Artifact identities and clean distribution rehearsal / Q | GA-01 | M1–M3 / M | Namespaces/owners verified; external consumer installs candidate artifacts without workspace caches | ⬜ planned |
+| GA-07 | React SSR→hydration spike / W | GA-03 | M1 / M | Protected data-dependent route, scoped API/auth, two simultaneous identities, immutable hydration snapshot, abort and no duplicate fetch/mutation | ✅ bounded G0 spike accepted through M1-24–26; PR82 adds real Spring-owned snapshots, retained hydration and suspended-request disconnect cleanup after gate/Verify. Progressive streaming, in-flight backend-fetch abort and production hosting remain GA-22 work. |
+| GA-08 | Native editor architecture/performance decision / T | GA-01 | M1 / M | Scale baseline; precise projection limits; source-preserving structural proof or explicit revised design | 🟡 bounded M1-28/M1-29 proofs accepted in PR79: measured SDK100-component baseline, closed rename101 and undo/redo25 with native undo101 limit recorded; original96SDK/ZIP/Verifier and integrated gate/Verify pass. Broader installed-editor qualification and architecture decision remain open. |
+| GA-09 | Artifact identities and clean distribution rehearsal / Q | GA-01 | M1–M3 / M | Namespaces/owners verified; external consumer installs candidate artifacts without workspace caches | 🟡 M1-30 bounded file-repository rehearsal accepted in PR84 after gate/Verify: empty Maven cache, file-only dependencies/plugins, offline rebuild and Chrome pass. Namespace ownership, supported publication/signing and the complete release path remain open; publisher/npm provisioning is not offline. |
 | GA-10 | Contract IR and generators v1 / C | GA-04 | M2–M3 / L | Java authority + generated async client/codecs/server boundary/schema; incompatible wire change fails | ⬜ planned |
 | GA-11 | Browser Java certification and dependency scanner / J | GA-01, GA-04 | M2–M6 / L | Per-method JVM/browser vectors and transitive unsupported-call diagnostics; size budgets | ⬜ planned |
 | GA-12 | Optional Boot starter/BOM and template / S | GA-10 | M2–M3 / L | ST-01–06: React-style welcome, Maven create goal, one contract authority, independent three-command UI/API startup; executable Boot JAR in empty directory, auto-config backoff and route/caching tests | ⬜ planned |
-| GA-13 | Authenticated same-origin dev lifecycle / S | GA-03, GA-04 | M2–M4 / L | ST-05 one-command backend/UI readiness and process ownership; session/CSRF/OIDC with hot updates and secure backend-fronting; public demo does not qualify authentication | ⬜ planned |
+| GA-13 | Authenticated same-origin dev lifecycle / S | GA-03, GA-04 | M2–M4 / L | ST-05 one-command backend/UI readiness and process ownership; session/CSRF/OIDC with hot updates and secure backend-fronting; public demo does not qualify authentication | 🟡 partial: packaged M1-20 and native-session/CSRF M1-21 proofs accepted through PR80/81 after gate/Verify. OIDC, broad identity-generation disposal, timed-expiry/cross-tab recovery and the complete development lifecycle remain open. |
 | GA-14 | Grammar, generic/default/forwarded props / L | GA-05 | M2–M4 / L | Typed reusable components, Java-equivalent JSX patterns, recovery/fuzz/mapped errors | 🟡 partial |
 | GA-15 | Rich DOM/events/refs and browser schema / R | GA-03, GA-14 | M3–M5 / L | HTML/SVG/IME/pointer/file/ref behavior; safe rich-content contract, CSR/SSR sanitization; wrong types rejected at source | 🟡 partial |
 | GA-16 | Nested router and resource cache / A | GA-03, GA-10, GA-06 | M3–M4 / L | Loaders/actions, nested layouts, abort/stale protection, invalidation/optimistic rollback and deep links | ⬜ planned |
 | GA-17 | Forms, validation, i18n and accessible primitives / A | GA-10, GA-15 | M3–M5 / L | Complex form, arrays/errors, locale/RTL, keyboard/reader, shared pure rules and server errors | ⬜ planned |
-| GA-18 | Stable React API parity / R | GA-03, GA-06, GA-15 | M3–M6 / L | Complete pinned API ledger and differential fixtures. Interaction, class, Flight, cache, utility and context slices merged through PR54; derived props passes 879 integrated checks, scoped mutant killed after a passing baseline; gate/Verify pending. Pair evidence remains 54 / 6,328, with 6,274 open plus 575 deferred-feature pairs; remaining APIs/options and combined scenarios open | 🟡 partial |
+| GA-18 | Stable React API parity / R | GA-03, GA-06, GA-15 | M3–M6 / L | Complete pinned API ledger and differential fixtures. Interaction, class, Flight, cache, utility and class-policy slices merged through PR62 with green gates and Verify. The local header/resume slice passes 911 checks across 138 cases and 62 / 6,328 pairs before subsequent class-policy integration; 6,266 active and 575 deferred-feature pairs remain open. Both scoped header mutants are killed; integrated publication and remaining APIs/options/combined scenarios pending | 🟡 partial |
 | GA-19 | HTTP headers/binary/upload/stream capabilities / C | GA-03, GA-10, GA-13 | M3–M5 / L | Auth/CSRF headers, upload progress, download, SSE/WS lifecycle, bounds/reconnect tested | ⬜ planned |
 | GA-20 | Real ecosystem binding SDK and catalog / R | GA-15, GA-18 | M4–M7 / L | Selected grid/editor/chart/headless/media bindings with refs/assets/cleanup; Java consumer examples | ⬜ planned |
 | GA-21 | Complex authenticated reference product / A | GA-12, GA-13, GA-16, GA-17, GA-19 | M4–M6 / L | Workspace/project workflow with roles, search/table/detail, forms/files/activity and two-tenant tests | ⬜ planned |
@@ -239,7 +369,7 @@ exists, not when its document or skeleton module lands.
 | GA-24 | IntelliJ editing and run/debug parity / T | GA-08, GA-14, GA-23 | M2–M7 / L | Native action corpus incl. safe closed-file edits; installed packages, trust, scale and version tests | ⬜ planned |
 | GA-25 | VS Code editing and run/debug parity / T | GA-08, GA-14, GA-23 | M2–M7 / L | Class/file rename, formatting, closed-file references, normal navigation and installed-JDT matrix | ⬜ planned |
 | GA-26 | TurboJ native .jx integration / T | GA-14, GA-23 | M4–M8 / L | Reuse compiler semantics; native mixed editor/run/debug with own acceptance corpus | ⬜ planned |
-| GA-27 | Fast development service and hot-update scale / R | React parity and G0; GA-10, GA-18, GA-23 for full qualification | After G0 / M2 proof; M4–M7 qualification / L | HR-01–10: measured edit-to-paint latency, persistent compiler/TeaVM/bundler, no Maven per UI edit, versioned IDE buffers, compatible checkpoints, bounded caches and no replay/leaks after 100 updates | ⬜ planned |
+| GA-27 | Fast development service and hot-update scale / R | React runtime parity and G0; GA-10, GA-18, GA-23 for full qualification; advanced native class checkpoints are a later optional extension | After G0 / M2 proof; M4–M7 qualification / L | HR-01–10: measured edit-to-paint latency, persistent compiler/TeaVM/bundler, no Maven per UI edit, versioned IDE buffers, compatible functional hook checkpoints, old app retained on compile errors, bounded caches and no replay/leaks after 100 updates | ⬜ planned |
 | GA-28 | Cross-browser/OS/performance/a11y/security CI / Q | GA-01; each delivered feature | M1–M12 / L | Required matrix/payload/latency gates; real-device and manual evidence attached to RC | ⬜ planned |
 | GA-29 | Existing Spring/Kotlin and schema-first adapters / C | GA-10, GA-11 | M3–M7 / L | Java21/Kotlin Gradle Boot consumes Maven-built JX contracts/assets in clean CI+IDE; Rust-schema consumer; no forced backend/build-tool rewrite | ⬜ planned |
 | GA-30 | Static site pilot / M | GA-02, GA-22, GA-28 | M6–M8 / M | Complete low-risk site with existing URLs/forms/SEO, canary and rollback | ⬜ planned |
@@ -249,7 +379,7 @@ exists, not when its document or skeleton module lands.
 | GA-34 | API freeze and version-skew/rollback / Q | GA-10, GA-18, GA-22, GA-29 | M9–M10 / M | Stable public/wire/metadata policies, old tab/new backend and retained asset rollback | ⬜ planned |
 | GA-35 | RC soak, external onboarding and release rehearsal / Q | GA-24, GA-25, GA-28, GA-30, GA-31, GA-34 | M10–M11 / L | Clean install/upgrade, support/security owners, 30-day pilots, zero blocking findings | ⬜ planned |
 | GA-36 | GA decision package / lead + Luca | GA-35; mandatory profile gates | M12 / M | Signed evidence manifest, known limits, artifacts and go/no-go; publication is a separate authorized action | ⬜ planned |
-| GA-37 | MV3/CSP/Rust-WASM feasibility / M + R | GA-01 | M1–M2 / S | Actual packaged extension renders JX and calls existing WASM under its CSP; popup close/reopen smoke | ⬜ planned |
+| GA-37 | MV3/CSP/Rust-WASM feasibility / M + R | GA-01 | M1–M2 / S | Actual packaged extension renders JX and calls existing WASM under its CSP; popup close/reopen smoke | ✅ bounded feasibility accepted in PR83 after gate/Verify: three actual Chrome extension checks cover action-popup lifetime, Java/Rust computation and CSP denial. Full extension/privileged-operation qualification remains GA-33 work. |
 | GA-38 | Persistence/offline policy and browser storage / A | GA-03, GA-16, GA-19 | M5–M8 / M | Storage/schema migrations, quota and stale-cache recovery; explicit opt-in PWA/service-worker profile; no unsafe offline mutation replay | ⬜ planned |
 | GA-39 | G4 portfolio qualification sign-off / M + Luca | GA-30, GA-31, GA-32, GA-33, GA-34, GA-38 | M12 / M | Separate signed media/finance/extension evidence and remaining migration register; not implied by G3 framework GA | ⬜ planned |
 

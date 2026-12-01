@@ -44,15 +44,32 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
+The latest local header integration passes **911 checks, 193 skipped, 138 cases**.
+Eight separate assertion steps prove preconnect deduplication or font/image
+preload emission under each of four real server renderers, with two complete
+concurrent responses per step. Together with all prior witnesses this records
+**62/6328 pairs**, leaving **6266** active pairs open. The new rows apply to the
+Node-hosted client-project test only; no browser-mode credit is inferred.
+Header mutation and publication gates remain pending. The earlier slice results
+below are historical.
+
 R-29 adds eight supported/equivalent utility rows without adding pair witnesses.
-The derived-props integration over functional merge `adcf22b` keeps all 54 existing witnesses green among
+The responsive-preload integration keeps all 54 existing witnesses green among
 6,328 active candidates: 113 active features, 6,274 pairs without complete
 evidence. Five deferred features account for 575 further pairs in the unchanged
-118-feature / 6,903-pair eventual universe. The complete run passes 879 checks,
-with 169 inapplicable cells across 131 case IDs; client 129 React / 128 JX,
-hydrate 98, static 104 and lazy 109 per side. The derived-props case adds eight
-cells and no new pair witness; its scoped mutant was killed after a passing
-baseline, with zero survived/unusable. Final gate and Verify are pending.
+118-feature / 6,903-pair eventual universe. The complete run passes 903 checks,
+with 169 inapplicable cells across 134 case IDs; client 132 React / 131 JX,
+hydrate 101, static 107 and lazy 112 per side. The responsive-preload case adds
+eight cells and no pair witness. Both scoped preload mutants were killed after
+the shared integration baseline passed; its final gate/Verify remain pending.
+The authored lifecycle case's strict expected-error assertions separately pass
+eight focused projects, and its compiler mutant was killed in the same campaign.
+That lifecycle-authoring slice merged in PR #58 as `338872c` after its 15-step
+gate and both Verify checks passed on `0011c1d`; the preload gate is still pending.
+The prerequisite native error-reporting mutant was killed after a passing baseline,
+with zero survived/unusable.
+Derived props merged in PR #55 as `84eb8cd` after a passing scoped mutant,
+15-step gate and both Verify checks on `021bc02`.
 The prior context case's captured-context mutant was killed after a passing
 baseline on runtime/fixture source identical after rebase. Context merged in
 PR #53 (`198c0b8`) after the 15-step gate and both Verify checks passed on `30a8911`.
@@ -78,8 +95,8 @@ This is assertion evidence, not credit earned by registration alone.
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 54 |
-| Current candidate pairs without complete evidence | 6,274 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 62 |
+| Current candidate pairs without complete evidence | 6,266 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
@@ -423,12 +440,22 @@ campaign remains 100. Repeat the SSR subset exclusively:
 java tools/MutateBench.java --only stream-writable-waits-for-all,stream-fatal-all-pending,hint-preload-dropped
 ```
 
-Known unqualified failure path: a destination failure after the shell is emitted
-does not necessarily trigger React's `onShellError`; the Java `HtmlSink` adapter
-currently ignores destination destruction. The fatal-shell regression does not
-establish terminal readiness/error delivery for that different path. Reproduce
-and resolve it before advertising general sink-failure safety. Human and
-cross-browser qualification also remain open.
+Follow-up R-31-SERVER-SINK, 25 November: a destination failure after shell delivery
+does not necessarily trigger React's `onShellError`. The Java `HtmlSink` previously
+ignored destruction and left its consumer pending. A differential reproduction
+passed on native React/Node and failed on JX; the local repair returns a separate
+delivery promise that rejects original Java write/end failures and prevents late
+callbacks. The focused case, all 34 SSR checks and the integrated 905-check candidate pass.
+Its sink-failure mutant is killed after a passing baseline within the exclusive
+five-mutant campaign (5 killed, zero survived/unusable), with five byte-identical
+sink files. PR [#64](https://github.com/lmrrcc/jx/pull/64) merged as `ce25b13`
+after the 15-step local gate passed in 304 seconds and both Verify checks passed
+on `8d491d4`. The final integrated bench passes **929 checks /175 skipped across
+138 cases**: client 136 reference /135 JX, hydrate 104, static 110 and lazy 115 per
+side. All 54/6328 registered pairs remain unchanged. Observe delivery independently
+of renderer readiness. This qualifies a synchronous Java sink only; native HTTP Writable
+failure/backpressure/disposal and protected requests still require host-level
+qualification. Human and cross-browser qualification also remain open.
 
 ## R-27-02c: portal lifecycle, context and events
 

@@ -32,3 +32,18 @@ unknown-case	lazy	there is no component to load for an unknown route
 combined-resource-hydration	hydrate	the case serves its own initial SSR document and hydrates its own root
 combined-resource-hydration	static	the case serves its own initial SSR document and hydrates its own root
 combined-resource-hydration	lazy	the case serves its own initial SSR document and hydrates its own root
+server-bootstrap	hydrate	complete server output with CSP is tested as its own browser document, not a bench root or lazy route
+server-bootstrap	static	complete server output with CSP is tested as its own browser document, not a bench root or lazy route
+server-bootstrap	lazy	complete server output with CSP is tested as its own browser document, not a bench root or lazy route
+server-resume-nonce	hydrate	complete prerender/resume output is served with its own CSP, not a bench-root hydration or lazy route
+server-resume-nonce	static	complete prerender/resume output is served with its own CSP, not a bench-root hydration or lazy route
+server-resume-nonce	lazy	complete prerender/resume output is served with its own CSP, not a bench-root hydration or lazy route
+server-resource-headers	hydrate	resource hint header callbacks run on the rendering host without a browser root
+server-resource-headers	static	resource hint header callbacks run on the rendering host without a browser root
+server-resource-headers	lazy	resource hint header callbacks run on the rendering host without a browser root
+server-import-map	hydrate	complete import-map documents execute their own modules without a bench root
+server-import-map	static	complete import-map documents execute their own modules without a bench root
+server-import-map	lazy	complete import-map documents execute their own modules without a bench root
+class-legacy-server	hydrate	server lifecycle traces execute in Node without a browser root; client hydration is covered by the three class-legacy browser cases
+class-legacy-server	static	server lifecycle traces execute in Node without a browser root; initial static HTML is compared by the three class-legacy browser cases
+class-legacy-server	lazy	server lifecycle traces execute in Node without a browser root; lazy mounting is covered by the three class-legacy browser cases

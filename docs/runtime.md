@@ -6,6 +6,36 @@ Java view descriptions and contracts; `jx-react` converts those descriptions to
 actual React elements. React invokes components, owns hook slots, reconciles keys,
 commits DOM updates, and schedules effects. There is no alternate renderer.
 
+## Server bootstrap and CSP
+
+For request-time rendering, `ReactServer.StreamOptions.withNonce(String)` sets
+the script nonce; `withNonces(new ReactServer.Nonces(scriptNonce, styleNonce))`
+selects React's separate script/style contract. The HTTP host generates fresh
+nonces and sends the matching CSP header. Managed style elements must also carry
+the matching style nonce in their props. These options do not rewrite arbitrary
+element props. `withBootstrapScriptContent(String)` accepts trusted framework
+bootstrap source; it must not contain concatenated untrusted request data.
+
+The original four-argument options constructor remains supported; the record
+shape has expanded. All `ReactStatic` prerender methods reject nonce-bearing
+options because their HTML can be reused. See the [bootstrap evidence](evidence/server-bootstrap.md)
+for the tested Node/Chrome contract, the upstream classic-preload nonce defect,
+and the remaining streaming/resume/production qualification.
+
+## Server resource headers
+
+Initial streaming and prerendering accept `StreamOptions.withHeaders` and
+`withMaxHeadersLength`. The callback receives immutable `ResourceHeaders` with a
+nullable Link field. The optional positive budget is in UTF-16 code units. The
+host owns sending headers and handling failures: a thrown callback reaches
+`onError` while React may continue the body. Resume rejects these initial-only
+options. See the [contract and qualification status](evidence/server-resource-headers.md).
+
+Initial render/prerender can also emit a typed `ImportMap` before bootstrap
+modules using `withImportMap`. Imports, scopes and integrity metadata are copied
+and bounded; the browser owns resolution and integrity enforcement. Resume
+rejects a replacement map. See the [contract and pending qualification](evidence/server-import-map.md).
+
 ## Components and ownership
 
 Declare a `ComponentType<Props>` once, normally as a static final descriptor. Compose
@@ -43,11 +73,14 @@ immutable values; `X` is the typed snapshot passed from `getSnapshotBeforeUpdate
 to `componentDidUpdate`. Descriptors explicitly select lifecycle support.
 Constructors, render methods and state updaters must be pure and cannot call
 hooks. Rendering may return null while retaining the class instance. Initial
-props and state must be non-null.
+props must be non-null. State is non-null unless the descriptor explicitly uses
+`withNullableState()`; direct `.jx` authoring has an explicit
+[`@NullableState` marker](language.md#explicit-nullable-and-sparse-class-state).
 
 `ClassSchema<T>` declares each field's name, accessor, value type and a checked
-constructor. Props and state become native objects with one property per declared
-field, so `PureComponent` uses React's comparison of those fields rather than an
+constructor. Required fields become native own properties; optional state fields
+use `Presence` to distinguish absent, own undefined and defined values. Thus
+`PureComponent` uses React's comparison of those fields rather than an
 opaque aggregate record. Scalars follow the browser representation rules below;
 nested Java objects retain identity, even when their record values compare equal.
 Schema validation rejects duplicate fields, wrong schema ownership and invalid
@@ -57,8 +90,15 @@ state, including props-only names such as `key` and `ref`.
 `StatePatch<S>` is immutable and belongs to one state schema. An omitted field is
 unchanged; a present nullable field can be set to null. An empty patch is an empty
 object update, while a functional updater returning null requests no update.
-The direct patch overload currently rejects null; that React option remains
-outside this initial slice.
+The direct patch overload also accepts a typed null patch and preserves pending
+state. Its optional callback still runs after commit; other queued updates,
+props, context or derived state may still cause a render. A null updater function
+is rejected. Because Java has both patch and updater overloads, use a typed
+`StatePatch<Model>` null value rather than an ambiguous `setState(null)` call.
+This does not itself allow null initial props or state; nullable aggregate state
+requires the separate descriptor opt-in. The compiling
+[NullPatchCounter.jx](../tests/conformance/src/main/jx/jx/conformance/cases/NullPatchCounter.jx)
+consumer exercises queue order, callback timing and snapshot identity.
 `setState` queues a patch or a pure function of pending state and next props.
 Optional callbacks run after commit. `forceUpdate` uses React's native operation
 and bypasses `shouldComponentUpdate`. The peer's `props()` and `state()` read the
@@ -69,8 +109,9 @@ across discarded work or simulated unmounts is not qualified.
 `ClassRef<C>` identifies the concrete Java peer through a checked decoder. Keep
 the ref stable; `current()` is null before attachment and after detachment. The
 class peer and its resources belong to that mounted instance. All calls run on
-the browser main thread. The initial hot-reload policy resets class state; opaque
-peers never cross TeaVM generations. Class checkpoints remain future work.
+the browser main thread. Class state resets unless the descriptor opts into the
+partial [commit journal](evidence/class-checkpoint-journal.md); opaque peers never
+cross TeaVM generations. Complete class checkpoint support remains R-28-04 work.
 
 Compiling consumers are
 [`ClassRuntime`](../tests/conformance/src/main/java/jx/conformance/cases/ClassRuntime.java)
@@ -138,9 +179,69 @@ No new pair witness is claimed. The captured-context mutant was killed by
 `class-context` in client, hydration and lazy modes after a passing scratch
 baseline: 1 killed, 0 survived, 0 unusable. [PR #53](https://github.com/lmrrcc/jx/pull/53)
 merged as `198c0b8` after the 15-step local gate and both Verify checks passed on
-`30a8911`. Compiler context syntax,
-the third next-context should-update argument and preserved class hot state remain
-separate tasks.
+`30a8911`. Direct `.jx` context declarations are supported by the
+[class authoring contract](language.md#native-class-components). Preserved class
+hot state remains separate work.
+
+### Next context in class update policies
+
+`descriptor.withContextShouldUpdate(context, policy)` supplies React's pending
+props, state and third `nextContext` argument to a typed callback. The callback
+also receives the current Java peer, whose `props()`, `state()` and constructor
+context reader still expose the current instance values during this decision.
+Declare the returned immutable descriptor once to preserve component identity.
+The context must be the same `Context<T>` instance declared by that descriptor;
+the pending value may be null.
+
+This policy takes precedence over the peer's two-argument
+`shouldComponentUpdate` override. It is pure, may be repeated or discarded, and
+must not schedule updates or perform effects. Initial mounting and `forceUpdate`
+bypass the policy; native provider changes can still cause rendering after a
+false result. Pure descriptors may also declare a custom two-argument override
+or typed context policy. The native class still extends `React.PureComponent`,
+but the custom decision takes precedence over its usual shallow comparison.
+React's development warning for this combination remains visible. Without a
+custom policy, native Pure comparison is unchanged. See the compiling
+[ClassPurePolicy.jx](../tests/conformance/src/main/jx/jx/conformance/cases/ClassPurePolicy.jx)
+consumer for both forms and their skip/force/context behavior.
+
+The compiling
+[`ClassNextContext`](../tests/conformance/src/main/java/jx/conformance/cases/ClassNextContext.java)
+consumer exercises both descriptor and authored forms, current/pending value
+separation, nullable context, legacy-override precedence and retained DOM identity.
+Its focused evidence is recorded in the
+[class decision](decisions/0006-java-class-components.md#r-28-03e-typed-next-context-update-policy--25-november-2026);
+the integrated gate and native IDE qualification remain separate checks.
+
+### Native deprecated and UNSAFE class lifecycles
+
+Manual descriptors can declare the six native callbacks independently with
+`Lifecycle.WILL_MOUNT`, `UNSAFE_WILL_MOUNT`, `WILL_RECEIVE_PROPS`,
+`UNSAFE_WILL_RECEIVE_PROPS`, `WILL_UPDATE` and `UNSAFE_WILL_UPDATE`. Override
+the corresponding protected Java methods on `ClassComponent`. The deprecated
+and `UNSAFE_` spellings are distinct: when both are present, React may invoke both.
+
+For typed pending context, compose `withContextWillReceiveProps(context, variant,
+callback)` or `withContextWillUpdate(context, variant, callback)`, choosing
+`LegacyVariant.DEPRECATED` or `UNSAFE`. The context must be the exact instance
+declared by the descriptor. A policy replaces only the selected peer callback;
+the other spelling and all descriptor settings survive. Keep the immutable
+descriptor stable across renders. Current props, state and context remain on
+the peer while callback arguments describe pending values.
+
+React owns scheduling, state queues, warnings and suppression by modern
+derived-props/snapshot methods. These callbacks are render-phase work, may be
+repeated or discarded, and are not places to acquire external resources.
+`componentWillUpdate` must not schedule state updates. Use committed lifecycle
+methods for effects. React 19's removed legacy context API is not introduced.
+
+The compiling [ClassLegacy consumer](../tests/conformance/src/main/java/jx/conformance/cases/ClassLegacy.java)
+and [evidence contract](evidence/class-legacy-lifecycles.md) cover both spellings,
+queued updates, Pure/SCU decisions, modern suppression, abandoned suspended
+mounts and server traces. Direct `.jx` declarations and typed overloads have
+separate [compiler evidence](evidence/class-legacy-lifecycles.md#direct-jx-authoring--r-28-03h2b),
+including composition with defaults. Neither slice adds a checkpoint guarantee
+or establishes native IDE qualification.
 
 ### State derived from class props
 
@@ -160,10 +261,44 @@ The compiling [`ClassDerivedProps`](../tests/conformance/src/main/java/jx/confor
 consumer exercises initialization, local/prop-driven changes, skipped rendering,
 force updates, Pure bailouts and previous-DOM snapshots. The
 [class decision](decisions/0006-java-class-components.md#r-28-03b-derived-state-from-props--25-november-2026)
-records evidence and remaining qualification. This slice uses explicit Java
-descriptors; authored static lifecycle sugar, browser error-boundary qualification
-and committed class hot checkpoints remain separate work. Initial state still
-must be non-null.
+records evidence and remaining qualification. Explicit descriptors and authored
+static lifecycle declarations share this runtime contract. Browser error-boundary
+qualification is described below; complete class hot checkpoints remain open.
+Initial state may be null only with the explicit nullable descriptor opt-in.
+
+### Class error boundaries
+
+`descriptor.withDerivedStateFromError(error -> patch)` installs React's actual
+static error-state derivation. Like prop derivation, it creates a new descriptor
+and performs pure render-phase work that React can repeat. Return a patch from
+the descriptor's state schema, or null for no derived state change.
+
+Enable `Lifecycle.CATCH` to receive
+`componentDidCatch(Throwable, ComponentErrorInfo)` after React commits the
+fallback. Reporting and logging belong there. The
+[`ClassErrorLifecycle` consumer](../tests/conformance/src/main/java/jx/conformance/cases/ClassErrorLifecycle.java)
+demonstrates descendant render, derived-props and commit failures, recovery,
+keyed reset, and the boundary's own render/event exclusions.
+
+Compiled Java failures retain their original `Throwable` identity. A foreign
+JavaScript throw is exposed as `ReactError`, preserving its borrowed native value
+and distinguishing null from undefined. The wrapper itself has no stable identity
+promise. Its optional message/stack projection reads own string data properties;
+it does not invoke accessors or reconstruct Java source traces. Retaining the
+error can retain the foreign object graph. `ComponentErrorInfo.componentStack()`
+contains React's original component-stack string, which may be empty.
+
+The [class decision](decisions/0006-java-class-components.md#r-28-03c-native-error-lifecycle--25-november-2026)
+records the tested cases and diagnostic limits. Direct `.jx` lifecycle declarations
+use the same typed runtime, as demonstrated by
+[AuthoredLifecycle.jx](../tests/conformance/src/main/jx/jx/conformance/cases/AuthoredLifecycle.jx).
+Production diagnostics and server-render error recovery remain separate work.
+
+The runtime error-lifecycle slice merged in
+[PR #57](https://github.com/lmrrcc/jx/pull/57) as `6ebfc76`: the final integrated
+bench passed 887 checks with 169 skipped, its reporting mutant was killed after
+a passing baseline, and the 15-step local gate plus both Verify checks passed.
+This qualifies the explicit runtime contract, not the remaining class options.
 
 ## Hook behavior
 
@@ -490,6 +625,15 @@ encoded strings only; `ready()` waits for root commit and two animation frames a
 rejects on an uncaught root-render error. Handled error boundaries retain their
 normal application behavior. Development bundles share one React/React DOM vendor
 runtime across generations, avoiding repeated delegated DOM listener registration.
+The compiled runtime exports `jx.react.HotRuntime` as `JxHotRuntime`. The generated
+bootstrap reads its single `protocolN` method name before calling `main`; it does
+not invoke the export, because TeaVM's exported wrappers can initialize the
+application entry class. This probe does not initialize React, hot state or the application.
+The plugin does not stamp its own version onto an arbitrary compiled bundle.
+Missing runtime exports fail bundling before new assets are published, and a
+protocol mismatch requires a fresh development page before teardown. Production
+bootstrap does not require this export or enable hot replacement. See the
+[runtime migration](maven.md#development-runtime-attestation).
 The loader must capture before disposal, retain the checkpoint if candidate startup
 fails, and leave the old tree running on build/load failure. Runtime bounds cover
 4,096 component instances, 256 hooks per component, 128 tracked stores, one million
@@ -515,6 +659,41 @@ behavior. See the [dated progress review](status.md#progress-review--23-november
 Source maps are generated for the TeaVM output; compiler/editor source mapping is
 a separate contract. No payload-size or speed claim is made from the development
 fixture's unminified bundle.
+
+The opt-in [class commit journal](evidence/class-checkpoint-journal.md) remains a
+partial R-28-04 foundation. Its class owner receives the registered JX root token
+through a private React context. A portal keeps its logical owner even outside
+the root's DOM container. A class rendered through an exported component in a
+separate native React root may run normally, but disqualifies capture before
+teardown; a matching path or the existence of another JX root is insufficient.
+Only committed encoded strings transfer, with conservative rejection for the
+unproved lifecycle cases documented in the evidence report.
+
+The bounded [owner-attempt extension](evidence/class-skipped-checkpoint.md) also
+handles a connected class receiving a props-only update whose explicit
+`shouldComponentUpdate` returns false. The owner commit carries an exact attempt
+token through React's ref/default-props copies. With no pending native updates,
+it encodes that attempt's captured state and retires only that candidate. It
+does not read live state from an ancestor commit, force a render or clear other
+abandoned work. A native control and 34 runtime Chrome checks pass locally on
+`4bd62af`; hidden own updates, Pure checkpoints, nullable/sparse codecs and
+complete incoming/discarded ownership remain unqualified. Its scoped mutation,
+integration gate and Verify are still pending.
+
+Explicit [nullable and sparse class codecs](evidence/class-checkpoint-presence.md)
+are qualified locally on `6dd30ab` with the strengthened consumer `1e589e7`.
+`withNullableState` permits a decoded null
+aggregate; every non-null result still passes the descriptor's exact state
+schema. A declared `StateCodec<S>` must distinguish absence, own undefined,
+explicit null and values itself; no serializer or default value is inferred.
+The complete 39-case runtime suite passes in two disjoint Chrome groups, with
+independent TeaVM generations and post-restore edits. Pure and hidden own-update
+checkpoint behavior remains unqualified. The current loader calls a candidate
+decoder after disposing the old root: exceptions or invalid returned state fail
+readiness, and a corrected generation can recover the retained checkpoint.
+Typed candidate decoder validation before teardown is separate planned work.
+The candidate constructors start with a deliberately different value, so restored
+null is distinguished from resetting to a constructor default.
 
 ## Runtime metadata and test scopes
 
@@ -548,10 +727,27 @@ roots already batch automatically; this API does not promise immediate DOM reads
 before checking rendered output or starting another scope. It resolves after
 React flushes scheduled updates/effects and retains the Java callback result;
 callback and flush failures reject it. Nested scopes must also be awaited. There
-is no synchronous overload, cancellation or support for overlapping independent
-scopes. Production React does not implement `act`, so the returned promise rejects.
+is no cancellation or support for overlapping independent scopes. Production
+React does not implement `act`, so the returned promise rejects.
 The JavaScript test host owns `globalThis.IS_REACT_ACT_ENVIRONMENT = true` and its
 restoration; the library never changes that global setting.
+
+`ReactTesting.act(Runnable)` supplies a synchronous callback to native React.
+Synchronous work can flush before the call returns; always await its delivery
+promise as well, because suspending or asynchronous work is not guaranteed to
+finish synchronously. Prefer the supplier-of-promise overload for new tests:
+[React recommends awaited asynchronous scopes and plans to remove synchronous
+scopes](https://react.dev/reference/react/act). The runnable runs once, returns no
+value, and preserves an original Java failure. Production rejection happens
+before invoking it. The consumer checks the DOM and effect log immediately after
+the method returns, before any host await can hide delayed flushing, and again
+after completion. Its failure and production cases also run against native React.
+
+Pre-GA source compatibility: adding a functional-interface overload may change
+overload selection for untyped statement-expression or throwing lambdas and
+`act(null)`. Type the callback as `Runnable` for a synchronous scope or
+`Supplier<Promise<T>>` for an asynchronous scope. Existing typed method descriptors
+remain available; no asynchronous scope is converted to a synchronous one.
 
 The compiling consumer in `tests/conformance/src/main/java/jx/conformance/UtilitiesExports.java`
 mounts and disposes a root with `act`, releases an asynchronous gate, verifies an

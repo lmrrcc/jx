@@ -14,6 +14,9 @@ import org.teavm.jso.*;
 
 /** Compiling consumer fixture; Java owns application logic, JS bodies only instrument browser boundaries. */
 public final class RuntimeApplication {
+    static { initialized(); }
+    @JSBody(script = "globalThis.runtimeApplicationInitializations = (globalThis.runtimeApplicationInitializations || 0) + 1;")
+    private static native void initialized();
     public record CounterProps(String label, int initial) {}
     private record Value(int value) {}
     private static final Context<String> THEME = Hooks.createContext("default");
@@ -85,7 +88,7 @@ public final class RuntimeApplication {
     }
     private static View browser() {
         State<String> result = Hooks.useState("idle");
-        Ref<jx.browser.Cancellation> pending = Hooks.useRef(() -> {});
+        Ref<Cancellation> pending = Hooks.useRef(Cancellation.NONE);
         Router router = Hooks.useMemo(Router::new, Dependencies.none());
         Location location = Hooks.useSyncExternalStore(router);
         Hooks.useEffect(() -> () -> pending.current().cancel(), Dependencies.none());
@@ -155,18 +158,30 @@ public final class RuntimeApplication {
     private static View button(String id, String label, EventHandler handler) { return Views.element("button", Attributes.create().attr("id", id).on("onClick", handler), label); }
     private static View elm() { return Programs.useProgram(PROGRAM); }
     public static void main(String[] args) {
+        if (classPresenceFixture()) { HotClassPresenceApplication.main(); return; }
+        if (classJournalFixture()) { HotClassApplication.main(); return; }
         if (hotFixture()) { HotApplication.main(); return; }
         if (scalarBoundaryFixture()) { ScalarBoundaryFixture.main(); return; }
+        if (resourceFixture()) { React.mountStrict("root", ResourceApplication.APP, null); return; }
+        if (routeResourceFixture()) { React.mountStrict("root", RouteResourceApplication.APP, null); return; }
         if (promiseObserverFixture()) React.mountStrict("root", PromiseObserverFixture.COMPONENT, null);
         else React.mountStrict("root", APP, null);
         exported(React.exportComponent(COUNTER, props -> new CounterProps("Export", initial(props))));
     }
     @JSFunctor interface Task extends JSObject { void run(); }
     @JSBody(script = "return !!globalThis.hotFixture;") private static native boolean hotFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'class-journal';")
+    private static native boolean classJournalFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'class-presence';")
+    private static native boolean classPresenceFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'scalar-boundary';")
     private static native boolean scalarBoundaryFixture();
     @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'promise-observer';")
     private static native boolean promiseObserverFixture();
+    @JSBody(script = "return new URLSearchParams(location.search).get('fixture') === 'resource';")
+    private static native boolean resourceFixture();
+    @JSBody(script = "return !!globalThis.routeResourceFixture || new URLSearchParams(location.search).get('fixture') === 'route-resource';")
+    private static native boolean routeResourceFixture();
     @JSBody(params = {"task", "delay"}, script = "setTimeout(task, delay);") private static native void delayed(Task task, int delay);
     @JSBody(params = {"kind", "label", "value"}, script = "if (!globalThis.runtimeEvents) globalThis.runtimeEvents = []; globalThis.runtimeEvents.push({kind: kind, label: label, value: value});") private static native void report(String kind, String label, int value);
     @JSBody(script = "return globalThis.ForeignBadge;") private static native JSObject foreign();

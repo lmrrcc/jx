@@ -60,11 +60,12 @@ public final class CheckBaseline {
     /** Verification commands that are not root npm scripts. */
     private static final Set<String> COMMANDS = Set.of(
             "./mvnw install",
+            "java tools/VerifyComponentLibrary.java .cache/maven-repository",
             "tooling/intellij: ./gradlew test",
             "tooling/vscode: npm test");
     private static final Pattern ID = Pattern.compile("[a-z0-9]+(?:[.-][a-z0-9]+)*");
     private static final Pattern REVISION = Pattern.compile("[0-9a-f]{7,40}\\+?");
-    private static final Pattern NPM_SCRIPT = Pattern.compile("(?m)^\\s*\"([a-z:]+)\":\\s*\"");
+    private static final Pattern NPM_SCRIPT = Pattern.compile("(?m)^\\s*\"([a-z][a-z0-9:_-]*)\":\\s*\"");
     private static final String V = "([0-9]+(?:\\.[0-9]+)*(?:-SNAPSHOT)?)";
 
     /** A version declared once in a build file; group 1 of the first match is its value. */
@@ -103,6 +104,7 @@ public final class CheckBaseline {
             new Pin("react-server-dom-webpack", "package.json", "\"react-server-dom-webpack\": \"" + V + "\"", "Flight proof; exact React version alignment"),
             new Pin("webpack", "package.json", "\"webpack\": \"" + V + "\"", "Flight proof only; official plugin requires the tested internal layout"),
             new Pin("webpack-cli", "package.json", "\"webpack-cli\": \"" + V + "\"", "Flight proof only"),
+            new Pin("brotli-wasm", "package.json", "\"brotli-wasm\": \"" + V + "\"", "MV3 proof only; pinned upstream Rust/WASM artifact"),
             new Pin("scheduler", "package-lock.json", "\"node_modules/scheduler\": \\{\\s*\"version\": \"" + V + "\"",
                     "transitive; from lockfile"),
             new Pin("esbuild", "package.json", "\"esbuild\": \"" + V + "\"", ""),
@@ -141,6 +143,16 @@ public final class CheckBaseline {
             new Pin("jdt-ls", "tooling/vscode/PrepareJavaBridge.java", "bundle-version=\\\\\"\\[" + V + ",", "lower bound"));
 
     private static final List<Copy> COPIES = List.of(
+            new Copy("jx.framework", "tools/VerifyArtifactConsumer.java", "VERSION = \"" + V + "\""),
+            new Copy("jx.framework", "tests/artifact-consumer/pom.xml", "<version>([0-9.]+-SNAPSHOT)</version>"),
+            new Copy("react", "tests/artifact-consumer/package.json", "\"react\": \"" + V + "\""),
+            new Copy("react-dom", "tests/artifact-consumer/package.json", "\"react-dom\": \"" + V + "\""),
+            new Copy("esbuild", "tests/artifact-consumer/package.json", "\"esbuild\": \"" + V + "\""),
+            new Copy("playwright", "tests/artifact-consumer/package.json", "\"@playwright/test\": \"" + V + "\""),
+            new Copy("react", "tests/artifact-consumer/package-lock.json", "\"node_modules/react\": \\{\\s*\"version\": \"" + V + "\""),
+            new Copy("react-dom", "tests/artifact-consumer/package-lock.json", "\"node_modules/react-dom\": \\{\\s*\"version\": \"" + V + "\""),
+            new Copy("esbuild", "tests/artifact-consumer/package-lock.json", "\"node_modules/esbuild\": \\{\\s*\"version\": \"" + V + "\""),
+            new Copy("playwright", "tests/artifact-consumer/package-lock.json", "\"node_modules/@playwright/test\": \\{\\s*\"version\": \"" + V + "\""),
             new Copy("jx.framework", "tooling/intellij/build.gradle.kts", "-" + V + "\\.jar"),
             new Copy("jx.framework", "tooling/vscode/VerifyPackages.java", "([0-9]+\\.[0-9]+\\.[0-9]+-SNAPSHOT)"),
             new Copy("jx.framework", "tooling/vscode/PrepareServer.java", "([0-9]+\\.[0-9]+\\.[0-9]+-SNAPSHOT)"),
@@ -166,6 +178,8 @@ public final class CheckBaseline {
             new Copy("react-server-dom-webpack", "package-lock.json", "\"node_modules/react-server-dom-webpack\": \\{\\s*\"version\": \"" + V + "\""),
             new Copy("webpack", "package-lock.json", "\"node_modules/webpack\": \\{\\s*\"version\": \"" + V + "\""),
             new Copy("webpack-cli", "package-lock.json", "\"node_modules/webpack-cli\": \\{\\s*\"version\": \"" + V + "\""),
+            new Copy("brotli-wasm", "package-lock.json", "\"node_modules/brotli-wasm\": \\{\\s*\"version\": \"" + V + "\""),
+            new Copy("brotli-wasm", "examples/mv3-app/THIRD-PARTY-NOTICES.txt", "brotli-wasm " + V),
             new Copy("esbuild", "package-lock.json", "\"node_modules/esbuild\": \\{\\s*\"version\": \"" + V + "\""),
             new Copy("esbuild", "tooling/vscode/package.json", "\"esbuild\": \"" + V + "\""),
             new Copy("playwright", "package-lock.json", "\"node_modules/@playwright/test\": \\{\\s*\"version\": \"" + V + "\""),

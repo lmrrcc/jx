@@ -275,12 +275,13 @@ public final class React {
     private static <P> Root mount(String elementId, ComponentType<P> component, P props, boolean strict, RootOptions options, boolean hydrate) {
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject child = component(new View.ComponentView<>(component, props, null), HotReload.rootPath(Objects.requireNonNull(elementId), component.name()), true);
-        JSObject tree = strict ? strict(child) : child;
+        JSObject token = HotReload.rootToken(elementId);
+        JSObject tree = HotReload.ownedTree(strict ? strict(child) : child, token);
         // hydrateRoot takes the tree at creation; createRoot renders it afterwards.
         JSObject root = createRoot(elementId, hydrate ? tree : null, options.identifierPrefix(),
                 report(options.onCaughtError()), report(options.onUncaughtError()), report(options.onRecoverableError()));
         Root owner = new Root(root, elementId);
-        HotReload.root(elementId, owner);
+        HotReload.root(elementId, owner, token);
         if (!hydrate) renderRoot(root, tree);
         return owner;
     }
@@ -312,6 +313,8 @@ public final class React {
             case View.Fragment fragment -> withKey(fragment(children(fragment.children(), keyedPosition + "/fragment")), replacementKey);
             case View.ComponentView<?> component -> component(component, HotReload.childPath(component.component().name(), key, position, container), false, key);
             case View.ClassComponentView<?,?,?> component -> ReactClasses.element(component,
+                    HotReload.childPath(component.component().name(), key, position, container), key);
+            case View.ClassPropsView<?,?,?> component -> ReactClasses.element(component,
                     HotReload.childPath(component.component().name(), key, position, container), key);
             case View.Provider<?> provider -> withKey(provider(provider, keyedPosition), replacementKey);
             case View.Empty empty -> null;

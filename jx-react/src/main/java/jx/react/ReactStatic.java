@@ -11,7 +11,9 @@ import org.teavm.jso.JSObject;
 /** React's static rendering ({@code react-dom/static}): HTML produced ahead of a request, after
  * all data is there. Unlike the streaming renderers it waits for every {@code React.suspense}
  * boundary before the HTML is complete, so the output has no fallbacks unless the work is aborted.
- * It runs in a Node host, like {@link ReactServer}. */
+ * It runs in a Node host, like {@link ReactServer}. Nonces are rejected: static output can be
+ * reused across requests and must not retain a request's CSP authority. Apply fresh nonces when
+ * continuing postponed output with the request-time {@code ReactServer.resume} APIs. */
 public final class ReactStatic {
     private ReactStatic() {}
     /** The version exported by the loaded {@code react-dom/static} entry point. */
@@ -63,17 +65,21 @@ public final class ReactStatic {
     }
 
     /** React's {@code resumeAndPrerender}: finishes an aborted prerender as static HTML, a web
-     * stream. {@code view} must be the view that was prerendered. */
+     * stream. {@code view} must be the view that was prerendered.
+     * @throws IllegalArgumentException if nonce or initial-only header/import-map options are supplied */
     public static Prerendering resumeAndPrerender(View view, Postponed postponed, ReactServer.StreamOptions options) {
         return continued(view, postponed, options, false);
     }
 
-    /** React's {@code resumeAndPrerenderToNodeStream}: as {@link #resumeAndPrerender}, a Node stream. */
+    /** React's {@code resumeAndPrerenderToNodeStream}: as {@link #resumeAndPrerender}, a Node stream.
+     * @throws IllegalArgumentException if nonce or initial-only header/import-map options are supplied */
     public static Prerendering resumeAndPrerenderToNodeStream(View view, Postponed postponed, ReactServer.StreamOptions options) {
         return continued(view, postponed, options, true);
     }
 
     private static Prerendering continued(View view, Postponed postponed, ReactServer.StreamOptions options, boolean node) {
+        ReactServer.validateResumeOptions(options);
+        validateStaticOptions(options);
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject state = Objects.requireNonNull(postponed).state;
         JSObject settings = ReactServer.settings(Objects.requireNonNull(options));
@@ -83,11 +89,17 @@ public final class ReactStatic {
     }
 
     private static Prerendering start(View view, ReactServer.StreamOptions options, boolean node) {
+        validateStaticOptions(options);
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject settings = ReactServer.settings(Objects.requireNonNull(options));
         JSObject controller = ReactServer.controller(settings);
         JSObject element = React.element(Objects.requireNonNull(view));
         return running(node ? prerenderNodeNative(element, settings) : prerenderNative(element, settings), controller, node);
+    }
+
+    static void validateStaticOptions(ReactServer.StreamOptions options) {
+        if (Objects.requireNonNull(options).nonce() != null)
+            throw new IllegalArgumentException("CSP nonces are request-specific and cannot be used for static prerendering");
     }
 
     /** Wraps React's promise of {@code {prelude, postponed}}. */
