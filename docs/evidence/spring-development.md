@@ -34,3 +34,9 @@ preflight that incorrectly rejected lingering TCP connections; it now uses the
 same address-reuse behavior as the actual listener while still rejecting occupied
 ports. These are local implementation
 results, not public release, authenticated-profile or cross-platform qualification.
+
+The first full push gate exposed a test setup race: the text-only benchmark could
+register its rebuild counter before the initial page's two-frame paint completed.
+Its log showed 105 text publications and no new Java generation. The test now
+waits for the initial hot-commit event before observing edits; compilation, DOM,
+focus and zero-rebuild assertions remain intact.

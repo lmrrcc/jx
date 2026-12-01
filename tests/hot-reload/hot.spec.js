@@ -169,7 +169,12 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
 
 test('100 text-only edits update through React without compilation, remounting or lost reconnect state', async ({ page, context }) => {
   await development('react-starter', counterPort, async ({ project, url }) => {
+    await page.addInitScript(() => {
+      globalThis.initialHotCommit = false;
+      window.addEventListener('jx:hot-update', () => { globalThis.initialHotCommit = true; }, { once: true });
+    });
     await page.goto(url);
+    await page.waitForFunction(() => globalThis.initialHotCommit);
     const app = path.join(project, 'src/main/jx/jx/example/starter/App.jx');
     const original = await readFile(app, 'utf8');
     const button = page.getByRole('button', { name: 'count is 0' });
