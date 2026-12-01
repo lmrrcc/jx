@@ -24,8 +24,10 @@ final class DevTranspiler {
     private int generations;
 
     void invalidate() { cache = new Cache(); generations = 0; }
+    int generations() { return generations; }
 
     boolean generate(List<Path> classpath, String mainClass, Path output, DevWorker.ClassChanges changes) throws IOException {
+        long started = System.nanoTime();
         if (changes.deleted() || generations >= MAX_GENERATIONS) invalidate();
         URL[] urls = new URL[classpath.size()];
         for (int i = 0; i < urls.length; i++) urls[i] = classpath.get(i).toUri().toURL();
@@ -48,17 +50,28 @@ final class DevTranspiler {
             vm.setProgramCache(cache.programs); vm.setCacheStatus(cache.classes);
             vm.setOptimizationLevel(TeaVMOptimizationLevel.SIMPLE); vm.addVirtualMethods(method -> true);
             vm.installPlugins(); vm.setEntryPoint(mainClass); vm.setEntryPointName("main");
+            var phases = new Phases();
+            vm.setProgressListener(phases);
             Files.createDirectories(output);
+            long prepared = System.nanoTime();
             vm.build(new DirectoryBuildTarget(output.toFile()), "application.js");
+            long compiled = System.nanoTime();
             TeaVMProblemRenderer.describeProblems(vm, new ConsoleTeaVMToolLog(false));
             if (vm.wasCancelled() || !vm.getProblemProvider().getSevereProblems().isEmpty()) return false;
             try (var writer = Files.newBufferedWriter(output.resolve("application.js.map"))) {
                 debug.getDebugInformation().writeAsSourceMaps(writer, "src", "application.js");
             }
             Files.writeString(output.resolve("application.js"), "\n//# sourceMappingURL=application.js.map\n", StandardOpenOption.APPEND);
+            long mapped = System.nanoTime();
             int recompiled = cache.programs.getPendingItemsCount();
             cache.classes.commit(); cache.programs.commit(); cache.ast.commit();
             System.err.println("JX TeaVM memory cache: recompiledMethods=" + recompiled + " generation=" + ++generations);
+            var heap = java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+            System.err.println("JX TeaVM stages: prepareMs=" + millis(prepared - started)
+                    + " dependencyMs=" + millis(phases.compiling - prepared)
+                    + " compileMs=" + millis(compiled - phases.compiling) + " mapMs=" + millis(mapped - compiled)
+                    + " commitMs=" + millis(System.nanoTime() - mapped)
+                    + " heapUsedBytes=" + heap.getUsed() + " heapMaxBytes=" + heap.getMax());
             success = true;
             return true;
         } finally {
@@ -66,6 +79,16 @@ final class DevTranspiler {
             cache.programs.discard(); cache.ast.discard();
             if (!success) invalidate();
         }
+    }
+
+    private static long millis(long nanos) { return java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(Math.max(0, nanos)); }
+    private static final class Phases implements TeaVMProgressListener {
+        long compiling;
+        @Override public TeaVMProgressFeedback phaseStarted(TeaVMPhase phase, int count) {
+            if (phase == TeaVMPhase.COMPILING) compiling = System.nanoTime();
+            return TeaVMProgressFeedback.CONTINUE;
+        }
+        @Override public TeaVMProgressFeedback progressReached(int progress) { return TeaVMProgressFeedback.CONTINUE; }
     }
 
     private static final class Cache {

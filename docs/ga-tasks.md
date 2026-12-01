@@ -1033,6 +1033,16 @@ the public greeting demo alone.
 
 ### Fast compilation and editor buffers
 
+Implementation checkpoint, 1 December 2026: the saved-source CLI parts of
+HR-01–HR-06 are implemented on the fast-development branches, including the
+Counter/Todo/100-component timing matrix, default record-codec generation,
+clean-Maven comparisons, bounded compiler caches and prompt SSE reconnection.
+See [the qualification evidence](evidence/hot-reload-qualification.md).
+HR-10 remains partial: the starter/Counter one-second Java p95 is not reliably
+qualified, and HR-07–HR-09 editor-buffer integration is still planned. The row
+criteria remain the full acceptance scope; local evidence does not grant a
+merged/publication or general parity completion.
+
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
 | HR-01 | 08/27; existing dev loop | Instrument edit-to-painted-frame stages; benchmark starter/current Counter, Todo and 100-component fixture with cold/warm separation, at least 30 edits per category, p50/p95/max and named machine. Establish evidence before choosing caches or adopting budgets | ⬜ planned |

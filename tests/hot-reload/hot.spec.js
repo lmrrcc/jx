@@ -6,12 +6,13 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compiledHotRuntimeVersion } from '../../jx-maven-plugin/src/main/resources/jx-hot-protocol.js';
+import { qualifyHotReload, browserMemory } from './qualification.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const counterPort = Number(process.env.HOT_COUNTER_PORT || 4673);
 const todoPort = Number(process.env.HOT_TODO_PORT || 4773);
 
-async function development(example, port, run, { sourceRuntime = false, mode = 'auto' } = {}) {
+async function development(example, port, run, { sourceRuntime = false, mode = 'auto', prepare } = {}) {
   await mkdir(path.join(root, '.cache/hot-reload'), { recursive: true });
   const project = await mkdtemp(path.join(root, '.cache/hot-reload', example + '-'));
   await cp(path.join(root, 'examples', example, 'src'), path.join(project, 'src'), { recursive: true });
@@ -27,6 +28,7 @@ async function development(example, port, run, { sourceRuntime = false, mode = '
       + '<dependency><groupId>org.teavm</groupId><artifactId>teavm-jso-apis</artifactId><version>${teavm.version}</version></dependency>');
   }
   await writeFile(path.join(project, 'pom.xml'), pom);
+  if (prepare) await prepare(project);
   // A development session must not overwrite assets served by a separate production/backend process.
   await mkdir(path.join(project, 'target/site'), { recursive: true });
   await writeFile(path.join(project, 'target/site/application.js'), 'production artifact sentinel');
@@ -105,7 +107,9 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
     const original = await readFile(app, 'utf8');
     const timings = [];
     await page.evaluate(() => { globalThis.hotCount = 0; window.addEventListener('jx:hot-update', () => globalThis.hotCount++); });
+    let memoryBefore;
     for (let index = 0; index < 105; index++) {
+      if (index === 5) memoryBefore = await browserMemory(page);
       const before = await page.evaluate(() => globalThis.hotCount);
       const started = performance.now();
       const committed = page.evaluate(count => new Promise(resolve => {
@@ -119,6 +123,10 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
       await expect(page.getByRole('heading', { name: 'Revision ' + index, exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'count is 1' })).toBeVisible();
     }
+    const memoryAfter = await browserMemory(page);
+    expect(memoryAfter.scripts).toBeLessThanOrEqual(memoryBefore.scripts + 1);
+    expect(memoryAfter.nodes).toBeLessThanOrEqual(memoryBefore.nodes + 50);
+    expect(memoryAfter.heapUsedBytes - memoryBefore.heapUsedBytes).toBeLessThan(32 * 1024 * 1024);
     const cacheLog = await readFile(path.join(project, 'development.log'), 'utf8');
     const recompiled = [...cacheLog.matchAll(/recompiledMethods=(\d+)/g)].map(match => Number(match[1]));
     expect(recompiled.length).toBe(106);
@@ -154,7 +162,7 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
     expect(log).toMatch(/App\.jx.*missingSymbol/s);
     const samples = timings.filter(t => !t.warmup).map(t => t.elapsedMs).sort((a, b) => a - b);
     const file = test.info().outputPath('java-timings.json');
-    await writeFile(file, JSON.stringify({ p50: samples[49], p95: samples[94], max: samples[99], timings }, null, 2));
+    await writeFile(file, JSON.stringify({ p50: samples[49], p95: samples[94], max: samples[99], memoryBefore, memoryAfter, timings }, null, 2));
     await test.info().attach('java-timings.json', { path: file, contentType: 'application/json' });
   }, { mode: 'fast' });
 });
@@ -518,5 +526,7 @@ test('real Todo .jx save keeps unsaved form/focus, URL and typed Elm model witho
     await page.getByRole('button', { name: 'Add task', exact: true }).click();
     await expect(page.getByText('Unsaved draft – Java', { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
-  });
+  }, { mode: 'fast' });
 });
+
+qualifyHotReload({ development, root, port: counterPort });

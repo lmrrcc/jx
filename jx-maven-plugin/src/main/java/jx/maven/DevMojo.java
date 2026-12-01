@@ -117,7 +117,8 @@ public final class DevMojo extends AbstractMojo {
                 try { current = DevelopmentSnapshot.read(watched); }
                 catch (java.nio.file.NoSuchFileException transientSave) { continue; }
                 // Small modules get low latency; expensive scans back off to avoid a busy watcher.
-                pollMillis = Math.max(2, Math.min(1000, (System.nanoTime() - scanStarted) * 9 / 1_000_000));
+                long scanNanos = System.nanoTime() - scanStarted;
+                pollMillis = Math.max(2, Math.min(1000, scanNanos * 9 / 1_000_000));
                 if (!current.equals(observed)) { observed = current; lastChange = System.nanoTime(); }
                 if ((!observed.equals(built) || status.get().state().equals("building")) && System.nanoTime() - lastChange >= 2_000_000L) {
                     long textStarted = System.nanoTime();
@@ -150,21 +151,28 @@ public final class DevMojo extends AbstractMojo {
                             getLog().error("Resource update failed; previous assets retained: " + failure.getMessage());
                         }
                     } else if (fast != null) {
+                        long buildStarted = System.nanoTime();
+                        long publishNanos = 0;
                         status.updateAndGet(old -> old.state("building")); server.signal();
                         try {
                             var result = fast.build(observed.revision(), buildTimeoutSeconds);
                             if (superseded(observed, watched)) {
                                 getLog().info("Discarded superseded JX build revision " + observed.revision());
                             } else if (result.success()) {
+                                long publishStarted = System.nanoTime();
                                 fast.publishFiles(); server.publish();
                                 status.updateAndGet(old -> new DevServer.Status(old.version() + 1, "ready", old.resources() + 1,
                                         old.reload() + (server.reloadRequired() ? 1 : 0)));
+                                publishNanos = System.nanoTime() - publishStarted;
                             } else if (!result.success()) {
                                 result.diagnostics().forEach(getLog()::error);
                                 status.updateAndGet(old -> old.state("failed"));
                             }
                             getLog().info("JX fast timing revision=" + observed.revision() + " javaMs=" + result.javaMs()
-                                    + " teaVmMs=" + result.teaVmMs() + " bundleMs=" + result.bundleMs());
+                                    + " teaVmMs=" + result.teaVmMs() + " bundleMs=" + result.bundleMs()
+                                    + " version=" + status.get().version() + " scanMs=" + scanNanos / 1_000_000
+                                    + " quietMs=" + (buildStarted - lastChange) / 1_000_000
+                                    + " publishMs=" + publishNanos / 1_000_000);
                         } catch (Exception failure) {
                             fast.close(); fast = null;
                             if ("fast".equals(devMode)) throw new MojoExecutionException("Fast development failed; restart jx:dev", failure);

@@ -226,6 +226,14 @@ Useful properties:
 | jx.sourceDirectory / jx.testSourceDirectory | Conventional JX input roots |
 | jx.outputDirectory / jx.testOutputDirectory | Conventional generated Java roots |
 
+The persistent worker supports the framework's single `record-codecs` execution
+with its default output directories, including Todo's dependency records. It
+generates private codec sources once per resolved session and compiles those
+alongside application sources. Custom generators and codec output configuration
+retain an explicit Maven fallback. `web-jar` runs during bootstrap packaging.
+See [hot-reload qualification](evidence/hot-reload-qualification.md) for the
+measured Counter, Todo and 100-component profiles and their remaining limits.
+
 Additional watch directories can be listed in the plugin's `watchDirectories`
 configuration. Watch inputs are bounded to 10,000 files, 32 MiB per file, and
 128 MiB total. Builds have a timeout and terminate owned child processes on

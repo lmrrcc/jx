@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EditorParserIsolationTest {
     @TempDir Path temporary;
 
-    @Test void ambientAutoStartPluginCannotRunDuringProjection() throws Exception {
+    @Test void ambientAutoStartPluginCannotRunDuringProjectionOrHookAnalysis() throws Exception {
         Path plugin = temporary.resolve("AmbientPlugin.java");
         Files.writeString(plugin, """
                 import com.sun.source.util.JavacTask;
@@ -32,12 +32,23 @@ class EditorParserIsolationTest {
                 import java.util.List;
                 import jx.compiler.EditorProjection;
                 import jx.compiler.SourceFile;
+                import jx.compiler.JxCompiler;
                 public final class ParserProbe {
                     public static void main(String[] args) {
                         var sources = EditorProjection.project(List.of(new SourceFile(Path.of("Counter.jx"),
                             "@jx.Component public class Counter { public static jx.View render() { return <div>safe</div>; } }")));
                         if (sources.size() != 1 || !sources.getFirst().javaSource().contains("safe"))
                             throw new AssertionError("projection was not produced");
+                        var compiler = new JxCompiler();
+                        var source = new SourceFile(Path.of("Counter.jx"),
+                            "@jx.Component public class Counter { public static jx.View render() { var count = jx.Hooks.useState(0); return <div>{count.value()}</div>; } }");
+                        var compiled = compiler.compile(List.of(source));
+                        if (!compiled.successful() || !compiled.generatedSources().getFirst().javaSource().contains("jx-hooks-v1:"))
+                            throw new AssertionError("hook signature was not produced");
+                        var invalid = compiler.compile(List.of(new SourceFile(source.path(), source.content()
+                            .replace("var count = jx.Hooks.useState(0);", "if (true) { jx.Hooks.useState(0); }"))));
+                        if (invalid.diagnostics().stream().noneMatch(diagnostic -> diagnostic.code().equals("JX200")))
+                            throw new AssertionError("hook placement was not checked");
                     }
                 }
                 """);

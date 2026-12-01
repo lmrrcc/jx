@@ -2,12 +2,42 @@ package jx.maven;
 
 import java.nio.file.*;
 import java.util.Set;
+import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
+import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FastDevelopmentTest {
     @TempDir Path root;
+    private MavenProject todoProject() throws Exception {
+        Path example = Path.of("../examples/todo-app/pom.xml").toAbsolutePath().normalize();
+        try (var input = Files.newBufferedReader(example)) {
+            var project = new MavenProject(new MavenXpp3Reader().read(input));
+            project.setFile(root.resolve("pom.xml").toFile());
+            project.getProperties().setProperty("maven.compiler.release", "25");
+            project.getBuild().setSourceDirectory(root.resolve("src/main/java").toString());
+            return project;
+        }
+    }
+    @Test void frameworkRecordCodecsAndWebPackagingUseThePersistentWorker() throws Exception {
+        var project = todoProject();
+        assertNull(FastDevelopment.unsupported(project));
+        assertEquals(java.util.List.of("jx.example.contract.Todo", "jx.example.contract.SessionInfo"), FastDevelopment.contractTypes(project));
+        var execution = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("jx-maven-plugin"))
+                .findFirst().orElseThrow().getExecutions().getFirst();
+        var config = (org.codehaus.plexus.util.xml.Xpp3Dom) execution.getConfiguration();
+        var output = new org.codehaus.plexus.util.xml.Xpp3Dom("contractOutputDirectory");
+        output.setValue(root.resolve("custom-output").toString()); config.addChild(output);
+        assertEquals("custom record-codecs configuration or output", FastDevelopment.unsupported(project));
+    }
+    @Test void customGeneratorsRemainExplicitlyUnsupported() throws Exception {
+        var project = todoProject();
+        var execution = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("jx-maven-plugin"))
+                .findFirst().orElseThrow().getExecutions().getFirst();
+        execution.getGoals().add("custom-generator");
+        assertEquals("requires one standalone record-codecs execution", FastDevelopment.unsupported(project));
+    }
     @Test void bytecodeIdentityPreservesDatesAndReportsChangedOrDeletedClasses() throws Exception {
         Path stage = Files.createDirectory(root.resolve("stage")), classes = Files.createDirectory(root.resolve("classes"));
         Files.writeString(stage.resolve("App.class"), "first");

@@ -4,9 +4,13 @@ The development coordinator uses Maven once to resolve a conventional browser
 module and build its initial assets. In `jx.devMode=auto`, supported configurations
 then use an isolated JDK 25 process and a Node/esbuild process. `fast` rejects an
 unsupported configuration or worker failure; `maven` retains the full lifecycle
-per edit. Auto fallback is logged with its reason. Custom generators (including
-the current Todo codec generator), resources, compiler options and toolchains
-remain on Maven. This is not yet a general replacement for Maven's lifecycle.
+per edit. Auto fallback is logged with its reason. The framework's single
+`record-codecs` execution with default outputs is supported, including Todo:
+the worker runs the same generator against its resolved dependency records into
+session-owned sources. Dependency or configuration changes require restart.
+Custom generators, custom codec outputs, resources, compiler options and toolchains
+remain on Maven. `web-jar` packaging runs during bootstrap, not on UI saves.
+This is not a general replacement for Maven's lifecycle.
 
 The JVM worker owns one JX compiler and javac file manager. Each request lowers
 all module JX sources and compiles all module Java together once into a clean,
@@ -37,7 +41,10 @@ Generation-specific providers and classloaders are released after every build.
 To bound historical symbols retained during long editing sessions, all cache
 tables are replaced after 256 successful generations, and on deletion or failure.
 That periodic build pays the cold compiler cost. The 100-update browser test
-checks actual reused-method counts alongside visible output and retained state.
+checks actual reused-method counts alongside visible output, retained state,
+collected browser heap, DOM node count and removable script count. A separate
+real compiler test crosses the 256-generation boundary and executes the emitted
+JavaScript before and after rollover and after deletion.
 This removes the disk-cache timestamp alias workaround entirely.
 
 The integration uses TeaVM's public embedding API, which upstream documents as
@@ -57,10 +64,16 @@ fallback, while fast mode requires restart rather than silently invoking Maven.
 The Node worker owns one esbuild context. The initial React vendor bundle remains
 shared; only the Java application bundle is rebuilt. The server publishes the
 complete successful result atomically and uses its existing SSE/polling transport.
+Routine stream rotation reconnects after 50 ms instead of waiting for the native
+EventSource retry interval. Failures back off through 250 ms to a 5-second cap;
+one reconnect timer is owned by the page. Page hiding closes the stream, cancels
+polling and aborts its active request; a persisted page-show event reconnects.
 The coordinator owns worker termination and removes session files on shutdown.
 The browser continues using its last valid generation on compilation failure.
 
 This implements the CLI worker path. Unsaved editor buffers, general generated
-sources, the complete timing matrix and broad latency qualification are separate
-work. `npm run test:hot` exercises a compiling consumer, 100 Java updates, typed
-state retention, failure recovery, deletion and constant/generic/rename changes.
+sources and broader latency qualification remain separate work. The
+[qualification record](../evidence/hot-reload-qualification.md) covers Counter,
+Todo and 100 distinct components, clean-Maven comparisons and the remaining
+starter latency target. `npm run test:hot` retains the 100-generation consumer,
+typed state retention, failure recovery, deletion and constant/generic/rename checks.

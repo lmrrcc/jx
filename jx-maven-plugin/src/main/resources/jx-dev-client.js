@@ -249,15 +249,52 @@
   }
 
   async function check() {
+    if (stopped) return;
+    const owner = transportGeneration;
+    const controller = new AbortController();
+    pollController = controller;
+    const timeout = setTimeout(() => controller.abort(), 3_000);
     try {
-      const response = await fetch('/__jx_dev/version', { cache: 'no-store', signal: AbortSignal.timeout(3_000) });
+      const response = await fetch('/__jx_dev/version', { cache: 'no-store', signal: controller.signal });
       if (!response.ok) throw new Error('Development server unavailable');
-      await receive(await response.json());
+      const next = await response.json();
+      if (!stopped && owner === transportGeneration) await receive(next);
     } catch (_) { /* Keep the application usable while offline or while the dev server restarts. */ }
-    setTimeout(check, 1_000);
+    finally { clearTimeout(timeout); if (pollController === controller) pollController = undefined; }
+    if (!stopped && owner === transportGeneration) pollTimer = setTimeout(check, 1_000);
   }
-  const events = new EventSource('/__jx_dev/events');
-  events.onmessage = event => { try { receive(JSON.parse(event.data)).catch(() => {}); } catch (_) { /* Polling recovers. */ } };
-  window.addEventListener('pagehide', () => events.close(), { once: true });
+
+  let events, reconnectTimer, pollTimer, pollController;
+  let stopped = false, reconnectDelay = 50, transportGeneration = 0;
+  function connectEvents() {
+    if (stopped || events) return;
+    const source = new EventSource('/__jx_dev/events');
+    events = source;
+    source.onopen = () => { if (events === source) reconnectDelay = 50; };
+    source.onmessage = event => {
+      if (events !== source || stopped) return;
+      try { receive(JSON.parse(event.data)).catch(() => {}); } catch (_) { /* Polling recovers. */ }
+    };
+    source.onerror = () => {
+      if (events !== source || stopped) return;
+      // The server rotates bounded streams. Avoid the browser's multi-second default
+      // retry gap, while retaining one timer and backing off when the server is absent.
+      source.close(); events = undefined;
+      const delay = reconnectDelay;
+      reconnectDelay = Math.min(5_000, Math.max(250, reconnectDelay * 2));
+      reconnectTimer = setTimeout(() => { reconnectTimer = undefined; connectEvents(); }, delay);
+    };
+  }
+  window.addEventListener('pagehide', () => {
+    stopped = true; transportGeneration++;
+    clearTimeout(reconnectTimer); clearTimeout(pollTimer);
+    pollController?.abort(); events?.close(); events = undefined;
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    stopped = false; reconnectDelay = 50;
+    connectEvents(); check();
+  });
+  connectEvents();
   check();
 })();

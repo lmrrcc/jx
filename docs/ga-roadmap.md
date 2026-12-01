@@ -9,9 +9,12 @@ Product requirement added 24 November 2026: the
 [starter and fast development plan](ga-developer-experience.md) requires a small
 React-style first example, a Maven `create` goal for an independent Java/.jx and
 Spring application, one-command development startup and rapid state-preserving
-updates. ST-01–ST-06 and HR-01–HR-10 in the [task list](ga-tasks.md) are all planned.
-The compiler/service topology and subsecond targets are proposals to validate,
-not delivered functionality or measured performance.
+updates. The [approved implementation plan](approved-fast-dev-plan.md) now puts
+fast development, the starter/generator, Spring and editors before the final
+R-31 gate. The starter and saved-source worker are implemented on the development
+branches; the generator and editor-buffer tasks remain open. Local
+[hot-reload qualification](evidence/hot-reload-qualification.md) records measured
+budgets and their remaining limits separately from release acceptance.
 
 User clarification, 26 November: the intended React + Vite experience uses
 functional `@Component`, static `render` and `Hooks` in the starter and tutorials.
@@ -21,7 +24,7 @@ is the planned default refresh behavior. Advanced `ClassComponent`/`PureComponen
 state preservation is an optional later R-28-04 extension after ST/HR, still open
 with its hidden/SCU-false requirements. Existing class APIs and qualified proofs
 remain; this changes scheduling, not React runtime parity acceptance. Remaining
-React runtime parity and G0 still precede ST/HR. See the
+The later approved plan supersedes the earlier parity-first order. See the
 [updated development contract](ga-developer-experience.md#functional-components-are-the-default).
 
 ## Progress flags — 25 November 2026
@@ -176,12 +179,12 @@ native editor qualification and class hot checkpoints are still open.
 | TT-01 Cherry Test orchestration | 🟡 Partial | Unit coverage/CRAP delivered; integration and browser kinds still open. |
 | TT-04 PIT through Cherry Test | ⛔ Blocked | Installed Cherry Test update and first verified PIT run. |
 | Production pilots and GA release | ⬜ To do | Complete platform gates, qualify pilots, then pass RC/release evidence gates. |
-| React-style welcome and full-stack Maven creation | ⬜ To do | ST-01–ST-06: canonical functional component example, one shared API contract, independent generated app, one dev command, standalone Boot JAR and clean-consumer onboarding. |
-| Fast compiler service and live editor buffers | ⬜ To do | HR-01–HR-10: measure the loop, retain compiler state, incremental TeaVM/bundling, CSS fast path and shared IntelliJ/VS Code/TurboJ integration; preserve compatible functional hook state and the old app on compile errors. Advanced class checkpoints follow ST/HR. |
+| React-style welcome and full-stack Maven creation | 🟡 Partial | The functional React starter is implemented on the development branches. ST-02–ST-06 still require the shared API contract, independent generated app, one dev command, standalone Boot JAR and clean-consumer onboarding. |
+| Fast compiler service and live editor buffers | 🟡 Partial | Saved-source compilation, CSS/static-text updates and compatible functional checkpoints are implemented. Counter/Todo/100-component measurements, clean-build comparisons and bounded retention checks are recorded locally. The reliable starter Java p95 and shared IntelliJ/VS Code/TurboJ buffer integration remain open. Advanced class checkpoints follow ST/HR. |
 
-Execution order confirmed by Luca on 24 November and clarified on 26 November:
-React runtime parity and G0, then the functional JX/Spring starter and faster hot
-reload, then the optional advanced class-preservation extension. R-27-01 and
+Current execution order follows the approved fast-development plan: hot reload,
+starter/generator, Spring development, editor integration, then final parity and
+GA qualification. Advanced class-state preservation remains deferred. R-27-01 and
 R-27-02a–02c merged with green Verify; Children landed in [PR #39](https://github.com/lmrrcc/jx/pull/39)
 at `413558b636679dd5926f4d7bf1c987ea707ed95c`.
 The ref slice landed in [PR #40](https://github.com/lmrrcc/jx/pull/40) at

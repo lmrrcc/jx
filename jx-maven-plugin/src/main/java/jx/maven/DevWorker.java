@@ -18,6 +18,13 @@ public final class DevWorker {
         Files.createDirectories(classes);
         var compiler = new JxCompiler();
         var transpiler = new DevTranspiler();
+        var dependencies = config.classpath().stream().map(Path::of).toList();
+        Path contracts = owned.resolve("contracts");
+        // Dependency bytes and selected types are immutable for a worker session. Reuse the
+        // same generator as Maven, never its potentially stale target/generated-sources tree.
+        new RecordCodecGeneration().generate(config.contractTypes(), dependencies, contracts,
+                owned.resolve("contract-metadata"), classes);
+        var codecSources = javaSources(contracts);
         try (var manager = ToolProvider.getSystemJavaCompiler().getStandardFileManager(null, Locale.ROOT, StandardCharsets.UTF_8);
              var input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             for (String line; (line = DevProtocol.line(input)) != null;) {
@@ -27,9 +34,10 @@ public final class DevWorker {
                 var errors = new ArrayList<String>();
                 try {
                     clear(stage); Files.createDirectories(stage);
-                    var dependencies = config.classpath().stream().map(Path::of).toList();
                     var compilation = compiler.compileDevelopment(GenerationService.readSources(Path.of(config.root(), "src/main/jx")), dependencies);
-                    var diagnostics = compiler.check(compilation, javaSources(Path.of(config.root(), "src/main/java")), dependencies, stage, manager);
+                    var ordinary = new ArrayList<>(javaSources(Path.of(config.root(), "src/main/java")));
+                    ordinary.addAll(codecSources);
+                    var diagnostics = compiler.check(compilation, ordinary, dependencies, stage, manager);
                     diagnostics.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).limit(100).forEach(d -> errors.add(bounded(d.toString())));
                     checked = System.nanoTime();
                     if (errors.isEmpty()) {

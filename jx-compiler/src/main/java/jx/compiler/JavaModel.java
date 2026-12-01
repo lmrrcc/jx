@@ -32,20 +32,7 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
             // This pass reads syntax only. Do not scan the IDE/process classpath, discover
             // auto-start javac plugins, or reopen ct.sym for every authored component.
             // The real compiler/IDE performs type attribution with the application's classpath.
-            manager.setLocationFromPaths(StandardLocation.CLASS_PATH, List.of());
-            manager.setLocationFromPaths(StandardLocation.SOURCE_PATH, List.of());
-            manager.setLocationFromPaths(StandardLocation.ANNOTATION_PROCESSOR_PATH, List.of());
-            // An empty path still inherits the host loader in javac. Use its public file-
-            // manager SPI to make plugin/service discovery JDK-only as well.
-            JavaFileManager syntaxManager = new ForwardingJavaFileManager<StandardJavaFileManager>(manager) {
-                @Override public ClassLoader getClassLoader(Location location) {
-                    return ClassLoader.getPlatformClassLoader();
-                }
-                @Override public <S> java.util.ServiceLoader<S> getServiceLoader(Location location, Class<S> service) {
-                    return java.util.ServiceLoader.load(service, ClassLoader.getPlatformClassLoader());
-                }
-            };
-            JavacTask task = (JavacTask) compiler().getTask(null, syntaxManager, collector,
+            JavacTask task = (JavacTask) compiler().getTask(null, syntaxManager(manager), collector,
                     List.of("-proc:none", "--source", "25"), null,
                     List.of(new MemorySource(parsed.source().path().getFileName().toString().replaceFirst("\\.jx$", ".java"), shadow.toString())));
             CompilationUnitTree unit = task.parse().iterator().next();
@@ -187,6 +174,22 @@ record JavaModel(ParsedSource parsed, String packageName, List<String> imports, 
                             : packageName + "." + c.getSimpleName()).toList();
             return new JavaModel(parsed, packageName, imports, List.copyOf(components), topLevelTypes, List.copyOf(directRenderReturns));
         } catch (IOException ex) { throw new IllegalStateException("Cannot parse Java source", ex); }
+    }
+
+    /** Borrow the caller-owned manager for a JDK-only syntax pass. Full type checking
+     * separately uses --release and the application classpath; syntax passes need neither. */
+    static JavaFileManager syntaxManager(StandardJavaFileManager manager) throws IOException {
+        manager.setLocationFromPaths(StandardLocation.CLASS_PATH, List.of());
+        manager.setLocationFromPaths(StandardLocation.SOURCE_PATH, List.of());
+        manager.setLocationFromPaths(StandardLocation.ANNOTATION_PROCESSOR_PATH, List.of());
+        return new ForwardingJavaFileManager<StandardJavaFileManager>(manager) {
+            @Override public ClassLoader getClassLoader(Location location) {
+                return ClassLoader.getPlatformClassLoader();
+            }
+            @Override public <S> java.util.ServiceLoader<S> getServiceLoader(Location location, Class<S> service) {
+                return java.util.ServiceLoader.load(service, ClassLoader.getPlatformClassLoader());
+            }
+        };
     }
 
     /** Resolve supported annotation spellings from authored imports, without treating Spring or other

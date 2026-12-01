@@ -52,5 +52,8 @@ changed-byte detection even at equal timestamps, and deletion reporting.
 Compilation continues to use the existing mapped
 JX diagnostics with annotation processors disabled. Custom generators, custom
 compiler options and application resources retain an explicit Maven fallback.
-The current Todo generator is in that fallback category. Full clean-build
-differential and cross-editor qualification remain open.
+Todo's default record-codec execution is now supported in the persistent worker;
+custom generator configurations still fall back. The subsequent
+[qualification slice](hot-reload-qualification.md) adds Counter/Todo/100-component
+measurements, clean-Maven comparisons and cache-rollover checks. Cross-editor
+qualification and a reliable starter latency budget remain open.

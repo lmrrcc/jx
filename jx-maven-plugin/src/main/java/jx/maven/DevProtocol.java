@@ -8,8 +8,8 @@ import java.util.List;
 final class DevProtocol {
     static final Gson JSON = new Gson();
     record Config(String fingerprint, String root, String owned, String metadata, String mainClass,
-                  List<String> classpath) {
-        Config { classpath = List.copyOf(classpath); }
+                  List<String> classpath, List<String> contractTypes) {
+        Config { classpath = List.copyOf(classpath); contractTypes = List.copyOf(contractTypes); }
     }
     record Request(String revision, String configuration) {
         Request {
