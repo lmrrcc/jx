@@ -1,5 +1,28 @@
 # GA implementation sequence
 
+## Current delivery priority — 1 December 2026
+
+Luca explicitly prioritizes the development reload over completion of the React
+parity track. This supersedes the earlier parity-first ordering below.
+
+1. **Fast functional reload:** HR-01 measurements, HR-02 asset-only updates and
+   HR-03–06 persistent compilation/publication. Preserve compatible hook state,
+   keep the last good application on build errors and retain the full release gate.
+2. **Faithful React-style starter:** ST-01/02, preserving the chosen reference's
+   appearance and behavior while authoring application logic in Java and `.jx`.
+3. **Creation and onboarding:** ST-03/04 Maven creation/bootstrap, then ST-05/06
+   one-command JX/Spring lifecycle and independently verified onboarding. Implement
+   the minimal shared-contract/Boot prerequisites when required by these slices.
+4. **Editor integration:** HR-07–09 connect IntelliJ, VS Code and TurboJ to the same
+   development service; HR-10 qualifies latency and repeated stateful updates.
+5. **Final parity gate:** R-31 follows the delivery priorities above. R-27–30 retain
+   their open work and evidence requirements, but no longer block ST/HR wholesale.
+
+The implementation dependencies within HR and ST still apply. CSS p95 ≤200 ms and
+Java/.jx p95 ≤1 s remain proposed acceptance targets, not measured achievements.
+No task becomes complete from this scheduling change. Advanced native class-state
+preservation remains optional after ST/HR; functional components are the default.
+
 Revision 14, 26 November 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.

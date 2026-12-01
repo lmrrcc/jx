@@ -305,3 +305,12 @@ editor latency proof remains part of G0; new HR implementation follows G0. The
 public starter belongs to the M2 application skeleton, not first appearing at M7. Wider release
 qualification still depends on G0/G1 and GA-09. The task list owns status; all new
 slices start **⬜ planned**.
+# Delivery-order amendment — 1 December 2026
+
+The current user priority is fast state-preserving functional reload, then a
+faithful React-style example, Maven project creation and complete JX/Spring
+onboarding. HR-01–06 now precede the final React parity gate; HR-07–10 extend and
+qualify the shared service in the editors. The previous requirement to finish
+R-27–31 before ST/HR is superseded. Preserve the dependency and acceptance details
+below; this amendment changes scheduling, not delivered capability or test results.
+
