@@ -1,9 +1,10 @@
 # G0 review: browser architecture and the next implementation gates
 
-26 November 2026. **Status: partial; G0 has not passed.** This review uses accepted
+Updated 1 December 2026. **Status: G0 accepted within the five proof boundaries.** This review uses accepted
 main `248293a` (PR89), including the accepted component-library proof.
 It records decisions against the five M1 exit proofs, not a GA support promise.
-The remaining acceptance step is this review's own gate, Verify and publication.
+PR [#90](https://github.com/lmrrcc/jx/pull/90) merged as `5afbf23` after its
+21-step local gate (509 seconds) and both Verify checks passed on `3526aa5`.
 
 The implementation sequence remains React runtime parity and G0, then the
 functional JX/Spring starter and fast development service. Luca's clarification
@@ -32,7 +33,7 @@ head `694a415`, squash `248293a`, the 493-second gate and both Verify
 runs. The external consumer uses the installed producer JAR on TeaVM's
 classpath; compiler tests reject missing, future, stale and duplicate
 metadata without initializing producer classes. M1-10–13 are accepted within
-that boundary. G0 still awaits this review's own accepted publication.
+that boundary. PR90 accepts this review and closes the bounded G0 gate.
 
 ## Supporting G0 evidence and its limits
 
@@ -112,7 +113,7 @@ inventing parallel versions of the same generator or replacing the year's plan.
 - [x] M2/M3 and ST/HR dependencies reflect functional component priority.
 - [x] Library ABI2 passes its integrated 21-step gate and Verify and merges in PR89.
 - [x] This record links that accepted receipt and updates the ledger/task flags.
-- [ ] The review's own PR passes the repository gate and Verify and merges.
+- [x] The review's own PR passes the repository gate and Verify and merges (PR90).
 
-Until the review's publication item is checked, M1-31 and G0 remain **partial**. Closing
-G0 later will not complete R-27–R-31, ST/HR, G1 or GA.
+M1-31 and the bounded G0 gate are complete. This does not complete R-27–R-31,
+ST/HR, G1 or GA.
