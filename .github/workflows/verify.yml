@@ -44,6 +44,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: fast-dev-resource-timings
+          if-no-files-found: ignore
+          path: tests/hot-reload/test-results/**/resource-timings.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
           name: artifact-consumer-evidence
           if-no-files-found: ignore
           path: |

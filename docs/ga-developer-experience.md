@@ -1,5 +1,11 @@
 # JX starter and fast development plan
 
+The [approved implementation plan](approved-fast-dev-plan.md) supplied on
+1 December supersedes the execution order and starter design below: fast reload,
+literal Vite React v7.2.2 home, generator, Spring lifecycle, editors, then R-31.
+R-27–30 remain open without blocking this sequence. Implementation and measured
+qualification are tracked separately in [the current evidence](evidence/fast-dev-resources.md).
+
 24 November 2026; functional-component priority revised 26 November. Status: **⬜ planned**. These are product requirements and a
 proposed technical approach, not delivered commands or measured performance.
 Implementation tasks are tracked in the [GA task list](ga-tasks.md).

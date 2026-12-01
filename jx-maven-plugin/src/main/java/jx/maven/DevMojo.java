@@ -2,13 +2,9 @@ package jx.maven;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -29,6 +25,9 @@ public final class DevMojo extends AbstractMojo {
 
     @Parameter(defaultValue = "${project.build.directory}/jx/dev-site", property = "jx.browserDirectory", required = true)
     private File browserDirectory;
+
+    @Parameter(defaultValue = "${project.basedir}/src/main/web", property = "jx.webDirectory", required = true)
+    private File webDirectory;
 
     @Parameter(defaultValue = "4173", property = "jx.port")
     private int port;
@@ -66,6 +65,8 @@ public final class DevMojo extends AbstractMojo {
         List<Path> watched = new ArrayList<>(List.of(basedir.resolve("src"), basedir.resolve("browser"),
                 basedir.resolve("public"), basedir.resolve("pom.xml")));
         if (watchDirectories != null) watchDirectories.forEach(file -> watched.add(file.toPath()));
+        Path web = webDirectory.toPath().toAbsolutePath().normalize();
+        watched.add(web);
         var status = new AtomicReference<>(new DevServer.Status(0, "building"));
         Thread owner = Thread.currentThread();
         Thread shutdown = new Thread(() -> {
@@ -76,17 +77,33 @@ public final class DevMojo extends AbstractMojo {
         try (DevServer server = new DevServer(browserDirectory.toPath(), port, status, apiOrigin, apiSessionCookie)) {
             Path wrapper = mavenExecutable == null ? findWrapper(basedir) : mavenExecutable.toPath().toAbsolutePath();
             getLog().info("JX development server: http://127.0.0.1:" + server.port() + " (Ctrl+C stops the server and build)");
-            String observed = fingerprint(watched);
-            build(wrapper, status, server);
-            String built = observed;
+            DevelopmentSnapshot observed = DevelopmentSnapshot.read(watched);
+            build(wrapper, status, server, observed, watched);
+            DevelopmentSnapshot built = observed;
+            DevelopmentSnapshot successful = status.get().state().equals("ready") ? observed : new DevelopmentSnapshot(java.util.Map.of());
             long lastChange = System.nanoTime();
             while (!Thread.currentThread().isInterrupted()) {
-                Thread.sleep(250);
-                String current = fingerprint(watched);
+                Thread.sleep(50);
+                DevelopmentSnapshot current;
+                try { current = DevelopmentSnapshot.read(watched); }
+                catch (java.nio.file.NoSuchFileException transientSave) { continue; }
                 if (!current.equals(observed)) { observed = current; lastChange = System.nanoTime(); }
-                if (!observed.equals(built) && System.nanoTime() - lastChange >= 300_000_000L) {
+                if ((!observed.equals(built) || status.get().state().equals("building")) && System.nanoTime() - lastChange >= 50_000_000L) {
                     built = observed;
-                    build(wrapper, status, server);
+                    DevelopmentSnapshot.Change change = observed.changeFrom(successful, web);
+                    if (change != DevelopmentSnapshot.Change.JAVA) {
+                        try {
+                            server.publishResources(web, change == DevelopmentSnapshot.Change.RELOAD);
+                            status.updateAndGet(old -> new DevServer.Status(old.version(), "ready", old.resources() + 1,
+                                    old.reload() + (change == DevelopmentSnapshot.Change.RELOAD ? 1 : 0)));
+                            getLog().info("Published JX resources without compilation, revision " + observed.revision());
+                        } catch (IOException failure) {
+                            status.updateAndGet(old -> old.state("failed"));
+                            getLog().error("Resource update failed; previous assets retained: " + failure.getMessage());
+                        }
+                    } else build(wrapper, status, server, observed, watched);
+                    server.signal();
+                    if (status.get().state().equals("ready")) successful = observed;
                 }
             }
         } catch (InterruptedException ex) {
@@ -101,8 +118,10 @@ public final class DevMojo extends AbstractMojo {
         }
     }
 
-    private void build(Path wrapper, AtomicReference<DevServer.Status> status, DevServer server) throws IOException, InterruptedException {
-        status.updateAndGet(previous -> new DevServer.Status(previous.version(), "building"));
+    private void build(Path wrapper, AtomicReference<DevServer.Status> status, DevServer server,
+                       DevelopmentSnapshot requested, List<Path> watched) throws IOException, InterruptedException {
+        status.updateAndGet(previous -> previous.state("building"));
+        server.signal();
         List<String> command = new ArrayList<>();
         boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
         if (windows) command.addAll(List.of("cmd.exe", "/d", "/c"));
@@ -115,21 +134,38 @@ public final class DevMojo extends AbstractMojo {
         command.add("-Djx.browserMetadataDirectory=" + Path.of(project.getBuild().getDirectory(), "jx", "dev-browser").toAbsolutePath());
         command.add(buildGoal);
         getLog().info("Building JX browser assets with the project's " + buildGoal + " lifecycle");
+        long started = System.nanoTime();
+        getLog().info("JX build revision " + requested.revision());
         Process process = new ProcessBuilder(command).directory(project.getBasedir()).inheritIO().start();
         running.set(process);
         try {
             boolean exited = process.waitFor(buildTimeoutSeconds, TimeUnit.SECONDS);
             if (!exited) { stopProcess(); getLog().error("JX build timed out after " + buildTimeoutSeconds + " seconds"); }
             boolean success = exited && process.exitValue() == 0;
+            if (success && superseded(requested, watched)) {
+                getLog().info("Discarded superseded JX build revision " + requested.revision());
+                return;
+            }
+            long compiled = System.nanoTime();
             if (success) try { server.publish(); }
             catch (IOException ex) { success = false; getLog().error("Cannot publish browser assets: " + ex.getMessage()); }
             DevServer.Status previous = status.get();
-            status.set(new DevServer.Status(previous.version() + (success ? 1 : 0), success ? "ready" : "failed"));
+            status.set(new DevServer.Status(previous.version() + (success ? 1 : 0), success ? "ready" : "failed",
+                    previous.resources() + (success ? 1 : 0), previous.reload() + (success && server.reloadRequired() ? 1 : 0)));
+            server.signal();
+            getLog().info("JX build timing revision=" + requested.revision() + " buildMs="
+                    + java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(compiled - started) + " publishMs="
+                    + java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - compiled));
             if (!success) getLog().error("JX build failed; fix the source and save to retry");
         } finally {
             if (process.isAlive()) stopProcess();
             running.compareAndSet(process, null);
         }
+    }
+
+    static boolean superseded(DevelopmentSnapshot requested, List<Path> watched) throws IOException {
+        try { return !requested.equals(DevelopmentSnapshot.read(watched)); }
+        catch (java.nio.file.NoSuchFileException atomicSave) { return true; }
     }
     private void stopProcess() {
         Process process = running.getAndSet(null);
@@ -158,31 +194,6 @@ public final class DevMojo extends AbstractMojo {
 
     /** Content hashes avoid missed same-size/same-timestamp edits. Work is bounded per watch iteration. */
     static String fingerprint(List<Path> roots) throws IOException {
-        MessageDigest digest;
-        try { digest = MessageDigest.getInstance("SHA-256"); }
-        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
-        List<Path> files = new ArrayList<>();
-        for (Path root : roots) {
-            if (Files.isRegularFile(root)) files.add(root);
-            else if (Files.isDirectory(root)) try (var paths = Files.walk(root)) {
-                files.addAll(paths.filter(Files::isRegularFile).limit(10_001).toList());
-            } catch (java.nio.file.NoSuchFileException ignored) { /* Atomic editor save; the next snapshot observes the new path. */ }
-        }
-        files = files.stream().map(p -> p.toAbsolutePath().normalize()).distinct().sorted().toList();
-        if (files.size() > 10_000) throw new IOException("Development watch roots exceed 10,000 files; narrow watchDirectories");
-        long total = 0;
-        for (Path file : files) {
-          try {
-            long size = Files.size(file);
-            total += size;
-            if (size > 32L * 1024 * 1024 || total > 128L * 1024 * 1024)
-                throw new IOException("Development watch input exceeds size limits: " + file);
-            digest.update(file.toString().getBytes(StandardCharsets.UTF_8));
-            digest.update((byte) 0);
-            digest.update(Files.readAllBytes(file));
-            digest.update((byte) 0xff);
-          } catch (java.nio.file.NoSuchFileException ignored) { digest.update((byte) 0xfe); }
-        }
-        return HexFormat.of().formatHex(digest.digest());
+        return DevelopmentSnapshot.read(roots).revision();
     }
 }

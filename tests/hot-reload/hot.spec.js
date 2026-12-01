@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile, unlink } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -32,6 +32,7 @@ async function development(example, port, run, { sourceRuntime = false } = {}) {
   await writeFile(path.join(project, 'target/site/application.js'), 'production artifact sentinel');
   const logPath = path.join(project, 'development.log');
   const log = createWriteStream(logPath);
+  const startup = performance.now();
   const server = spawn(path.join(root, 'mvnw'), ['-B', '-ntp', '-Dmaven.repo.local=' + path.join(root, '.cache/maven-repository'),
     '-f', path.join(project, 'pom.xml'), 'dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev', '-Djx.port=' + port],
     { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -43,7 +44,7 @@ async function development(example, port, run, { sourceRuntime = false } = {}) {
       try { return (await (await fetch(url + '/__jx_dev/version')).json()).state; } catch { return 'starting'; }
     }, { timeout: 180_000, intervals: [500] }).toBe('ready');
     expect(await readFile(path.join(project, 'target/site/application.js'), 'utf8')).toBe('production artifact sentinel');
-    await run({ project, url });
+    await run({ project, url, serverReadyMs: performance.now() - startup });
   } catch (failure) {
     await test.info().attach('development.log', { path: logPath, contentType: 'text/plain' });
     throw failure;
@@ -73,6 +74,103 @@ test('runtime attestation accepts one version marker without invoking exports or
   function accessor() {}
   Object.defineProperty(accessor, 'protocol2', {get() { throw new Error('getter must not run'); }});
   expect(() => compiledHotRuntimeVersion(accessor)).toThrow('Invalid compiled JX hot runtime attestation');
+});
+
+test('100 resource updates retain DOM, focus and hooks without Maven and recover from deletion', async ({ page }) => {
+  await development('counter-app', counterPort, async ({ project, url, serverReadyMs }) => {
+    await page.goto(url);
+    const first = page.getByRole('region', { name: 'First counter' });
+    const button = first.getByRole('button', { name: 'Increment First counter', exact: true });
+    await button.click();
+    const original = await first.elementHandle();
+    await page.evaluate(() => {
+      globalThis.resourceEvents = [];
+      globalThis.protocolCalls = [];
+      window.addEventListener('jx:resource-update', e => globalThis.resourceEvents.push(e.detail));
+      const hot = globalThis.__JX_HOT__;
+      for (const key of ['capture', 'dispose', 'restore']) {
+        const method = hot[key];
+        hot[key] = (...args) => { globalThis.protocolCalls.push(key); return method(...args); };
+      }
+    });
+    const log = path.join(project, 'development.log');
+    const builds = text => (text.match(/Building JX browser assets with/g) || []).length;
+    const before = builds(await readFile(log, 'utf8'));
+    const css = path.join(project, 'src/main/web/style.css');
+    const originalCss = await readFile(css, 'utf8');
+    const measurements = [];
+    for (let index = 0; index < 105; index++) {
+      const started = performance.now();
+      const next = page.evaluate(count => new Promise(resolve => {
+        if (globalThis.resourceEvents.length > count) return resolve(globalThis.resourceEvents.at(-1));
+        window.addEventListener('jx:resource-update', event => resolve(event.detail), { once: true });
+      }), index);
+      await writeFile(css, originalCss + '\n.counter { border-top-width: ' + (index + 1) + 'px; }\n');
+      const event = await next;
+      const elapsedMs = performance.now() - started;
+      await expect(first).toHaveCSS('border-top-width', (index + 1) + 'px');
+      measurements.push({ warmup: index < 5, elapsedMs, ...event });
+    }
+    await expect(first.getByRole('status')).toHaveText('1');
+    await expect(button).toBeFocused();
+    expect(await first.evaluate((current, old) => current === old, original)).toBe(true);
+    expect(await page.evaluate(() => globalThis.protocolCalls)).toEqual([]);
+    expect(builds(await readFile(log, 'utf8'))).toBe(before);
+    const valid = await readFile(css, 'utf8');
+    await unlink(css);
+    await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
+    await expect(first).toHaveCSS('border-top-width', '105px');
+    await writeFile(css, valid + '\n.counter { border-top-width: 9px; }\n');
+    await expect(first).toHaveCSS('border-top-width', '9px');
+    await expect(page.locator('#__jx_dev_notice')).toHaveCount(0);
+    expect(builds(await readFile(log, 'utf8'))).toBe(before);
+    const durations = measurements.filter(m => !m.warmup).map(m => m.elapsedMs).sort((a, b) => a - b);
+    const report = JSON.stringify({
+      clock: 'Playwright process monotonic edit-start to browser event receipt; browser visibleMs is a separate duration',
+      platform: process.platform, architecture: process.arch,
+      node: process.version, chrome: page.context().browser().version(), serverReadyMs,
+      p50: durations[49], p95: durations[94], max: durations[99], measurements
+    }, null, 2);
+    const reportPath = test.info().outputPath('resource-timings.json');
+    await writeFile(reportPath, report);
+    await test.info().attach('resource-timings.json', { path: reportPath, contentType: 'application/json' });
+
+    await mkdir(path.join(project, 'src/main/web/theme'));
+    await writeFile(path.join(project, 'src/main/web/theme/palette.css'), '.counter.counter { border-bottom-width: 13px; background-image: url(./dot.svg); }');
+    await writeFile(path.join(project, 'src/main/web/theme/dot.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><path fill="red" d="M0 0h1v1H0z"/></svg>');
+    await writeFile(css, '@import "./theme/palette.css";\n' + valid);
+    await expect(first).toHaveCSS('border-bottom-width', '13px');
+    await expect(first).toHaveCSS('background-image', /\/__jx_dev\/resources\/\d+\/theme\/dot.svg/);
+    expect(builds(await readFile(log, 'utf8'))).toBe(before);
+    await page.evaluate(() => { globalThis.shellSentinel = 'old document'; });
+    await edit(path.join(project, 'src/main/web/index.html'), text => text.replace('JX · Java browser counters', 'Updated HTML shell'));
+    await expect(page).toHaveTitle('Updated HTML shell');
+    expect(await page.evaluate(() => globalThis.shellSentinel)).toBeUndefined();
+    await expect(first.getByRole('status')).toHaveText('0');
+    expect(builds(await readFile(log, 'utf8'))).toBe(before);
+    await original.dispose();
+  });
+});
+
+test('a save during Maven compilation discards the superseded generation', async ({ page }) => {
+  await development('counter-app', counterPort, async ({ project, url }) => {
+    await page.goto(url);
+    const first = page.getByRole('region', { name: 'First counter' });
+    await first.getByRole('button', { name: 'Increment First counter', exact: true }).click();
+    await page.evaluate(() => {
+      globalThis.headings = [];
+      window.addEventListener('jx:hot-update', () => globalThis.headings.push(document.querySelector('h1')?.textContent));
+    });
+    const app = path.join(project, 'src/main/jx/jx/example/counter/App.jx');
+    await edit(app, text => text.replace('Two counters. One Java application.', 'Superseded revision.'));
+    await expect.poll(async () => (await (await fetch(url + '/__jx_dev/version')).json()).state,
+      { intervals: [20] }).toBe('building');
+    await edit(app, text => text.replace('Superseded revision.', 'Newest revision.'));
+    await expect(page.getByRole('heading', { name: 'Newest revision.' })).toBeVisible();
+    await expect(first.getByRole('status')).toHaveText('1');
+    expect(await page.evaluate(() => globalThis.headings)).not.toContain('Superseded revision.');
+    expect(await readFile(path.join(project, 'development.log'), 'utf8')).toContain('Discarded superseded JX build revision');
+  });
 });
 
 test('real .jx saves preserve counter state, apply new code/CSS, survive errors and reset changed hooks', async ({ page }) => {

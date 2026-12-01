@@ -235,6 +235,25 @@ builds publish a bounded immutable asset snapshot; partially written or failed
 builds cannot replace the served application. The development client is served
 at `/__jx_dev/client.js` and is injected only by this server.
 
+Saved CSS changes under `jx.webDirectory` now use a separate resource revision:
+they skip Maven, javac and TeaVM and replace local stylesheets after loading the
+candidate, without capturing checkpoints or replacing the React root. Relative
+CSS imports and CSS resource URLs resolve under versioned snapshot paths. Two
+resource snapshots are retained. Missing previously published resources reject
+publication and keep the previous snapshot; restore the file to recover. Resource
+deletion/rename is deliberately conservative and is not yet general graph-aware
+invalidation. Standalone image elements and absolute CSS URLs are not yet covered
+by this resource-refresh proof.
+
+HTML and web bootstrap edits explicitly reload the document. Java changes still
+use Maven; results whose input snapshot has changed during compilation are
+discarded. `/__jx_dev/events` supplies SSE notifications (at most eight concurrent
+streams, periodic reconnection), with one-second polling for recovery. Build logs
+include the content revision and coordinator-clock build/publication durations;
+browser update events contain separately measured browser durations. These are
+partial implementation and timing evidence, not qualification of the complete
+[approved fast-development plan](approved-fast-dev-plan.md).
+
 For the Todo application, keep its Spring API running on port 8181 and start the
 frontend separately:
 
