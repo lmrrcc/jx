@@ -145,9 +145,11 @@ public final class CheckBaseline {
     private static final List<Copy> COPIES = List.of(
             new Copy("jx.framework", "examples/fullstack-starter/pom.xml", "<jx.version>" + V + "<"),
             new Copy("jx.framework", "tools/VerifyStarter.java", "jx-maven-plugin:" + V + ":"),
+            new Copy("jx.framework", "tools/VerifySpringDev.java", "jx-maven-plugin:" + V + ":"),
             new Copy("java.release", "examples/fullstack-starter/pom.xml", "<maven.compiler.release>" + V + "<"),
             new Copy("teavm", "examples/fullstack-starter/pom.xml", "<teavm.version>" + V + "<"),
             new Copy("spring-boot", "examples/fullstack-starter/pom.xml", "<spring-boot.version>" + V + "<"),
+            new Copy("spring-boot", "jx-spring-boot-starter/pom.xml", "<spring-boot.version>" + V + "<"),
             new Copy("maven.distribution", "examples/fullstack-starter/.mvn/wrapper/maven-wrapper.properties", "apache-maven/" + V + "/"),
             new Copy("maven.compiler-plugin", "examples/fullstack-starter/pom.xml", "<artifactId>maven-compiler-plugin</artifactId><version>" + V + "<"),
             new Copy("maven.surefire-plugin", "examples/fullstack-starter/pom.xml", "<artifactId>maven-surefire-plugin</artifactId><version>" + V + "<"),

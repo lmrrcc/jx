@@ -1019,8 +1019,12 @@ bootstrap are implemented on the starter branches. The canonical three-module
 template, typed HTTP generator, POM-free atomic creation, checked wrappers and
 automatic locked npm setup have an [external consumer proof](evidence/generated-starter.md).
 The proof uses the installed candidate Maven cache. Platform qualification,
-ST-05 orchestration, cold distribution and public publication remain open; the
-rows retain their broader acceptance scope.
+cold distribution and public publication remain open; the rows retain their
+broader acceptance scope. ST-05's root-context public-greeting orchestration is
+implemented with an optional starter/BOM, independent backend restarts and staged
+contract changes. Its [development proof](evidence/spring-development.md) covers
+real browser state retention and failure recovery; broader authenticated profiles
+and platform qualification remain open.
 
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |

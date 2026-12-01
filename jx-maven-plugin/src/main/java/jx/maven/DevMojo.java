@@ -22,6 +22,11 @@ import org.apache.maven.project.MavenProject;
 public final class DevMojo extends AbstractMojo {
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
+    @Parameter(defaultValue = "${reactorProjects}", readonly = true, required = true)
+    private List<MavenProject> reactorProjects;
+    /** Internal owned-process pipe; no network control endpoint is exposed. */
+    @Parameter(defaultValue = "false", property = "jx.controlled")
+    private boolean controlled;
 
     @Parameter(defaultValue = "${project.build.directory}/jx/dev-site", property = "jx.browserDirectory", required = true)
     private File browserDirectory;
@@ -63,12 +68,19 @@ public final class DevMojo extends AbstractMojo {
 
     @Override public void execute() throws MojoExecutionException {
         if (!List.of("auto", "fast", "maven").contains(devMode)) throw new MojoExecutionException("jx.devMode must be auto, fast or maven");
+        if ("pom".equals(project.getPackaging()) && project.getProperties().getProperty("jx.webModule") != null) {
+            if (controlled) throw new MojoExecutionException("A coordinator cannot be its own frontend");
+            new SpringDevelopment(project, reactorProjects, port, buildTimeoutSeconds, mavenExecutable, getLog()).run();
+            return;
+        }
         String unsupported = "verify".equals(buildGoal) ? "verify requires the Maven lifecycle" : FastDevelopment.unsupported(project);
         for (String property : List.of("jx.sourceDirectory", "jx.outputDirectory", "jx.compiledJavaScript", "jx.nodeExecutable"))
             if (System.getProperty(property) != null) unsupported = "custom " + property;
         if ("fast".equals(devMode) && unsupported != null) throw new MojoExecutionException("Fast development unsupported: " + unsupported);
         if ("auto".equals(devMode) && unsupported != null) getLog().info("JX auto fallback to Maven: " + unsupported);
-        if (port < 1 || port > 65535) throw new MojoExecutionException("jx.port must be between 1 and 65535");
+        if (port < 0 || port > 65535) throw new MojoExecutionException("jx.port must be between 0 and 65535");
+        if (controlled && (!"fast".equals(devMode) || unsupported != null))
+            throw new MojoExecutionException("Coordinated development requires the supported fast frontend");
         if (!List.of("package", "verify").contains(buildGoal))
             throw new MojoExecutionException("jx.buildGoal must be package or verify, without recursive dev goals");
         if (buildTimeoutSeconds < 10 || buildTimeoutSeconds > 1800)
@@ -94,7 +106,9 @@ public final class DevMojo extends AbstractMojo {
         }, "jx-dev-shutdown");
         Runtime.getRuntime().addShutdownHook(shutdown);
         boolean workerAttempted = false;
-        try (DevServer server = new DevServer(browserDirectory.toPath(), port, status, apiOrigin, apiSessionCookie)) {
+        DevControl control = controlled ? new DevControl(System.in, System.out, owner) : null;
+        try (control;
+             DevServer server = new DevServer(browserDirectory.toPath(), port, status, apiOrigin, apiSessionCookie)) {
             Path wrapper = mavenExecutable == null ? findWrapper(basedir) : mavenExecutable.toPath().toAbsolutePath();
             getLog().info("JX development server: http://127.0.0.1:" + server.port() + " (Ctrl+C stops the server and build)");
             DevelopmentSnapshot observed = DevelopmentSnapshot.read(watched);
@@ -110,7 +124,66 @@ public final class DevMojo extends AbstractMojo {
             DevelopmentSnapshot successful = status.get().state().equals("ready") ? observed : new DevelopmentSnapshot(java.util.Map.of());
             long lastChange = System.nanoTime();
             long pollMillis = 2;
+            boolean paused = false;
+            DevelopmentSnapshot prepared = null;
+            if (control != null) {
+                if (fast == null || !status.get().state().equals("ready")) throw new IOException("Frontend startup failed");
+                control.reply(reply(0, DevSessionProtocol.Phase.READY, observed, "", server, status));
+            }
             while (!Thread.currentThread().isInterrupted()) {
+                var command = control == null ? null : control.poll();
+                if (command != null) {
+                    try {
+                        DevSessionProtocol.Phase phase;
+                        switch (command.action()) {
+                            case PAUSE -> {
+                                paused = true; prepared = null;
+                                if (fast != null) { fast.close(); fast = null; }
+                                phase = DevSessionProtocol.Phase.PAUSED;
+                            }
+                            case PREPARE -> {
+                                if (!paused) throw new IOException("Pause the frontend before preparing a contract generation");
+                                if (fast != null) { fast.close(); fast = null; }
+                                prepared = null;
+                                var requested = DevelopmentSnapshot.read(watched);
+                                fast = new FastDevelopment(project, pluginArtifacts, browserDirectory.toPath().toAbsolutePath(), web);
+                                var result = fast.build(requested.revision(), buildTimeoutSeconds);
+                                if (!result.success()) throw new IOException(String.join("\n", result.diagnostics()));
+                                if (superseded(requested, watched)) throw new IOException("Prepared frontend was superseded; retry latest sources");
+                                prepared = requested;
+                                phase = DevSessionProtocol.Phase.PREPARED;
+                            }
+                            case COMMIT -> {
+                                if (!paused || prepared == null || fast == null) throw new IOException("No prepared frontend generation");
+                                if (superseded(prepared, watched)) throw new IOException("Prepared frontend was superseded; retry latest sources");
+                                fast.publishFiles(); server.publish();
+                                status.updateAndGet(old -> new DevServer.Status(old.version() + 1, "ready", old.resources() + 1,
+                                        old.reload() + (server.reloadRequired() ? 1 : 0)));
+                                observed = prepared; built = prepared; successful = prepared;
+                                textUpdates.accept(textUpdates.read(prepared));
+                                prepared = null; paused = false;
+                                server.signal();
+                                phase = DevSessionProtocol.Phase.COMMITTED;
+                            }
+                            case RESUME -> {
+                                if (!paused) throw new IOException("Frontend is not paused");
+                                if (fast != null) { fast.close(); fast = null; }
+                                startFast(DevelopmentSnapshot.read(watched), watched, web);
+                                built = new DevelopmentSnapshot(java.util.Map.of()); prepared = null; paused = false;
+                                phase = DevSessionProtocol.Phase.RESUMED;
+                            }
+                            default -> throw new IOException("Unsupported development command");
+                        }
+                        control.reply(reply(command.id(), phase, prepared == null ? successful : prepared, "", server, status));
+                    } catch (Exception failure) {
+                        if (failure instanceof InterruptedException) { Thread.currentThread().interrupt(); throw (InterruptedException) failure; }
+                        String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
+                        getLog().error("Coordinated frontend update failed: " + message);
+                        control.reply(reply(command.id(), DevSessionProtocol.Phase.ERROR, successful,
+                                message.substring(0, Math.min(4096, message.length())), server, status));
+                    }
+                }
+                if (paused) { Thread.sleep(10); continue; }
                 Thread.sleep(pollMillis);
                 long scanStarted = System.nanoTime();
                 DevelopmentSnapshot current;
@@ -192,6 +265,8 @@ public final class DevMojo extends AbstractMojo {
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
+            if (control != null && control.failure() != null)
+                throw new MojoExecutionException("Frontend coordinator disconnected", control.failure());
             getLog().info("JX development server stopped");
         } catch (IOException | IllegalArgumentException ex) {
             throw new MojoExecutionException("Cannot run JX development server", ex);
@@ -201,6 +276,11 @@ public final class DevMojo extends AbstractMojo {
             try { Runtime.getRuntime().removeShutdownHook(shutdown); }
             catch (IllegalStateException ignored) { /* JVM shutdown already owns the hook. */ }
         }
+    }
+
+    private static DevSessionProtocol.Reply reply(long id, DevSessionProtocol.Phase phase, DevelopmentSnapshot snapshot,
+                                                  String message, DevServer server, AtomicReference<DevServer.Status> status) {
+        return new DevSessionProtocol.Reply(DevSessionProtocol.VERSION, id, phase, snapshot.revision(), message, server.port(), status.get().version());
     }
 
     private void startFast(DevelopmentSnapshot observed, List<Path> watched, Path web) throws MojoExecutionException {

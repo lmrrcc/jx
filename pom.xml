@@ -17,6 +17,8 @@
     <module>jx-browser</module>
     <module>jx-router</module>
     <module>jx-http</module>
+    <module>jx-bom</module>
+    <module>jx-spring-boot-starter</module>
     <module>jx-compiler</module>
     <module>jx-maven-plugin</module>
     <module>jx-language-server</module>

@@ -3,6 +3,6 @@
   <parent><groupId>org.example</groupId><artifactId>jx-starter</artifactId><version>1.0.0-SNAPSHOT</version></parent>
   <artifactId>jx-starter-contract</artifactId>
   <dependencies>
-    <dependency><groupId>dev.jx</groupId><artifactId>jx-http</artifactId><version>${jx.version}</version></dependency>
+    <dependency><groupId>dev.jx</groupId><artifactId>jx-http</artifactId></dependency>
   </dependencies>
 </project>

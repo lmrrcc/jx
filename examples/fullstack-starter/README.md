@@ -16,7 +16,22 @@ included, with a pinned distribution checksum. The framework candidate artifacts
 must be available in your configured Maven repository; public artifact publication
 is a separate release gate.
 
-To build with the installed candidate:
+To develop with the installed candidate:
+
+```sh
+./mvnw jx:dev
+```
+
+Open http://127.0.0.1:4173 or http://127.0.0.1:4173/api-demo. The root command
+builds the reactor, starts the frontend worker and Spring, and stops all owned
+processes on Ctrl+C. `-Djx.port=4180` selects another browser port. UI edits use
+the persistent frontend without restarting Spring. Server edits rebuild and
+restart only Spring; contract edits stage both generated halves before switching.
+Compilation errors retain the previous working application. A failed Spring
+startup restores the previous JAR. POM, lockfile or wrapper changes require a
+session restart. Development currently supports the root servlet context.
+
+To build a standalone application:
 
 ```sh
 ./mvnw package
@@ -33,6 +48,7 @@ The server listens on loopback by default. This greeting stores no user data and
 does not demonstrate authentication. Production hosting, access control and
 deployment configuration belong to the application.
 
-The framework's one-command development coordinator is tracked separately from
-this initial template. The generator itself performs no installation or execution.
+The generated project imports the JX BOM and uses the optional Spring starter.
+Its development proxy is enabled only by the coordinator; ordinary JAR startup
+uses Spring's packaged resources. The generator performs no installation or execution.
 Upstream template assets are MIT licensed; see `VITE-LICENSE.txt`.

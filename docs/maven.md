@@ -26,8 +26,29 @@ performs locked npm setup and runs real HTTP tests before packaging the executab
 `server/target/my-app-server-1.0.0-SNAPSHOT.jar`. The public greeting lives at
 `/api-demo`; the home retains the classic React example. See the
 [contract decision](decisions/0011-generated-http-starter.md) and
-[consumer evidence](evidence/generated-starter.md). One-command development and
-empty-cache publication qualification remain separate roadmap work.
+[consumer evidence](evidence/generated-starter.md). Empty-cache publication
+qualification remains separate roadmap work.
+
+For the generated reactor, run `./mvnw jx:dev` at its root. Spring serves both the
+UI and API at `http://127.0.0.1:4173`; `-Djx.port=4180` selects another port.
+The root properties `jx.contractModule`, `jx.webModule` and `jx.serverModule`
+select three distinct loaded reactor modules. Initial startup runs the root
+`install` lifecycle and resolves the frontend independently against those
+artifacts. UI edits use persistent workers. Backend saves run only the server's
+`package` lifecycle, leaving the browser generation intact. Contract saves pause
+frontend publication, build the reactor, prepare a fresh private frontend, start
+the new backend and publish the compatible browser generation. Failed builds
+retain the old app; failed startup restores the old executable JAR. The server
+can be briefly unavailable during a restart, and API mutations are never replayed.
+
+The session stops its Maven, Java and Node processes together. Project POM, npm
+lockfile or wrapper configuration changes require restarting the session. The
+optional `jx-spring-boot-starter` enables its asset handler only when the
+coordinator supplies `jx.development.frontend-origin`. Application controllers
+and security filters retain precedence; `/api/` stays on Spring. The root servlet
+context is the currently supported profile. See the
+[development decision](decisions/0012-spring-development-session.md) and
+[browser evidence](evidence/spring-development.md).
 
 For the standalone Counter example, from the repository root:
 

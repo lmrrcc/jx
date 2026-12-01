@@ -1,0 +1,7 @@
+{
+  "properties": [{
+    "name": "jx.development.frontend-origin",
+    "type": "java.lang.String",
+    "description": "Enables local development asset proxying to a coordinator-owned http://127.0.0.1:<port> frontend. Absent in production. Only the root servlet context is supported."
+  }]
+}

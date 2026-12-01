@@ -42,6 +42,7 @@ jobs:
       - run: npm run test:extension
       - run: npm run test:consumer
       - run: npm run test:starter
+      - run: npm run test:spring-dev
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,6 +63,7 @@ jobs:
             target/artifact-consumer-proof.txt
             target/artifact-consumer-reports/
             target/starter-proof.txt
+            target/spring-dev-proof.txt
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

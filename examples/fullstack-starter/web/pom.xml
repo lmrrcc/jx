@@ -4,9 +4,9 @@
   <artifactId>jx-starter-web</artifactId>
   <dependencies>
     <dependency><groupId>org.example</groupId><artifactId>jx-starter-contract</artifactId><version>${project.version}</version></dependency>
-    <dependency><groupId>dev.jx</groupId><artifactId>jx-react</artifactId><version>${jx.version}</version></dependency>
-    <dependency><groupId>dev.jx</groupId><artifactId>jx-browser</artifactId><version>${jx.version}</version></dependency>
-    <dependency><groupId>dev.jx</groupId><artifactId>jx-router</artifactId><version>${jx.version}</version></dependency>
+    <dependency><groupId>dev.jx</groupId><artifactId>jx-react</artifactId></dependency>
+    <dependency><groupId>dev.jx</groupId><artifactId>jx-browser</artifactId></dependency>
+    <dependency><groupId>dev.jx</groupId><artifactId>jx-router</artifactId></dependency>
     <dependency><groupId>org.teavm</groupId><artifactId>teavm-classlib</artifactId><version>${teavm.version}</version></dependency>
   </dependencies>
   <build><plugins>

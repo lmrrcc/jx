@@ -12,8 +12,8 @@ Spring application, one-command development startup and rapid state-preserving
 updates. The [approved implementation plan](approved-fast-dev-plan.md) now puts
 fast development, the starter/generator, Spring and editors before the final
 R-31 gate. The starter and saved-source worker are implemented on the development
-branches, and the Maven generator now has local external-consumer evidence;
-Spring development coordination and editor buffers remain open. Local
+branches. The Maven generator and one-command Spring development now have local
+external-consumer evidence; shared editor buffers remain open. Local
 [hot-reload qualification](evidence/hot-reload-qualification.md) records measured
 budgets and their remaining limits separately from release acceptance.
 

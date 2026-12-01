@@ -52,7 +52,8 @@ public final class PrePush {
             "npm run test:hot",
             "npm run test:extension",
             "npm run test:consumer",
-            "npm run test:starter");
+            "npm run test:starter",
+            "npm run test:spring-dev");
 
     private PrePush() {}
 
