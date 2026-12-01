@@ -24,7 +24,12 @@ public final class DevWorker {
         // same generator as Maven, never its potentially stale target/generated-sources tree.
         new RecordCodecGeneration().generate(config.contractTypes(), dependencies, contracts,
                 owned.resolve("contract-metadata"), classes);
-        var codecSources = javaSources(contracts);
+        Path http = owned.resolve("http");
+        new ContractSourceOutput().write(ContractSourceOutput.Profile.HTTP,
+                new HttpApiGenerator().generate(config.apiTypes(), dependencies, HttpApiGenerator.Target.BROWSER),
+                http, owned.resolve("http-metadata"), classes);
+        var contractSources = new ArrayList<>(javaSources(contracts));
+        contractSources.addAll(javaSources(http));
         try (var manager = ToolProvider.getSystemJavaCompiler().getStandardFileManager(null, Locale.ROOT, StandardCharsets.UTF_8);
              var input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             for (String line; (line = DevProtocol.line(input)) != null;) {
@@ -36,7 +41,7 @@ public final class DevWorker {
                     clear(stage); Files.createDirectories(stage);
                     var compilation = compiler.compileDevelopment(GenerationService.readSources(Path.of(config.root(), "src/main/jx")), dependencies);
                     var ordinary = new ArrayList<>(javaSources(Path.of(config.root(), "src/main/java")));
-                    ordinary.addAll(codecSources);
+                    ordinary.addAll(contractSources);
                     var diagnostics = compiler.check(compilation, ordinary, dependencies, stage, manager);
                     diagnostics.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).limit(100).forEach(d -> errors.add(bounded(d.toString())));
                     checked = System.nanoTime();

@@ -7,6 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "test:starter": "java tools/VerifyStarter.java",
     "test:consumer": "java tools/VerifyArtifactConsumer.java",
     "build:proof": "esbuild proof/react-bridge/browser-entry.js --bundle --format=esm --sourcemap --outfile=proof/react-bridge/target/site/application.js",
     "test:proof": "playwright test -c proof/react-bridge/playwright.config.js",

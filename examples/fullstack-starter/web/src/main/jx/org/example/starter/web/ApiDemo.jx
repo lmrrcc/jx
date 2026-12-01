@@ -1,0 +1,46 @@
+package org.example.starter.web;
+
+import jx.*;
+import jx.browser.Http;
+import org.example.starter.contract.GreetingApiClient;
+import org.example.starter.contract.GreetingRequest;
+import org.example.starter.contract.GreetingResponse;
+
+/** An explicitly public greeting. The event owns the request, cleanup cancels it. */
+@Component
+public final class ApiDemo {
+    public static View render() {
+        State<String> name = Hooks.useState("World");
+        State<String> message = Hooks.useState("");
+        State<String> error = Hooks.useState("");
+        State<Boolean> loading = Hooks.useState(false);
+        Ref<Cancellation> pending = Hooks.useRef(Cancellation.NONE);
+        Hooks.useEffect(() -> {
+            loading.set(false);
+            return () -> pending.current().cancel();
+        }, Dependencies.none());
+        Runnable send = () -> {
+            pending.current().cancel();
+            loading.set(true); error.set(""); message.set("");
+            pending.set(GreetingApiClient.greet(new GreetingRequest(name.value())).start(result -> {
+                loading.set(false); pending.set(Cancellation.NONE);
+                switch (result) {
+                    case Task.Success<GreetingResponse, Http.Failure<GreetingResponse>> success -> message.set(success.value().message());
+                    case Task.Failure<GreetingResponse, Http.Failure<GreetingResponse>> failure -> error.set("The greeting could not be loaded. Please retry.");
+                }
+            }));
+        };
+        return <main>
+            <h1>Say hello to Spring</h1>
+            <p>This public demo sends a typed Java request to the server.</p>
+            <label>Name <input value={name.value()} onChange={event -> name.set(event.target().value())} /></label>
+            <button disabled={loading.value()} onClick={event -> send.run()}>Send greeting</button>
+            {loading.value() ? <><p role="status">Loading greeting…</p><button onClick={event -> {
+                pending.current().cancel(); pending.set(Cancellation.NONE); loading.set(false);
+            }}>Cancel</button></> : null}
+            {!message.value().isEmpty() ? <p role="status">{message.value()}</p> : null}
+            {!error.value().isEmpty() ? <div role="alert"><p>{error.value()}</p><button onClick={event -> send.run()}>Retry</button></div> : null}
+            <p><a href="/">Return to the React starter</a></p>
+        </main>;
+    }
+}

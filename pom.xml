@@ -16,6 +16,7 @@
     <module>jx-elm</module>
     <module>jx-browser</module>
     <module>jx-router</module>
+    <module>jx-http</module>
     <module>jx-compiler</module>
     <module>jx-maven-plugin</module>
     <module>jx-language-server</module>

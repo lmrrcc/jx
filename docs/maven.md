@@ -1,12 +1,35 @@
 # Maven builds and development
 
 Use JDK 25 and the checked-in Maven 3.9.11 wrapper. Browser assets require the root
-lockfile's React, React DOM, and esbuild packages, installed with Node 20 or later
-and `npm ci`. The plugin never installs npm packages implicitly or publishes
-artifacts. The `dev.jx:0.1.0-SNAPSHOT` artifacts are built locally; they are not
+lockfile's React, React DOM, and esbuild packages, installed with Node 22 or later
+and `npm ci`. Generated starters explicitly bind `jx:setup` to provision their
+own locked browser tools. The plugin does not publish artifacts.
+The `dev.jx:0.1.0-SNAPSHOT` artifacts are built locally; they are not
 available from Maven Central.
 
-From the repository root:
+To create the canonical full-stack starter using installed candidate artifacts,
+run Maven outside an existing project:
+
+```sh
+mvn -B dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:create -DgroupId=com.example -DartifactId=my-app -Djx.template=spring
+cd my-app
+./mvnw package
+```
+
+Use your configured candidate repository or `-Dmaven.repo.local=/absolute/cache`
+until public artifacts are available. Initial creation needs Maven; the generated
+project includes Unix and Windows wrappers. `-Dpackage=com.example.app` overrides
+the default Java package, and `-Djx.directory=/path/to/my-app` selects the destination
+itself. The parent must exist; the destination must be absent or empty and cannot
+be a symlink. Generation runs no commands. The root build checks JDK 25/Node 22+,
+performs locked npm setup and runs real HTTP tests before packaging the executable
+`server/target/my-app-server-1.0.0-SNAPSHOT.jar`. The public greeting lives at
+`/api-demo`; the home retains the classic React example. See the
+[contract decision](decisions/0011-generated-http-starter.md) and
+[consumer evidence](evidence/generated-starter.md). One-command development and
+empty-cache publication qualification remain separate roadmap work.
+
+For the standalone Counter example, from the repository root:
 
 ```sh
 npm ci
@@ -31,6 +54,9 @@ consumer configuration. It explicitly binds these plugin goals:
 | generate-test | generate-test-sources | Compile src/test/jx using production component metadata |
 | check-test | process-test-sources | Validate production/test Java with test classpath |
 | record-codecs | generate-sources | Generate browser JSON codecs from selected compiled dependency records |
+| http-apis | generate-sources | Generate browser clients/codecs or Spring adapters from compiled @HttpApi contracts |
+| create | Explicit command only, no POM required | Atomically create the canonical independent Spring starter |
+| setup | validate | Check the template toolchain and install exact locked npm dependencies when needed |
 | browser | prepare-package | Bundle TeaVM's ES module and copy web assets |
 | web-jar | prepare-package | Attach the built site as a resource-only web classifier JAR |
 | dev | Explicit command only | Rebuild, serve loopback assets, and preserve compatible browser state |

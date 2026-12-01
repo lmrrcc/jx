@@ -26,7 +26,7 @@ final class FastDevelopment implements AutoCloseable {
         if (!"25".equals(project.getProperties().getProperty("maven.compiler.release"))) return "requires Java release 25";
         if (!"jar".equals(project.getPackaging())) return "requires a single browser jar module";
         if (project.getBuild().getSourceDirectory() == null || !Path.of(project.getBuild().getSourceDirectory()).equals(project.getBasedir().toPath().resolve("src/main/java"))) return "custom Java source roots";
-        try { contractTypes(project); }
+        try { contractTypes(project); apiTypes(project); }
         catch (IllegalArgumentException unsupported) { return unsupported.getMessage(); }
         for (var plugin : project.getBuildPlugins()) {
             String id = plugin.getArtifactId();
@@ -35,6 +35,7 @@ final class FastDevelopment implements AutoCloseable {
                 if (plugin.getConfiguration() != null) return "custom JX plugin configuration";
                 for (var execution : plugin.getExecutions()) {
                     if (execution.getGoals().equals(List.of("record-codecs"))) continue;
+                    if (execution.getGoals().equals(List.of("http-apis"))) continue;
                     if (execution.getConfiguration() != null || execution.getGoals().stream().anyMatch(g -> !Set.of("generate", "check", "generate-test", "check-test", "browser", "web-jar").contains(g)))
                         return "additional JX generators or execution configuration";
                 }
@@ -90,6 +91,40 @@ final class FastDevelopment implements AutoCloseable {
         return List.copyOf(result);
     }
 
+    /** Only generated browser HTTP clients with default owned outputs are reproducible here. */
+    static List<String> apiTypes(MavenProject project) {
+        var result = new ArrayList<String>();
+        boolean found = false;
+        for (var plugin : project.getBuildPlugins()) {
+            if (!plugin.getArtifactId().equals("jx-maven-plugin")) continue;
+            for (var execution : plugin.getExecutions()) {
+                if (!execution.getGoals().contains("http-apis")) continue;
+                if (found || !execution.getGoals().equals(List.of("http-apis")))
+                    throw new IllegalArgumentException("requires one standalone http-apis execution");
+                found = true;
+                var configuration = (Xpp3Dom) execution.getConfiguration();
+                if (configuration == null || configuration.getAttributeNames().length != 0
+                        || configuration.getChild("apiTypes") == null
+                        || configuration.getChildCount() != (configuration.getChild("apiTarget") == null ? 1 : 2))
+                    throw new IllegalArgumentException("custom http-apis configuration or output");
+                var target = configuration.getChild("apiTarget");
+                if (target != null && (!"browser".equals(target.getValue()) || target.getAttributeNames().length != 0 || target.getChildCount() != 0))
+                    throw new IllegalArgumentException("fast HTTP generation requires the browser target");
+                var types = configuration.getChild("apiTypes");
+                if (types.getAttributeNames().length != 0 || types.getChildCount() > 16)
+                    throw new IllegalArgumentException("unsupported http-apis type list");
+                for (var type : types.getChildren()) {
+                    String name = type.getValue();
+                    if (!type.getName().equals("apiType") || type.getChildCount() != 0 || type.getAttributeNames().length != 0
+                            || name == null || !javax.lang.model.SourceVersion.isName(name) || result.contains(name))
+                        throw new IllegalArgumentException("invalid or duplicate HTTP API type");
+                    result.add(name);
+                }
+            }
+        }
+        return List.copyOf(result);
+    }
+
     FastDevelopment(MavenProject project, List<Artifact> pluginArtifacts, Path site, Path web) throws Exception {
         this.site = site; this.web = web;
         metadata = Path.of(project.getBuild().getDirectory(), "jx", "dev-browser").toAbsolutePath();
@@ -106,7 +141,7 @@ final class FastDevelopment implements AutoCloseable {
         var teavm = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("teavm-maven-plugin")).findFirst().orElseThrow();
         String main = ((Xpp3Dom) teavm.getConfiguration()).getChild("mainClass").getValue();
         var config = new DevProtocol.Config(fingerprint, project.getBasedir().getAbsolutePath(), owned.toString(), metadata.toString(), main,
-                dependencies.stream().map(Path::toString).toList(), contractTypes(project));
+                dependencies.stream().map(Path::toString).toList(), contractTypes(project), apiTypes(project));
         Path file = owned.resolve("configuration.json"); Files.writeString(file, DevProtocol.JSON.toJson(config));
         // Reuse the already-qualified bootstrap and renderer, changing only the compiled module path.
         String entry = Files.readString(metadata.resolve("entry.mjs"));

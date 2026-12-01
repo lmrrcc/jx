@@ -12,7 +12,8 @@ Spring application, one-command development startup and rapid state-preserving
 updates. The [approved implementation plan](approved-fast-dev-plan.md) now puts
 fast development, the starter/generator, Spring and editors before the final
 R-31 gate. The starter and saved-source worker are implemented on the development
-branches; the generator and editor-buffer tasks remain open. Local
+branches, and the Maven generator now has local external-consumer evidence;
+Spring development coordination and editor buffers remain open. Local
 [hot-reload qualification](evidence/hot-reload-qualification.md) records measured
 budgets and their remaining limits separately from release acceptance.
 
@@ -179,7 +180,7 @@ native editor qualification and class hot checkpoints are still open.
 | TT-01 Cherry Test orchestration | 🟡 Partial | Unit coverage/CRAP delivered; integration and browser kinds still open. |
 | TT-04 PIT through Cherry Test | ⛔ Blocked | Installed Cherry Test update and first verified PIT run. |
 | Production pilots and GA release | ⬜ To do | Complete platform gates, qualify pilots, then pass RC/release evidence gates. |
-| React-style welcome and full-stack Maven creation | 🟡 Partial | The functional React starter is implemented on the development branches. ST-02–ST-06 still require the shared API contract, independent generated app, one dev command, standalone Boot JAR and clean-consumer onboarding. |
+| React-style welcome and full-stack Maven creation | 🟡 Partial | The canonical contract/web/server template, typed HTTP generation, POM-free Maven creation, locked setup and standalone Boot JAR have local external-consumer evidence. One-command development, cold artifact onboarding, broader platforms and publication remain open. |
 | Fast compiler service and live editor buffers | 🟡 Partial | Saved-source compilation, CSS/static-text updates and compatible functional checkpoints are implemented. Counter/Todo/100-component measurements, clean-build comparisons and bounded retention checks are recorded locally. The reliable starter Java p95 and shared IntelliJ/VS Code/TurboJ buffer integration remain open. Advanced class checkpoints follow ST/HR. |
 
 Current execution order follows the approved fast-development plan: hot reload,

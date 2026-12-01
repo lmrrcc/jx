@@ -38,6 +38,24 @@ class FastDevelopmentTest {
         execution.getGoals().add("custom-generator");
         assertEquals("requires one standalone record-codecs execution", FastDevelopment.unsupported(project));
     }
+    @Test void canonicalHttpClientUsesTheWorkerButSpringAndCustomOutputsDoNot() throws Exception {
+        try (var input = Files.newBufferedReader(Path.of("../examples/fullstack-starter/web/pom.xml"))) {
+            var project = new MavenProject(new MavenXpp3Reader().read(input));
+            project.setFile(root.resolve("pom.xml").toFile());
+            project.getProperties().setProperty("maven.compiler.release", "25");
+            project.getBuild().setSourceDirectory(root.resolve("src/main/java").toString());
+            assertNull(FastDevelopment.unsupported(project));
+            assertEquals(java.util.List.of("org.example.starter.contract.GreetingApi"), FastDevelopment.apiTypes(project));
+            var execution = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("jx-maven-plugin"))
+                    .findFirst().orElseThrow().getExecutions().getFirst();
+            var config = (org.codehaus.plexus.util.xml.Xpp3Dom) execution.getConfiguration();
+            config.getChild("apiTarget").setValue("spring");
+            assertEquals("fast HTTP generation requires the browser target", FastDevelopment.unsupported(project));
+            config.getChild("apiTarget").setValue("browser");
+            config.addChild(new org.codehaus.plexus.util.xml.Xpp3Dom("apiOutputDirectory"));
+            assertEquals("custom http-apis configuration or output", FastDevelopment.unsupported(project));
+        }
+    }
     @Test void bytecodeIdentityPreservesDatesAndReportsChangedOrDeletedClasses() throws Exception {
         Path stage = Files.createDirectory(root.resolve("stage")), classes = Files.createDirectory(root.resolve("classes"));
         Files.writeString(stage.resolve("App.class"), "first");

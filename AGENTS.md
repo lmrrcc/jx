@@ -137,6 +137,7 @@ npm run test:lazy
 npm run test:counter
 npm run test:todo
 npm run test:hot
+npm run test:starter
 ```
 
 The first command checks skill metadata, routing, documentation links, and

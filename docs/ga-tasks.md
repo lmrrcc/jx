@@ -1014,6 +1014,14 @@ because it appears here.
 
 ### Welcome example and application creation
 
+Implementation checkpoint, 1 December 2026: ST-01–ST-03 and the local ST-04
+bootstrap are implemented on the starter branches. The canonical three-module
+template, typed HTTP generator, POM-free atomic creation, checked wrappers and
+automatic locked npm setup have an [external consumer proof](evidence/generated-starter.md).
+The proof uses the installed candidate Maven cache. Platform qualification,
+ST-05 orchestration, cold distribution and public publication remain open; the
+rows retain their broader acceptance scope.
+
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
 | ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ⬜ planned |
@@ -1023,7 +1031,7 @@ because it appears here.
 | ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | ⬜ planned |
 | ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | ⬜ planned |
 
-After React runtime parity and G0, ST-01 and HR-01 are the first independent slices;
+The [approved plan](approved-fast-dev-plan.md) puts ST/HR before final parity;
 advanced R-28-04 class preservation follows ST/HR and does not block them.
 ST-02 waits for the minimal
 shared-contract/Boot prerequisites rather than generating duplicated DTOs and
