@@ -246,6 +246,11 @@ an unchanged Counter resetting is a failure. Incompatible hook/schema changes
 produce an explained reset. Class remount is the planned default refresh behavior;
 advanced class-state preservation remains a separate optional extension. Existing
 explicit class-checkpoint contracts are not removed or reclassified as complete.
+The existing loop's [atomic functional checkpoint validation](evidence/functional-checkpoint-validation.md)
+has focused local evidence for malformed-input rejection before pending state or
+readiness changes, with the old application still usable. This correctness fix
+does not implement the persistent compiler or establish the HR latency targets;
+publication is pending.
 Lazy-module
 generations must also obey [decision 0005](decisions/0005-lazy-module-boundary.md)
 and have a bounded retention strategy. A full reload used to recover from resource

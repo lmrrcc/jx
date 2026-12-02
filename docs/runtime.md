@@ -659,8 +659,16 @@ bootstrap does not require this export or enable hot replacement. See the
 [runtime migration](maven.md#development-runtime-attestation).
 The loader must capture before disposal, retain the checkpoint if candidate startup
 fails, and leave the old tree running on build/load failure. Runtime bounds cover
-4,096 component instances, 256 hooks per component, 128 tracked stores, one million
+4,096 component instances, 256 hooks per component, 128 tracked stores, 1,048,576
 UTF-16 code units per encoded state value, and eight MiB per whole checkpoint.
+Capture and restore validate the same complete JSON envelope before changing
+incoming checkpoints or readiness. Functional paths are unique and bounded to
+32,768 UTF-16 code units; hook kinds to 64 and schemas/store identifiers to 1,024.
+Unsupported hook slots retain their empty-schema/null-payload representation;
+an empty string remains valid encoded state. Capture rejects invalid structure
+before teardown, leaving the old application available. This structural check
+does not preflight future codecs or sandbox JavaScript getters and `toJSON`.
+See the [functional validation evidence](evidence/functional-checkpoint-validation.md).
 
 The browser suite's `HotApplication` fixture loads separate TeaVM module generations
 and checks scalar/keyed state, a controlled String form, reducers, a record containing

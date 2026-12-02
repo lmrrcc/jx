@@ -8,7 +8,10 @@ import org.teavm.jso.*;
 
 /** Development-only portable checkpoints across independent TeaVM runtimes. Enable through the dev
  * loader before main. Effects/refs/memos restart; only compatible scalar or explicitly coded state
- * transfers. No Java object, callback, DOM handle, or pending command crosses runtime generations. */
+ * transfers. No Java object, callback, DOM handle, or pending command crosses runtime generations.
+ * Capture and restore validate the same portable envelope. Invalid structural data is rejected
+ * before replacing pending checkpoints or readiness; capture rejection precedes loader teardown.
+ * This does not preflight a future application's codecs or sandbox JavaScript accessors/toJSON. */
 public final class HotReload {
     private static final boolean ENABLED = setup(HotRuntime.version());
     private HotReload() {}
@@ -139,8 +142,9 @@ public final class HotReload {
                 try { checkpoint.stores.push({id: id, signature: store.signature, schema: store.schema, payload: encoded(store.encode)}); }
                 catch (error) { hot.notice('Store reset: unsupported checkpoint for ' + id); }
             });
-            if (new TextEncoder().encode(JSON.stringify(checkpoint)).length > 8388608) throw new Error('JX checkpoint exceeds eight MiB');
-            return checkpoint;
+            // Do not emit a snapshot that restore would reject only after loader teardown.
+            // This stays outside the per-codec reset/notice policy above.
+            return validated(checkpoint);
         };
         hot.dispose = function() {
             requireOwnedExports();
@@ -150,8 +154,7 @@ public final class HotReload {
             hot.classOwners.clear();
             hot.resetReady();
         };
-        hot.restore = function(checkpoint) {
-            requireOwnedExports();
+        function validated(checkpoint) {
             var text = JSON.stringify(checkpoint);
             if (typeof text !== 'string') throw new Error('Invalid JX checkpoint');
             if (new TextEncoder().encode(text).length > 8388608) throw new Error('JX checkpoint exceeds eight MiB');
@@ -194,8 +197,12 @@ public final class HotReload {
                     throw new Error('Invalid JX store checkpoint');
                 storeIds.add(store.id);
             });
-            // Validation of every owner completes before any incoming registry or
-            // readiness state changes. A rejected payload cannot partially replace it.
+            return copy;
+        }
+        hot.restore = function(checkpoint) {
+            requireOwnedExports();
+            var copy = validated(checkpoint), classes = copy.classes === undefined ? [] : copy.classes;
+            // All owners are validated before any incoming registry or readiness changes.
             hot.incomingComponents.clear(); hot.incomingStores.clear();
             hot.incomingClasses.clear();
             hot.classRestoreClosed = false;

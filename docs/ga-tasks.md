@@ -20,6 +20,14 @@ default refresh behavior, not a runtime-parity exemption. The remaining React
 runtime parity and G0 order is unchanged. This supersedes the earlier request to
 block starter/autoreload on complete class-state preservation.
 
+Functional reload safety follow-up: [atomic checkpoint validation](evidence/functional-checkpoint-validation.md)
+is implemented locally on the published protocol with 104 JVM checks, three new
+Chrome cases and 29 existing hot regressions passing. Malformed hook/store input
+and overlong captured paths reject before pending-state changes or teardown;
+valid state still crosses independent TeaVM generations. Full Verify/publication
+remain pending. This is current-loop correctness, not HR-01–HR-10 completion or
+new advanced-class checkpoint qualification.
+
 Plan amendment, 24 November 2026: add a React-style welcome example, a Maven
 generator for a complete Java/.jx and Spring application, and a persistent fast
 development service integrated with the editors. The
@@ -815,6 +823,18 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | ✅ merged PR #47 at 7759933: 809 full bench checks, four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; local gate and both Verify checks passed |
 | R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | 🟡 partial: native class/context/Activity witness slice 05a is qualified locally; all other pair gaps remain open |
 | R-27-05a | Native normal/Pure classes with Context, Activity, class refs and Strict Mode | 🟡 local assertion slice8375ce3: 8focused projects pass19s; complete1089checks/223mode exclusions/164cases pass4.3m with71/6328 witnesses on this combined stack, including7new named pairs on both sides in client/hydrate/lazy; static HTML adds no pair credit; [evidence](evidence/class-context-interactions.md). Publication-chain integration, gate and Verify pending |
+
+R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
+focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
+with memo/context/effect behavior and reducer updates with memoized derived
+values. The native reference passes first; 190 JVM tests, TeaVM and eight focused
+Chrome projects pass. An existing reference-lazy page closed before its case
+loaded during the first full run; that run is not accepted. Both cases pass an
+unchanged 16-project recheck; the unchanged full rerun then passes 1,025 checks
+with 223 exclusions across 156 cases in 4.1 minutes. Exactly one case and four
+pair rows are added, with all earlier results unchanged: this stack records
+66/6,328 witnessed pairs. Selected-main integration, gate and Verify remain pending.
+See [the exact assertions and qualification](evidence/functional-hook-interactions.md).
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
