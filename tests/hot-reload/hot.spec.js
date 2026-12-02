@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cp, mkdir, mkdtemp, readFile, writeFile, unlink } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile, unlink, rename } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -179,6 +179,13 @@ test('100 text-only edits update through React without compilation, remounting o
     const app = path.join(project, 'src/main/jx/jx/example/starter/App.jx');
     const original = await readFile(app, 'utf8');
     const button = page.getByRole('button', { name: 'count is 0' });
+    // A text-only sample must publish one complete text revision. Truncate/write
+    // exposes an empty program to a concurrent watcher; that structural change is
+    // covered below, outside the zero-compilation timing interval.
+    const save = async text => {
+      const staged = path.join(project, 'target/jx/qualification-save.jx');
+      await writeFile(staged, text); await rename(staged, app);
+    };
     await button.click();
     const heading = await page.getByRole('heading').elementHandle();
     const initial = await (await fetch(url + '/__jx_dev/version')).json();
@@ -197,7 +204,7 @@ test('100 text-only edits update through React without compilation, remounting o
         if (globalThis.textUpdates > count) return resolve(globalThis.lastTextUpdate);
         window.addEventListener('jx:text-update', event => resolve(event.detail), { once: true });
       }), before);
-      await writeFile(app, original.replace('Vite + React</h1>', 'Text revision ' + index + '</h1>'));
+      await save(original.replace('Vite + React</h1>', 'Text revision ' + index + '</h1>'));
       const update = await committed;
       timings.push({ warmup: index < 5, elapsedMs: performance.now() - started, browserVisibleMs: update.visibleMs });
       await expect(page.getByRole('heading', { name: 'Text revision ' + index, exact: true })).toBeVisible();
@@ -214,18 +221,26 @@ test('100 text-only edits update through React without compilation, remounting o
     const second = await context.newPage();
     await second.goto(url);
     await expect(second.getByRole('heading', { name: 'Text revision 104' })).toBeVisible();
-    await writeFile(app, original.replace('Vite + React</h1>', '&lt;img src=x onerror=alert(1)&gt;</h1>'));
+    await save(original.replace('Vite + React</h1>', '&lt;img src=x onerror=alert(1)&gt;</h1>'));
     await expect(page.getByRole('heading')).toHaveText('<img src=x onerror=alert(1)>');
     await expect(second.getByRole('heading')).toHaveText('<img src=x onerror=alert(1)>');
     await expect(page.locator('h1 img')).toHaveCount(0);
     // Updates arriving while a prior paint acknowledgement is pending must be coalesced.
-    for (let index = 0; index < 5; index++) await writeFile(app, original.replace('Vite + React</h1>', 'Burst ' + index + '</h1>'));
+    for (let index = 0; index < 5; index++) await save(original.replace('Vite + React</h1>', 'Burst ' + index + '</h1>'));
     await expect(page.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
     await expect(second.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
+    // Deliberately hold a truncated file until the watcher diagnoses it. The
+    // last good application must remain interactive and recover after completion.
+    await writeFile(app, '');
+    await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
+    await expect(page.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
+    await save(original.replace('Vite + React</h1>', 'Recovered truncation</h1>'));
+    await expect(page.getByRole('heading', { name: 'Recovered truncation' })).toBeVisible();
+    await expect(page.locator('#__jx_dev_notice')).toHaveCount(0);
     await writeFile(app, original.replace('Vite + React</h1>', 'Broken</h2>'));
     await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');
     const failedStatus = await (await fetch(url + '/__jx_dev/version')).json();
-    await expect(page.getByRole('heading', { name: 'Burst 4' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Recovered truncation' })).toBeVisible();
     await writeFile(app, original.replace('Vite + React</h1>', 'Recovered text</h1>'));
     await expect(page.getByRole('heading', { name: 'Recovered text' })).toBeVisible();
     await expect(page.locator('#__jx_dev_notice')).toHaveCount(0);
