@@ -71,7 +71,7 @@ test('invalid functional and store checkpoints reject atomically before replacin
   expect(errors).toEqual([]);
 });
 
-for (const length of [256, 257]) test(`capture validates a real functional owner with ${length} hooks before teardown`, async ({page}) => {
+for (const length of [256, 257]) test(`functional hook capacity ${length} is enforced before checkpoint teardown`, async ({page}) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/hot');
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 0');
@@ -79,6 +79,13 @@ for (const length of [256, 257]) test(`capture validates a real functional owner
   // Long component names now hit the earlier native binding-path guard before mounting.
   await page.addInitScript(slots => { globalThis.hotFixtureCounterStateSlots = slots; }, length - 1);
   await page.goto('/hot');
+  if (length === 257) {
+    // The current runtime rejects this during rendering, before it can become a captured owner.
+    await expect.poll(() => errors.some(error => error.includes('JX hot hook capacity exceeded'))).toBe(true);
+    await expect(page.locator('#hot-counter-A')).toHaveCount(0);
+    expect(errors.every(error => error.includes('JX hot hook capacity exceeded'))).toBe(true);
+    return;
+  }
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 0');
   await page.locator('#hot-counter-A').click();
   await page.locator('#hot-model').click();
@@ -100,8 +107,7 @@ for (const length of [256, 257]) test(`capture validates a real functional owner
   });
   expect(captured.maximum).toBe(length);
   expect(captured.unchanged).toBe(true);
-  if (length === 257) expect(captured.error).toContain('Invalid JX functional checkpoint');
-  else expect(captured.error).toBeNull();
+  expect(captured.error).toBeNull();
   expect(await page.locator('#hot-counter-A').evaluate((node, old) => node === old, original)).toBe(true);
   await page.locator('#hot-counter-A').click();
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 2');
