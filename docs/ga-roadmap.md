@@ -109,6 +109,16 @@ merged in [PR #52](https://github.com/lmrrcc/jx/pull/52) as `8fdbed0` after the
 15-step local gate and both Verify checks passed on `f0b5a5b`.
 The `.jx` class-authoring PR #50 is merged as `3e1db97`.
 
+R-29-04 source `9ab1344` now qualifies exact automatic functional-tag locations,
+including same-line tags and retained/forwarded Views, through public TeaVM
+factories and real source maps. The selected 205-JVM/TeaVM build and 16 differential
+mode checks pass; targeted utility/clone/default and portal regressions pass.
+Maven's browser goal publishes original `.jx` coordinates/content. Lazy mode proves
+the two real mapping stages; its final-map publication, dependency-JAR debug
+metadata, hot attribution, fresh mutations and integrated gate/Verify remain open.
+This is a [focused source-site receipt](evidence/functional-source-sites.md), not
+a new full-matrix result or closure of R-29.
+
 Native class context (R-28-03a) now passes the integrated bench over `8fdbed0`:
 **855 checks, 169 skipped, 128 cases**, including eight context cells and all
 24 previous class cells. Pair evidence stays **54 / 6,328**, with no automatic
@@ -423,6 +433,93 @@ qualification remain open.
 Server data loading, typed HTTP mutations, SSR and hydration alone do not complete
 R-30. Re-estimate capacity and dates at the gates as its feasibility becomes known.
 
+The [suspended-hydration replay follow-up](evidence/server-form-progressive-replay.md)
+locally passes 185 JVM/TeaVM, six Node, 54 production Chrome and 18 actual
+development React checks. A Java client action calling a typed Server Function
+preserves queued form snapshots and chained previous state through hydration;
+native POST/permalink remains a separate exercised path. No runtime replacement
+or new pair credit is introduced. Main integration, mutation/gate/Verify and the
+remaining R-30 owner, protocol and transport work remain open.
+
+On 26 November, the locally qualified
+[R-30-04c2b3 Promise-props slice](evidence/flight-promise-props.md) extends the
+shared native-props contract with an explicit bounded result codec. The full RSC
+proof passes 44 Node and ten Chrome checks, including six new reference/JX browser
+checks for pending/resolved/null/rejected promises, stable adapter identity and
+concurrent request isolation. The native-string boundary was repaired after a
+real Flight/browser failure. Integration, mutation, push gate and Verify remain
+pending; File/temporary references, producer cancellation, rolling protocol
+compatibility and server-cache/router invalidation are still open. The feature
+pair ledger receives no new credit from this standalone protocol proof.
+
+The subsequent [R-30-04c3 request-ownership example](evidence/flight-request-cancellation.md)
+locally passes 48 Node and fourteen Chrome checks. It composes existing public
+React cache lifetime with an explicitly owned Java read: actual stream/browser
+abort and navigation away release that owner, while another request remains live
+and late completion is excluded. This does not claim automatic producer or
+database cancellation, production backpressure or a complete streaming host.
+Integration and release gates remain pending; R-30 stays partial.
+
+The [R-30-04c2b4 typed File slice](evidence/flight-file-props.md) preserves explicit
+filename/timestamp metadata alongside native Flight Blob bytes. Local qualification
+passes 176 JVM checks, independent TeaVM builds, 52 Node and all 18 RSC Chrome
+checks, including four new File witnesses. Per-slot limits and bounded owned reads do not limit allocation inside
+the Flight decoder. Programmatic Java-only creation, upload policy, larger or
+streaming files and temporary references remain separate open contracts.
+No parity or pair credit is inferred from this slice.
+
+The following [Java-only File factory](evidence/java-file-factory.md) adds
+programmatic creation from Java bytes without a `JSObject` in application code.
+Its combined proof passes 176 JVM, 54 Node and 22 Chrome checks, including native
+normalization and ownership comparisons. The extreme-timestamp regression also
+corrects the earlier File accessor. These local results do not close larger or
+streaming file support, upload authority, deployment or the overall R-30 track.
+
+The [R-30-04c2b6 Date/Instant slice](evidence/flight-date-props.md) passes 178 JVM
+tests, independent TeaVM builds, 58 Node and 30 Chrome checks. It preserves exact
+milliseconds across the native Date range and rejects finer precision, invalid
+native values and later payload mutation. Native Date setters and distinct
+identity for equal-valued Date objects remain unimplemented by this immutable
+Instant contract; temporary references and the broader R-30 gates remain open.
+No parity row or interaction credit is added.
+
+The subsequent [R-30-04c2b7 DateValue handle slice](evidence/flight-date-handles.md)
+locally qualifies distinct receiving identities, shared local aliases and native
+mutation through a typed Java handle (179 JVM, 62 Node, 34 Chrome). The native
+oracle exposes Invalid Date→null and loss of sender Date aliases; a declared
+envelope recovers invalid values without claiming raw native preservation.
+Temporary-reference ownership and R-30 integration/release qualification remain
+open. No pair credit or automatic scope exclusion is added.
+
+The [R-30-04c2b8 temporary-reference slice](evidence/temporary-reference-design.md)
+now has a bounded Java owner and real read-only Flight forwarding consumer.
+Local qualification passes 181 JVM checks plus independent TeaVM entries,
+65 Node checks and 42 Chrome checks, including eight new native/JX checks for
+exact identity, concurrent isolation, EOF gating, disposal and observer-error
+cleanup. The authenticated Server Function
+host and generated action contracts remain open, with no new pair credit.
+
+The [R-30-04c2b9 BigInt slice](evidence/flight-bigint-props.md) locally passes
+183 JVM tests plus independent TeaVM entries, 67 Node and 50 Chrome checks.
+The shared BigInteger contract preserves exact native values and React scalar
+comparison, including equal Java instances and distinct BigInt/Number values.
+Other native collection/binary values, authenticated temporary-reference actions
+and R-30 integration/release qualification remain open. No pair credit is added.
+
+The [R-30-04c2b10 binary slice](evidence/flight-binary-values.md) locally passes
+185 JVM checks plus independent TeaVM entries, 71 Node and 52 Chrome checks.
+ArrayBuffer/Uint8Array slots preserve exact native object identity and expose
+only their byte span, with immediate Java factory copies and explicit mutation.
+That slice leaves other typed arrays, DataView and nullable binary fields open;
+it adds no pair credit, main acceptance or complete R-30 claim.
+
+The [R-30-04c2b11 additional binary kinds](evidence/flight-binary-kinds.md) now
+locally pass 185 JVM checks plus independent TeaVM entries, 74 Node and 54 Chrome
+checks. Eleven additional kinds preserve exact bytes, aliases and bounded span
+mutations through actual Flight, including float and 64-bit integer payloads.
+Nullable slots, collection graphs, typed element convenience APIs, integration,
+mutations and release checks remain open. No pair credit is added.
+
 ## 2. Evidence at the starting line
 
 The implementation already proves `.jx → Java → javac → TeaVM → React` in a real
@@ -437,7 +534,7 @@ browser. It is an executable foundation, not a production framework yet.
 | Spring | Working example API | Optional supported starter/BOM, secure development, self-contained packaged application and deployment matrix |
 | Browser Java | Classes reached by the current fixtures execute under TeaVM | Method-level library certification, transitive dependency checks and size/correctness budgets |
 | Hot updates | Typed checkpoints, conservative resets, cancellation | Large application latency, generated codecs, foreign component/reset behavior and long-session qualification |
-| Editors | Native Java integration; IntelliJ Run gutter and bounded editing services | Broader Java action parity, VS Code gaps, debugging, workspace scale, compatibility maintenance |
+| Editors | Native Java integration; bounded IntelliJ method/class inheritance and Run gutters, JX-child hierarchy discovery with per-file candidate maintenance, editing services | Other Java gutter/action categories, VS Code gaps, debugging, workspace scale, full-query and module-projection latency, compatibility maintenance |
 | Release | Source, wrappers, configured CI, local packages; M1-30 external file-repository consumer accepted in PR84 after gate/Verify, with empty Maven cache, offline rebuild and Chrome | Published supported artifacts, independently reproduced CI, release security, upgrade/support policies |
 
 The recorded baseline includes 92 IntelliJ tests and a compatible Plugin Verifier

@@ -13,6 +13,25 @@ async function availablePort() {
   return port;
 }
 
+async function restrictedProfile(base, testRoot, workspace, extensions, installed, executable) {
+  // Keep the macOS IPC socket below its 103-byte path limit in isolated worktrees.
+  const restricted = path.join(testRoot, 'trust');
+  await fs.mkdir(path.join(restricted, 'User'), { recursive: true });
+  await fs.writeFile(path.join(restricted, 'User/settings.json'), JSON.stringify({
+    'security.workspace.trust.enabled': true,
+    'security.workspace.trust.startupPrompt': 'never',
+    'security.workspace.trust.emptyWindow': false
+  }));
+  // test-electron always adds --disable-workspace-trust. Launch the same IDE
+  // directly for this check so the real trust service remains enabled.
+  await execute(executable, [workspace, '--extensions-dir', extensions, '--user-data-dir', restricted,
+    `--extensionDevelopmentPath=${installed}`, `--extensionTestsPath=${path.join(base, 'out/test/suite.cjs')}`,
+    '--skip-welcome', '--skip-release-notes', '--disable-updates'], {
+    env: { ...process.env, JX_EDITOR_TEST: '1', JX_EXPECT_UNTRUSTED: '1' }, timeout: 60_000, maxBuffer: 8 * 1024 * 1024
+  });
+  console.log('PASS: packaged extension leaves Java stopped in an untrusted workspace.');
+}
+
 (async () => {
   const base = path.resolve(__dirname, '..');
   const testRoot = path.join(base, '.vscode-test');
@@ -20,6 +39,22 @@ async function availablePort() {
   const extensions = path.join(testRoot, 'extensions');
   const userData = path.join(testRoot, 'user-data');
   const repository = path.resolve(base, '../..');
+  const executableOption = process.argv.indexOf('--vscode');
+  const executable = executableOption < 0 ? process.env.VSCODE_EXECUTABLE_PATH : process.argv[executableOption + 1];
+  if (!executable) throw new Error('Pass --vscode or set VSCODE_EXECUTABLE_PATH; tests do not silently choose another IDE.');
+  const installed = path.join(extensions, 'lmrrcc.jx-language-0.2.0');
+  if (process.argv.includes('--native')) {
+    await execute('java', ['PrepareJavaBridge.java'], { cwd: base, timeout: 60_000, maxBuffer: 8 * 1024 * 1024 });
+    await require('./native-probe.cjs').run();
+    return;
+  }
+  if (process.argv.includes('--restricted-only')) {
+    // Resume a completed trusted run without rebuilding or launching its Maven dev task.
+    await fs.access(path.join(workspace, 'pom.xml'));
+    await fs.access(path.join(installed, 'package.json'));
+    await restrictedProfile(base, testRoot, workspace, extensions, installed, executable);
+    return;
+  }
   const javaProperties = await execute('java', ['-XshowSettings:properties', '-version']);
   const javaHome = /^\s*java\.home\s*=\s*(.+)$/m.exec(javaProperties.stderr)?.[1]?.trim();
   if (!javaHome) throw new Error('Tests require a full Java 25 JDK');
@@ -57,6 +92,14 @@ public final class NativeEditing {
   }
 }
 `);
+  const classFixtures = path.join(repository, 'tooling/test-fixtures/classes');
+  const classJx = path.join(module, 'src/main/jx/editor/classes');
+  const classJava = path.join(module, 'src/main/java/editor/classes');
+  await fs.mkdir(classJx, { recursive: true });
+  await fs.mkdir(classJava, { recursive: true });
+  for (const name of ['EditorClass.jx', 'ClassScreen.jx'])
+    await fs.copyFile(path.join(classFixtures, name), path.join(classJx, name));
+  await fs.copyFile(path.join(classFixtures, 'ClassUsage.java'), path.join(classJava, 'ClassUsage.java'));
   const parent = (await fs.readFile(path.join(repository, 'pom.xml'), 'utf8'))
     .replace(/<modules>[\s\S]*?<\/modules>/, '<modules><module>apps/counter-app</module></modules>');
   await fs.writeFile(path.join(workspace, 'pom.xml'), parent);
@@ -86,8 +129,6 @@ public final class NativeEditing {
     ['-B', '-ntp', '-f', path.join(module, 'pom.xml'), '-Dmaven.repo.local=' + path.join(repository, '.cache/maven-repository'), 'package'],
     { cwd: workspace, timeout: 180_000, maxBuffer: 16 * 1024 * 1024 });
   await fs.writeFile(path.join(module, 'target/generated-sources/jx/jx/example/counter/Foreign.java'), 'package jx.example.counter; public final class Foreign {}');
-  const executable = process.env.VSCODE_EXECUTABLE_PATH;
-  if (!executable) throw new Error('Set VSCODE_EXECUTABLE_PATH to the VS Code executable to test; tests do not silently download or change the target IDE.');
   const cli = resolveCliPathFromVSCodeExecutablePath(executable);
   const installedExtensions = path.join(require('node:os').homedir(), '.vscode/extensions');
   const javaExtension = process.env.JX_JAVA_EXTENSION || path.join(installedExtensions,
@@ -96,24 +137,11 @@ public final class NativeEditing {
   try { await fs.symlink(javaExtension, path.join(extensions, path.basename(javaExtension)), 'dir'); }
   catch (error) { if (error.code !== 'EEXIST') throw error; }
   await execute(cli, ['--install-extension', path.join(base, 'jx-language-0.2.0.vsix'), '--force', '--extensions-dir', extensions, '--user-data-dir', userData], { timeout: 60_000 });
-  const installed = path.join(extensions, 'lmrrcc.jx-language-0.2.0');
   await runTests({ vscodeExecutablePath: executable, extensionDevelopmentPath: installed,
     extensionTestsPath: path.join(base, 'out/test/suite.cjs'),
     launchArgs: [workspace, '--extensions-dir', extensions, '--user-data-dir', userData, '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates'],
-    extensionTestsEnv: { JX_EDITOR_TEST: '1', JX_DEV_PORT: String(devPort), JX_PREVIEW_FIXTURE: path.join(base, 'test/PreviewFixture.java') } });
-  const restricted = path.join(testRoot, 'restricted-user-data');
-  await fs.mkdir(path.join(restricted, 'User'), { recursive: true });
-  await fs.writeFile(path.join(restricted, 'User/settings.json'), JSON.stringify({
-    'security.workspace.trust.enabled': true,
-    'security.workspace.trust.startupPrompt': 'never',
-    'security.workspace.trust.emptyWindow': false
-  }));
-  // test-electron always adds --disable-workspace-trust. Launch the same IDE
-  // directly for this check so the real trust service remains enabled.
-  await execute(executable, [workspace, '--extensions-dir', extensions, '--user-data-dir', restricted,
-    `--extensionDevelopmentPath=${installed}`, `--extensionTestsPath=${path.join(base, 'out/test/suite.cjs')}`,
-    '--skip-welcome', '--skip-release-notes', '--disable-updates'], {
-    env: { ...process.env, JX_EDITOR_TEST: '1', JX_EXPECT_UNTRUSTED: '1' }, timeout: 60_000, maxBuffer: 8 * 1024 * 1024
-  });
-  console.log('PASS: packaged extension leaves Java stopped in an untrusted workspace.');
+    extensionTestsEnv: { JX_EDITOR_TEST: '1', JX_DEV_PORT: String(devPort),
+      JX_PREVIEW_FIXTURE: path.join(base, 'test/PreviewFixture.java'),
+      JX_CLASS_EDITOR_TEST: process.argv.includes('--classes') ? '1' : process.env.JX_CLASS_EDITOR_TEST ?? '' } });
+  await restrictedProfile(base, testRoot, workspace, extensions, installed, executable);
 })().catch(failure => { console.error(failure); process.exitCode = 1; });

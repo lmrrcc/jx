@@ -1,0 +1,36 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.Ref;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+import jx.react.React;
+import static jx.react.ViewTransitions.*;
+
+/** Java errors are observed at the same browser promise boundary as native React callbacks. */
+@Component
+public final class ViewTransitionErrors {
+    public static View render() {
+        State<Integer> value = Hooks.useState(0);
+        Ref<RuntimeException> marker = Hooks.useRef(new RuntimeException("transition-marker"));
+        Hooks.useEffect(() -> TransitionErrorObserver.install(marker.current()), Dependencies.none());
+        Handler update = (instance, types) -> {
+            Bench.log("error-callback:" + value.value());
+            if (value.value() == 1) throw marker.current();
+            return () -> { Bench.log("error-cleanup"); throw marker.current(); };
+        };
+        Options options = new Options(new TextName("error-boundary"),
+                new Classes(new FixedClass("held"), null, null, null, null), new Events(null, null, update, null));
+        return (
+            <main>
+                <style>{"::view-transition-group(.held){animation-duration:60s}"}</style>
+                <button onClick={event -> React.startTransition(() -> value.set(1))}>Throw in callback</button>
+                <button onClick={event -> React.startTransition(() -> value.set(2))}>Throw in cleanup</button>
+                {React.viewTransition(options, <p role="status">{value.value()}</p>)}
+            </main>
+        );
+    }
+}

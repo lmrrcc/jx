@@ -1,0 +1,23 @@
+package jx.fixture.rsc.server;
+
+import java.util.function.Function;
+import jx.Component;
+import jx.ComponentType;
+import jx.Promise;
+import jx.View;
+import jx.Views;
+import jx.fixture.rsc.DeferredProps;
+import jx.react.ReactCache;
+
+/** No read is started by rendering: the host supplies an already-owned operation. */
+@Component
+public final class CancellablePage {
+    private static final Function<StreamRequest, Promise<String>> READ = ReactCache.cache(request -> {
+        request.attach(ReactCache.cacheSignal());
+        return request.value();
+    });
+    public record Props(String label, ComponentType<DeferredProps> client, StreamRequest request) {}
+    public static View render(Props props) {
+        return Views.component(props.client(), new DeferredProps(props.label(), READ.apply(props.request())));
+    }
+}

@@ -27,7 +27,7 @@ const captured = page => page.evaluate(() => {
   catch (error) { return {error: error.message}; }
 });
 
-test('Pure checkpoints strict null state and invalid metadata reject before touching the live root', async ({page}) => {
+test('strict null props and state and invalid metadata reject before touching the live root', async ({page}) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await open(page);
@@ -42,12 +42,12 @@ test('Pure checkpoints strict null state and invalid metadata reject before touc
     try {
       return {calls, strictNull: globalThis.hotClassAdmission('strict-null'),
         metadata: globalThis.hotClassAdmission('invalid-metadata'),
-        pure: globalThis.hotClassAdmission('pure-state')};
+        props: globalThis.hotClassAdmission('null-props')};
     } finally { hot.capture = capture; hot.dispose = dispose; }
   });
   expect(attempts.strictNull).toContain('non-null');
   expect(attempts.metadata).toContain('signature');
-  expect(attempts.pure).toContain('Pure');
+  expect(attempts.props).toContain('non-null');
   expect(attempts.calls).toEqual([]);
   expect(await page.locator('#class-value').evaluate((node, old) => node === old, original)).toBe(true);
   await original.dispose();
@@ -254,24 +254,24 @@ test('reading a candidate runtime attestation does not initialize its applicatio
     return {before, after: globalThis.runtimeApplicationInitializations,
       protocol: candidate.hotRuntimeVersion, independent: candidate.main !== globalThis.hotFixtureModule.main};
   });
-  expect(result).toEqual({before: 1, after: 1, protocol: 2, independent: true});
+  expect(result).toEqual({before: 1, after: 1, protocol: 6, independent: true});
   expect(await page.locator('#class-value').evaluate((node, old) => node === old, original)).toBe(true);
   await original.dispose();
   await page.locator('#class-add').click();
   await expect(page.locator('#class-value')).toHaveText('1');
 });
 
-test('an older active runtime rejects the new candidate during evaluation before touching its DOM', async ({page}) => {
+for (const obsolete of [1, 3, 4, 5]) test('active protocol ' + obsolete + ' rejects the new candidate during evaluation before touching its DOM', async ({page}) => {
   await open(page);
   await page.locator('#class-add').click();
   const original = await page.locator('#class-value').elementHandle();
-  const failure = await page.evaluate(async () => {
+  const failure = await page.evaluate(async obsolete => {
     const hot = globalThis.__JX_HOT__, previous = hot.version;
-    hot.version = 1; // exact old runtime protocol; guard must run before candidate main.
+    hot.version = obsolete; // Old runtime protocol; guard must run before candidate main.
     try { await import('/application.js?old-protocol=' + crypto.randomUUID()); return 'accepted'; }
     catch (error) { return error.message; }
     finally { hot.version = previous; }
-  });
+  }, obsolete);
   expect(failure).toContain('load a fresh development page');
   expect(await page.locator('#class-value').evaluate((node, old) => node === old, original)).toBe(true);
   await original.dispose();

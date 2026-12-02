@@ -1,0 +1,55 @@
+package jx.fixture.rsc.client;
+
+import jx.ActionState;
+import jx.Component;
+import jx.ClientReference;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.ServerFormAction;
+import jx.ServerFunction;
+import jx.State;
+import jx.Ref;
+import jx.TransitionState;
+import jx.View;
+import jx.fixture.rsc.NoteContracts;
+import jx.fixture.rsc.NoteContracts.NoteState;
+import jx.fixture.rsc.NoteContracts.PreviewInput;
+import jx.fixture.rsc.NoteContracts.PreviewOutput;
+import jx.react.React;
+
+/** The application has Java domain records and logic; transport stays in the framework. */
+@Component
+@ClientReference(id = "notes.form.v1", module = "notes-client", exportName = "NotesForm", propsSchema = "notes-form-props.v1")
+public final class NotesForm {
+    public record Props(ServerFunction<PreviewInput,PreviewOutput> preview, ServerFormAction<NoteState> save, String note) {}
+    public static View render(Props props) {
+        State<String> title = Hooks.useState("First note");
+        State<String> preview = Hooks.useState("not requested");
+        TransitionState transition = Hooks.useTransition();
+        ActionState<NoteState> action = Hooks.useActionState(props.save(), NoteContracts.INITIAL);
+        Ref<NoteState> committed = Hooks.useRef(null);
+        State<Integer> pulse = Hooks.useState(0);
+        boolean sameSnapshot = committed.current() == null || committed.current() == action.state();
+        Hooks.useLayoutEffect(() -> { committed.set(action.state()); return null; }, Dependencies.of(action.state()));
+        return (
+            <main>
+                <h1>Java Server Functions</h1>
+                <form action={action.action()}>
+                    <input type="hidden" name="note" value={props.note()} />
+                    <label>Title<input name="title" value={title.value()} onChange={event -> title.set(event.currentTarget().value())} /></label>
+                    <button type="submit">Save note</button>
+                    <NotesFormProgress />
+                </form>
+                <p data-testid="saved">{action.state().title() + ":" + action.state().version() + ":" + action.state().status().name()}</p>
+                <p data-testid="action-pending">{String.valueOf(action.pending())}</p>
+                <button onClick={event -> transition.startAsync(() -> props.preview().call(new PreviewInput(title.value()))
+                    .map(result -> { React.startTransition(() -> preview.set(result.title())); return null; }))}>Preview on server</button>
+                <p data-testid="preview">{preview.value()}</p>
+                <p data-testid="preview-pending">{String.valueOf(transition.pending())}</p>
+                <button onClick={event -> pulse.update(value -> value + 1)}>Rerender form</button>
+                <p data-testid="state-identity">{sameSnapshot ? "same" : "changed"}</p>
+                <p data-testid="pulse">{pulse.value()}</p>
+            </main>
+        );
+    }
+}

@@ -8,7 +8,10 @@ import org.teavm.jso.*;
 
 /** Development-only portable checkpoints across independent TeaVM runtimes. Enable through the dev
  * loader before main. Effects/refs/memos restart; only compatible scalar or explicitly coded state
- * transfers. No Java object, callback, DOM handle, or pending command crosses runtime generations. */
+ * transfers. No Java object, callback, DOM handle, or pending command crosses runtime generations.
+ * Capture and restore validate the same portable envelope. Invalid structural data is rejected
+ * before replacing pending checkpoints or readiness; capture rejection precedes loader teardown.
+ * This does not preflight a future application's codecs or sandbox JavaScript accessors/toJSON. */
 public final class HotReload {
     private static final boolean ENABLED = setup(HotRuntime.version());
     private HotReload() {}
@@ -33,8 +36,12 @@ public final class HotReload {
         if (Objects.requireNonNull(value).isBlank() || value.length() > 1024) throw new IllegalArgumentException("Invalid hot-state identifier/schema");
     }
     static boolean enabled() { return ENABLED; }
+    /** Caller-owned native instances cannot be assigned a stable Java ownership path implicitly. */
+    static void exportedOwner() { if (ENABLED) exportedOwnerNative(); }
     static void classStateReset(String path) { if (ENABLED) classStateResetNative(path); }
-    static JSObject begin(String path, String signature, boolean root) { return ENABLED ? beginNative(path, signature, root) : null; }
+    static JSObject begin(String path, String signature, boolean root, JSObject token) { return ENABLED ? beginNative(path, signature, root, token) : null; }
+    static JSObject bindingRoot() { return ENABLED ? bindingRootNative() : null; }
+    static String bindingOwner() { return ENABLED ? bindingOwnerNative() : ""; }
     static void end(JSObject frame) { if (frame != null) endNative(frame); }
     static void commit(JSObject frame) { if (frame != null) commitNative(frame); }
     static JSObject slot(String kind) { return ENABLED ? slotNative(kind) : null; }
@@ -66,12 +73,14 @@ public final class HotReload {
         if (!hot || !hot.enabled) return false;
         if (hot.version && hot.version !== expectedVersion) throw new Error('Incompatible JX hot runtime; load a fresh development page');
         if (hot.version) {
-            if (!(hot.classOwners instanceof Map) || !(hot.incomingClasses instanceof Map) || !hot.classRootContext)
+            if (!(hot.classOwners instanceof Map) || !(hot.incomingClasses instanceof Map)
+                || !(hot.exportedOwners instanceof Set) || !hot.classRootContext)
                 throw new Error('Incomplete JX hot runtime; load a fresh development page');
             return true;
         }
         hot.version = expectedVersion;
         hot.components = new Map(); hot.stores = new Map(); hot.roots = new Map();
+        hot.exportedOwners = new Set();
         hot.classRootContext = React.createContext(null);
         hot.classOwners = new Map(); hot.incomingClasses = new Map(); hot.classRestoreClosed = false;
         hot.incomingComponents = new Map(); hot.incomingStores = new Map(); hot.current = null;
@@ -80,6 +89,10 @@ public final class HotReload {
         hot.resetReady = function() { hot.failure = null; hot.readyPromise = new Promise(function(resolve, reject) { hot.resolveReady = resolve; hot.rejectReady = reject; }); };
         hot.fail = function(error) { hot.failure = String(error); hot.rejectReady(new Error(hot.failure)); };
         hot.resetReady(); hot.ready = function() { return hot.readyPromise; };
+        function requireOwnedExports() {
+            if (hot.exportedOwners.size)
+                throw new Error('Exported React component has no qualified checkpoint owner (including external roots); unmount it before hot replacement');
+        }
         function encoded(encode) {
             var value = encode();
             if (typeof value !== 'string' || value.length > 1048576) throw new Error('Invalid or oversized state checkpoint');
@@ -102,7 +115,17 @@ public final class HotReload {
                 checkpoint.classes.push({path: owner.path, signature: journal.signature,
                     schema: journal.schema, payload: journal.payload});
             });
-            hot.components.forEach(function(frame) {
+            requireOwnedExports();
+            var componentPaths = new Set(checkpoint.classes.map(function(value) { return value.path; }));
+            hot.components.forEach(function(owner) {
+                if (!owner.root || owner.root.closed || hot.roots.get(owner.root.id) !== owner.root)
+                    throw new Error('Functional checkpoint capture unqualified: component owner is outside a JX-owned root');
+                var frame = owner.frame;
+                if (!owner.connected || !frame)
+                    throw new Error('Functional checkpoint capture unqualified: component owner is disconnected');
+                if (typeof frame.path !== 'string' || !frame.path || frame.path.length > 32768 || componentPaths.has(frame.path))
+                    throw new Error('Functional checkpoint capture unqualified: invalid or duplicate owner path');
+                componentPaths.add(frame.path);
                 if (!frame.signature) { hot.notice('State reset: missing component signature for ' + frame.path); return; }
                 try {
                     var hooks = frame.hooks.map(function(slot) {
@@ -119,21 +142,26 @@ public final class HotReload {
                 try { checkpoint.stores.push({id: id, signature: store.signature, schema: store.schema, payload: encoded(store.encode)}); }
                 catch (error) { hot.notice('Store reset: unsupported checkpoint for ' + id); }
             });
-            if (new TextEncoder().encode(JSON.stringify(checkpoint)).length > 8388608) throw new Error('JX checkpoint exceeds eight MiB');
-            return checkpoint;
+            // Do not emit a snapshot that restore would reject only after loader teardown.
+            // This stays outside the per-codec reset/notice policy above.
+            return validated(checkpoint);
         };
         hot.dispose = function() {
+            requireOwnedExports();
             Array.from(hot.roots.values()).forEach(function(root) { root.stop(); });
             Array.from(hot.stores.values()).forEach(function(store) { store.stop(); });
             hot.components.clear(); hot.stores.clear(); hot.roots.clear(); hot.current = null;
             hot.classOwners.clear();
             hot.resetReady();
         };
-        hot.restore = function(checkpoint) {
+        function validated(checkpoint) {
             var text = JSON.stringify(checkpoint);
+            if (typeof text !== 'string') throw new Error('Invalid JX checkpoint');
             if (new TextEncoder().encode(text).length > 8388608) throw new Error('JX checkpoint exceeds eight MiB');
             var copy = JSON.parse(text);
-            if (copy.version !== 1 || !Array.isArray(copy.components) || !Array.isArray(copy.stores) || copy.components.length > 4096 || copy.stores.length > 128) throw new Error('Invalid JX checkpoint');
+            if (!copy || typeof copy !== 'object' || Array.isArray(copy) || copy.version !== 1
+                || !Array.isArray(copy.components) || !Array.isArray(copy.stores)
+                || copy.components.length > 4096 || copy.stores.length > 128) throw new Error('Invalid JX checkpoint');
             var classes = copy.classes === undefined ? [] : copy.classes;
             if (!Array.isArray(classes) || classes.length + copy.components.length > 4096) throw new Error('Invalid JX class checkpoint count');
             var paths = new Set();
@@ -145,6 +173,36 @@ public final class HotReload {
                     throw new Error('Invalid JX class checkpoint');
                 paths.add(value.path);
             });
+            function boundedString(value, maximum, empty) {
+                return typeof value === 'string' && (empty || value.length > 0) && value.length <= maximum;
+            }
+            copy.components.forEach(function(frame) {
+                if (!frame || Array.isArray(frame) || !boundedString(frame.path, 32768, false)
+                    || !boundedString(frame.signature, 8388608, false) || paths.has(frame.path)
+                    || !Array.isArray(frame.hooks) || frame.hooks.length > 256)
+                    throw new Error('Invalid JX functional checkpoint');
+                paths.add(frame.path);
+                frame.hooks.forEach(function(slot) {
+                    if (!slot || Array.isArray(slot) || !boundedString(slot.kind, 64, false)
+                        || !boundedString(slot.schema, 1024, true)
+                        || (slot.schema === '' ? slot.payload !== null : !boundedString(slot.payload, 1048576, true)))
+                        throw new Error('Invalid JX hook checkpoint');
+                });
+            });
+            var storeIds = new Set();
+            copy.stores.forEach(function(store) {
+                if (!store || Array.isArray(store) || !boundedString(store.id, 1024, false)
+                    || !boundedString(store.signature, 1024, false) || !boundedString(store.schema, 1024, false)
+                    || !boundedString(store.payload, 1048576, true) || storeIds.has(store.id))
+                    throw new Error('Invalid JX store checkpoint');
+                storeIds.add(store.id);
+            });
+            return copy;
+        }
+        hot.restore = function(checkpoint) {
+            requireOwnedExports();
+            var copy = validated(checkpoint), classes = copy.classes === undefined ? [] : copy.classes;
+            // All owners are validated before any incoming registry or readiness changes.
             hot.incomingComponents.clear(); hot.incomingStores.clear();
             hot.incomingClasses.clear();
             hot.classRestoreClosed = false;
@@ -155,20 +213,45 @@ public final class HotReload {
         };
         return true;
         """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native boolean setup(int expectedVersion);
-    @JSBody(params = {"path", "signature", "root"}, script = """
+    @JSBody(script = """
+        var identity = React.useRef(null);
+        if (identity.current === null) identity.current = {};
+        var owner = identity.current;
+        React.useInsertionEffect(function() {
+            var owners = globalThis.__JX_HOT__.exportedOwners;
+            if (owners.size >= 4096 && !owners.has(owner)) throw new Error('JX exported component capacity exceeded');
+            owners.add(owner);
+            return function() { owners.delete(owner); };
+        }, []);
+        """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void exportedOwnerNative();
+    @JSBody(params = {"path", "signature", "root", "token"}, script = """
         var hot = globalThis.__JX_HOT__;
         var previous = hot.current;
         var saved = hot.incomingComponents.get(path);
         if (saved && (!signature || saved.signature !== signature)) { hot.notice('State reset: component signature changed for ' + path); saved = null; }
-        var frame = {path: path, signature: signature, root: root, previous: previous, hooks: [], views: 0, saved: saved};
+        var frame = {path: path, signature: signature, root: root, token: token, previous: previous, hooks: [], views: 0, saved: saved};
         hot.current = frame; return frame;
-        """) private static native JSObject beginNative(String path, String signature, boolean root);
+        """) private static native JSObject beginNative(String path, String signature, boolean root, JSObject token);
+    @JSBody(script = "var frame = globalThis.__JX_HOT__.current; return frame ? frame.token : null;")
+    private static native JSObject bindingRootNative();
+    @JSBody(script = "var frame = globalThis.__JX_HOT__.current; return frame ? frame.path : '';")
+    private static native String bindingOwnerNative();
     @JSBody(params = "frame", script = "globalThis.__JX_HOT__.current = frame.previous;") private static native void endNative(JSObject frame);
     @JSBody(params = "frame", script = """
+        var identity = React.useRef(null);
+        if (identity.current === null) identity.current = {root: null, frame: null, connected: false};
+        var owner = identity.current;
+        React.useInsertionEffect(function() {
+            var hot = globalThis.__JX_HOT__;
+            if (hot.components.size >= 4096 && !hot.components.has(owner)) throw new Error('JX hot component capacity exceeded');
+            owner.root = frame.token;
+            hot.components.set(owner, owner);
+            return function() { hot.components.delete(owner); owner.connected = false; owner.frame = null; };
+        }, [frame.token]);
         React.useLayoutEffect(function() {
             var hot = globalThis.__JX_HOT__;
-            if (hot.components.size >= 4096 && !hot.components.has(frame.path)) throw new Error('JX hot component capacity exceeded');
-            hot.components.set(frame.path, frame); hot.incomingComponents.delete(frame.path);
+            owner.frame = frame; owner.connected = true;
+            hot.incomingComponents.delete(frame.path);
             if (frame.root) {
                 hot.classRestoreClosed = true;
                 Array.from(hot.incomingComponents.keys()).forEach(function(path) { if (path.indexOf(frame.path + '/') === 0) hot.incomingComponents.delete(path); });
@@ -176,7 +259,7 @@ public final class HotReload {
                 if (hot.incomingClasses.size) hot.fail(new Error('Class checkpoint restore unqualified: incoming owners did not commit in the initial tree'));
                 else requestAnimationFrame(function() { requestAnimationFrame(function() { ready(); }); });
             }
-            return function() { if (hot.components.get(frame.path) === frame) hot.components.delete(frame.path); };
+            return function() { if (owner.frame === frame) owner.connected = false; };
         });
         """, imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void commitNative(JSObject frame);
     @JSBody(params = "kind", script = """
@@ -200,11 +283,11 @@ public final class HotReload {
     @JSBody(params = {"name", "key", "position", "container"}, script = "var frame = globalThis.__JX_HOT__.current; return (frame ? frame.path : 'external') + '/' + (key === null ? position : container + '/key:' + encodeURIComponent(key)) + '/component:' + encodeURIComponent(name);") private static native String childPathNative(String name, String key, String position, String container);
     @JSBody(params = {"container", "key"}, script = "return container + '/key:' + encodeURIComponent(key);") private static native String keyedPositionNative(String container, String key);
     @JSBody(params = {"root", "name"}, script = "return 'root:' + encodeURIComponent(root) + '/component:' + encodeURIComponent(name);") private static native String rootPathNative(String root, String name);
-    @JSBody(params = "id", script = "return {id: id, stop: null};") private static native JSObject rootTokenNative(String id);
+    @JSBody(params = "id", script = "return {id: id, stop: null, bindings: new WeakMap(), closed: false};") private static native JSObject rootTokenNative(String id);
     @JSBody(params = {"tree", "token"}, script = "return React.createElement(globalThis.__JX_HOT__.classRootContext.Provider, {value: token}, tree);",
             imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject ownedTreeNative(JSObject tree, JSObject token);
     @JSBody(params = {"id", "stop", "token"}, script = "var hot = globalThis.__JX_HOT__; if (hot.roots.has(id)) throw new Error('Duplicate JX hot root: ' + id); token.stop = stop; hot.roots.set(id, token);") private static native void rootNative(String id, Stop stop, JSObject token);
-    @JSBody(params = "id", script = "globalThis.__JX_HOT__.roots.delete(id);") private static native void forgetRootNative(String id);
+    @JSBody(params = "id", script = "var roots = globalThis.__JX_HOT__.roots, token = roots.get(id); if (token) { token.closed = true; token.bindings = null; } roots.delete(id);") private static native void forgetRootNative(String id);
     @JSBody(params = {"id", "signature", "schema"}, script = "var hot = globalThis.__JX_HOT__; var value = hot.incomingStores.get(id); hot.incomingStores.delete(id); if (!value) return null; if (value.signature !== signature || value.schema !== schema || typeof value.payload !== 'string') { hot.notice('Store reset: schema/signature changed for ' + id); return null; } return value.payload;") private static native String storePayload(String id, String signature, String schema);
     @JSBody(params = {"id", "signature", "schema", "encode", "stop"}, script = "var hot = globalThis.__JX_HOT__; if (hot.stores.size >= 128 || hot.stores.has(id)) throw new Error('Duplicate or excessive JX hot stores'); var token = {signature: signature, schema: schema, encode: encode, stop: stop}; hot.stores.set(id, token); return token;") private static native JSObject trackStoreNative(String id, String signature, String schema, Encoder encode, Stop stop);
     @JSBody(params = {"id", "token"}, script = "var stores = globalThis.__JX_HOT__.stores; if (stores.get(id) === token) stores.delete(id);") private static native void untrackStore(String id, JSObject token);

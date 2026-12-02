@@ -1,0 +1,28 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Context;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+
+/** Ordinary functional components combine context, reducer, memo and effect lifetimes. */
+@Component
+public final class FunctionalHookInteractions {
+    static final Context<Integer> STEP = Hooks.createContext(1);
+
+    public static View render() {
+        State<Integer> step = Hooks.useState(1);
+        State<Integer> noise = Hooks.useState(0);
+        State<Boolean> visible = Hooks.useState(true);
+        return (
+            <main>
+                <button onClick={event -> noise.update(value -> value + 1)}>Unrelated update</button>
+                <button onClick={event -> step.update(value -> value + 1)}>Change step</button>
+                <button onClick={event -> visible.update(value -> !value)}>Toggle worker</button>
+                {STEP.provide(step.value(), visible.value()
+                    ? <FunctionalHookWorker noise={noise.value()} /> : null)}
+            </main>
+        );
+    }
+}

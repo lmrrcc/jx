@@ -1,0 +1,33 @@
+package jx.conformance.cases;
+
+import jx.*;
+import org.teavm.jso.JSObject;
+
+@Component
+public final class ClassLiveDefaults {
+    public static View render() {
+        State<Integer> pulse=Hooks.useState(0);
+        State<Boolean> explicitNull=Hooks.useState(false);
+        State<String> failure=Hooks.useState("uninspected");
+        JSObject normalRaw=Hooks.useMemo(() -> LiveDefaultsFixture.retained(false,"normal-raw",true),Dependencies.none());
+        JSObject normalResolved=Hooks.useMemo(() -> LiveDefaultsFixture.retained(false,"normal-resolved",false),Dependencies.none());
+        JSObject pureRaw=Hooks.useMemo(() -> LiveDefaultsFixture.retained(true,"pure-raw",true),Dependencies.none());
+        JSObject pureResolved=Hooks.useMemo(() -> LiveDefaultsFixture.retained(true,"pure-resolved",false),Dependencies.none());
+        return (<main>
+            <button onClick={event -> LiveDefaultsFixture.replace("second")}>Replace live defaults</button>
+            <button onClick={event -> LiveDefaultsFixture.replace(null)}>Remove live defaults</button>
+            <button onClick={event -> LiveDefaultsFixture.replace("third")}>Restore live defaults</button>
+            <button onClick={event -> pulse.update(value -> value+1)}>Pulse live parent</button>
+            <button onClick={event -> explicitNull.set(true)}>Use explicit null live props</button>
+            <button onClick={event -> failure.set(LiveDefaultsFixture.rejectLockedAssignment())}>Try locked default assignment</button>
+            <output data-testid="live-pulse">{pulse.value()}</output>
+            <output data-testid="live-failure">{failure.value()}</output>
+            {LiveDefaultsFixture.fresh(false,"normal-fresh",explicitNull.value())}
+            {LiveDefaultsFixture.retained(normalRaw)}
+            {LiveDefaultsFixture.retained(normalResolved)}
+            {LiveDefaultsFixture.fresh(true,"pure-fresh",explicitNull.value())}
+            {LiveDefaultsFixture.retained(pureRaw)}
+            {LiveDefaultsFixture.retained(pureResolved)}
+        </main>);
+    }
+}

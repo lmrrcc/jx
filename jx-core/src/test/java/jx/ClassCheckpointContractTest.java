@@ -119,7 +119,7 @@ class ClassCheckpointContractTest {
         assertThrows(NumberFormatException.class, () -> replacement.checkpoint().codec().decode("invalid"));
     }
 
-    @Test void checkpointDoesNotRelaxPatchOwnershipOrAdmitUnqualifiedPureClasses() {
+    @Test void checkpointDoesNotRelaxPatchOwnershipOrChangePureKind() {
         var configured = plain().withStateCheckpoint("counter", CODEC);
         ClassSchema<Model> foreign = schema();
         var props = configured.withDerivedStateFromProps((next, pending) -> foreign.patch());
@@ -129,7 +129,10 @@ class ClassCheckpointContractTest {
         assertThrows(IllegalArgumentException.class,
                 () -> error.deriveStateFromError(new IllegalStateException()));
         var pure = ClassComponentType.pure("Pure", MODEL, MODEL, PurePeer::new, Set.of());
-        assertThrows(IllegalArgumentException.class, () -> pure.withStateCheckpoint("pure", CODEC));
+        var pureCheckpoint = pure.withStateCheckpoint("pure", CODEC);
+        assertTrue(pureCheckpoint.pure());
+        assertSame(CODEC, pureCheckpoint.checkpoint().codec());
+        assertFalse(pureCheckpoint.lifecycle(ClassComponentType.Lifecycle.SHOULD_UPDATE));
         assertNull(pure.checkpoint()); assertTrue(pure.pure());
     }
 

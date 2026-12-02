@@ -1,0 +1,33 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.DomRef;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+
+/** Hook state and uncontrolled input belong to this mounted portal instance. */
+@Component
+public final class SuspendedPortalPanel {
+    public record Props(CombinedPortalSuspense.Gate gate, DomRef input) {}
+
+    public static View render(Props props) {
+        State<Integer> count = Hooks.useState(0);
+        String data = props.gate() == null ? "initial" : Hooks.use(props.gate().value());
+        Hooks.useLayoutEffect(() -> {
+            if (props.input().current() == null) throw new IllegalStateException("Missing committed portal input");
+            Bench.log("suspended-portal-layout:" + data);
+            return () -> Bench.log("suspended-portal-cleanup:" + data);
+        }, Dependencies.of(data, props.input()));
+        return (
+            <section data-testid="suspended-portal-panel">
+                <p data-testid="suspended-portal-data">{data}</p>
+                <button data-testid="suspended-portal-count" onClick={event -> count.update(value -> value + 1)}>{count.value()}</button>
+                <label for="suspended-portal-draft">Suspended portal draft</label>
+                <input id="suspended-portal-draft" ref={props.input()} defaultValue="initial draft" />
+            </section>
+        );
+    }
+}

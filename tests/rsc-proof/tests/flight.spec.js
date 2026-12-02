@@ -23,8 +23,11 @@ test('Flight renders server content and resolves an interactive client component
   await page.getByRole('button', {name: 'alpha: 6'}).click();
   await expect(page.getByRole('button', {name: 'alpha: 7'})).toBeVisible();
   expect(chunks.length).toBeGreaterThan(0);
-  expect(await page.evaluate(() => typeof globalThis.__jxRscClient?.Counter === 'function'))
-    .toBe(info.project.name === 'jx');
+  if (info.project.name === 'jx') {
+    expect(payload).toContain('counter-props-v1');
+    expect(payload).toContain('__jxProps');
+    expect(payload).not.toContain('javaObject');
+  }
   expect(errors).toEqual([]);
 });
 

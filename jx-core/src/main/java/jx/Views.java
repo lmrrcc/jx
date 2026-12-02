@@ -3,6 +3,8 @@ package jx;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.UnaryOperator;
+import jx.spi.ViewConstruction;
 
 /** Factories for Java-authored views. Strings are text, never HTML. As in React, a null or boolean
  * child renders nothing but keeps its position, and a collection child holds one position. */
@@ -13,12 +15,12 @@ public final class Views {
         return new View.Element(tag, attributes, children(children));
     }
     public static <P> View component(ComponentType<P> component, P props) { return component(component, props, null); }
-    public static <P> View component(ComponentType<P> component, P props, String key) { return new View.ComponentView<>(component, props, key); }
+    public static <P> View component(ComponentType<P> component, P props, String key) { return componentView(component, props, key); }
     public static <P,S,C extends ClassComponent<P,S,?>> View component(ClassComponentType<P,S,C> component, P props) {
         return component(component, props, null, null);
     }
     public static <P,S,C extends ClassComponent<P,S,?>> View component(ClassComponentType<P,S,C> component,
-            P props, String key, ClassRef<C> ref) { return new View.ClassComponentView<>(component, props, key, ref); }
+            P props, String key, ClassRef<C> ref) { return componentView(component, props, key, ref); }
     /** Describes a class element with raw input properties. Missing/undefined fields remain
      * raw in this Java description; React applies native defaults before the class's strict
      * props schema is decoded. Invalid unresolved props fail before Java peer construction.
@@ -39,7 +41,7 @@ public final class Views {
     public static <P,S,C extends ClassComponent<P,S,?>> View.ClassPropsView<P,S,C> cloneClassProps(
             View.ClassPropsView<P,S,C> element, ClassProps<P> overrides) {
         Objects.requireNonNull(element, "element");
-        return cloneClassProps(element, overrides, null, element.ref());
+        return copyClassProps(element, overrides, null, element.ref(), false);
     }
     /** Copies raw class input with explicit ref replacement: null removes the ref.
      * Null replacementKey retains the original; a non-null key changes native identity.
@@ -47,16 +49,43 @@ public final class Views {
      * native defaults. No lifecycle or ref callbacks run during this operation. */
     public static <P,S,C extends ClassComponent<P,S,?>> View.ClassPropsView<P,S,C> cloneClassProps(
             View.ClassPropsView<P,S,C> element, ClassProps<P> overrides, String replacementKey, ClassRef<C> ref) {
+        return copyClassProps(element, overrides, replacementKey, ref, true);
+    }
+    private static <P,S,C extends ClassComponent<P,S,?>> View.ClassPropsView<P,S,C> copyClassProps(
+            View.ClassPropsView<P,S,C> element, ClassProps<P> overrides, String replacementKey,
+            ClassRef<C> ref, boolean refReplaced) {
         Objects.requireNonNull(element, "element");
         ClassProps<P> combined = element.overrides() == null ? ClassProps.empty(element.component().propsSchema()) : element.overrides();
         if (overrides != null) combined = combined.overlay(overrides);
-        return new View.ClassPropsView<>(element.component(), element.input(),
+        var copy = new View.ClassPropsView<>(element.component(), element.input(),
                 replacementKey == null ? element.key() : replacementKey, ref, combined);
+        ViewConstruction.copied(copy, element, refReplaced);
+        return copy;
+    }
+    /** A component description retaining its props type for subsequent typed copying.
+     * Construction does not invoke the component. The original {@code component} factories
+     * retain their {@code View} return descriptor for binary compatibility. */
+    public static <P> View.ComponentView<P> componentView(ComponentType<P> component, P props) {
+        return componentView(component, props, null);
+    }
+    /** As {@link #componentView(ComponentType, Object)}, with a nullable reconciliation key. */
+    public static <P> View.ComponentView<P> componentView(ComponentType<P> component, P props, String key) {
+        return new View.ComponentView<>(component, props, key);
+    }
+    /** A typed native class description, with validated props and no constructed peer. */
+    public static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> componentView(
+            ClassComponentType<P,S,C> component, P props) {
+        return componentView(component, props, null, null);
+    }
+    /** As {@link #componentView(ClassComponentType, Object)}, with a nullable key and class ref. */
+    public static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> componentView(
+            ClassComponentType<P,S,C> component, P props, String key, ClassRef<C> ref) {
+        return new View.ClassComponentView<>(component, props, key, ref);
     }
     /** Typed counterpart of React's {@code cloneElement} for a DOM element: a copy with
      * {@code extra} merged over its attributes, including key and ref, and with its children
-     * replaced when any are given. Component views carry a typed Props record; build a new one
-     * instead of cloning.
+     * replaced when any are given. Typed component descriptions have separate overloads whose
+     * props updater constructs a checked Java value instead of an untyped property map.
      * @throws IllegalArgumentException when the view is not a DOM element */
     public static View cloneElement(View element, Attributes extra, Object... children) {
         String replacement = element instanceof View.Keyed keyed ? keyed.key() : null;
@@ -66,7 +95,64 @@ public final class Views {
         View copy = new View.Element(original.tag(), original.attributes().merge(extra),
                 children.length == 0 ? original.children() : children(children));
         boolean explicitKey = extra != null && extra.entries().stream().anyMatch(entry -> entry.name().equals("key"));
-        return replacement == null || explicitKey ? copy : new View.Keyed(copy, replacement);
+        if (replacement != null && !explicitKey) copy = new View.Keyed(copy, replacement);
+        boolean explicitRef = extra != null && extra.entries().stream().anyMatch(entry -> entry.name().equals("ref"));
+        ViewConstruction.copied(copy, element, explicitRef);
+        return copy;
+    }
+    /** Copies a typed functional component description, preserving its descriptor and key.
+     * A null updater retains the original props object. Otherwise it runs exactly once now;
+     * its result (including null) becomes the new props and its failure propagates unchanged.
+     * The updater must not mutate the original props, and must be pure when called in render.
+     * No component is invoked and the original description is never changed.
+     *
+     * <p>Children and functional refs belong to the typed props value: retain or replace them
+     * explicitly when constructing the result. This is a typed Java equivalent of a props
+     * override, not reflection-based field merging. For example:
+     * {@code Views.cloneElement(original, p -> new Props("changed", p.children(), p.ref()))}.
+     * Start with {@link #componentView(ComponentType, Object)} to retain the props type.
+     * @throws NullPointerException when element is null
+     */
+    public static <P> View.ComponentView<P> cloneElement(View.ComponentView<P> element, UnaryOperator<P> props) {
+        return cloneElementWithKey(element, props, null);
+    }
+    /** As {@link #cloneElement(View.ComponentView, UnaryOperator)}, optionally replacing the reconciliation key. A null
+     * replacement retains the old key; a non-null string supplies the complete new key.
+     * Changing it makes React remount the component. The literal key {@code "null"}, if
+     * wanted, is a string; a nullable Java argument is not a JavaScript scalar conversion. */
+    public static <P> View.ComponentView<P> cloneElementWithKey(View.ComponentView<P> element,
+            UnaryOperator<P> props, String replacementKey) {
+        Objects.requireNonNull(element, "element");
+        var copy = new View.ComponentView<>(element.component(), props == null ? element.props() : props.apply(element.props()),
+                replacementKey == null ? element.key() : replacementKey);
+        ViewConstruction.copied(copy, element, false);
+        return copy;
+    }
+    /** Copies a typed class description, preserving its descriptor, key and class ref.
+     * Props-updater ownership, invocation and failure behavior match the functional overload;
+     * the class props schema validates the resulting value before the copy is returned.
+     * Construction does not instantiate or render a class peer. */
+    public static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> cloneElement(
+            View.ClassComponentView<P,S,C> element, UnaryOperator<P> props) {
+        Objects.requireNonNull(element, "element");
+        return copyClassElement(element, props, null, element.ref(), false);
+    }
+    /** Copies a class description with an explicit replacement ref: null removes the ref.
+     * A null replacement key preserves the old key; a non-null key changes identity.
+     * Supplying the same ref preserves its identity. React performs attachment/detachment
+     * on commit; this construction method never calls a ref or any lifecycle callback. */
+    public static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> cloneElement(
+            View.ClassComponentView<P,S,C> element, UnaryOperator<P> props, String replacementKey, ClassRef<C> ref) {
+        return copyClassElement(element, props, replacementKey, ref, true);
+    }
+    private static <P,S,C extends ClassComponent<P,S,?>> View.ClassComponentView<P,S,C> copyClassElement(
+            View.ClassComponentView<P,S,C> element, UnaryOperator<P> props, String replacementKey,
+            ClassRef<C> ref, boolean refReplaced) {
+        Objects.requireNonNull(element, "element");
+        var copy = new View.ClassComponentView<>(element.component(), props == null ? element.props() : props.apply(element.props()),
+                replacementKey == null ? element.key() : replacementKey, ref);
+        ViewConstruction.copied(copy, element, refReplaced);
+        return copy;
     }
     /** React's {@code isValidElement}: true for a DOM element, fragment, component, provider or
      * element extension; false for text, empty positions, collections, portals and null. */

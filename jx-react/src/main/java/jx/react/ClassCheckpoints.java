@@ -35,9 +35,12 @@ final class ClassCheckpoints<S> {
         return restored;
     }
 
-    static JSObject element(JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides) {
-        return element(OWNER, constructor, props, key, path, ref, overrides);
+    static int prepare(NativeTree tree, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides, boolean trackSkipped) {
+        int original = tree.element(constructor, elementProps(props, key, ref));
+        if (overrides != null) original = tree.copy(original, overrides);
+        return bind(tree, original, path, trackSkipped);
     }
+    static int bind(NativeTree tree, int original, String path, boolean trackSkipped) { return tree.classOwner(original, OWNER, path, trackSkipped); }
     @JSBody(script = """
         return function ClassCheckpointOwner(input) {
             var hot = globalThis.__JX_HOT__;
@@ -64,13 +67,15 @@ final class ClassCheckpoints<S> {
             }, [owner, input.path, root]);
             // A native class may receive a props copy for ref/default resolution.
             // The attempt token survives that public operation; props identity need not.
-            var attempt = {};
-            var childProps = Object.assign({}, input.values, {__jxPath: input.path,
-                __jxCheckpointOwner: owner, __jxCheckpointAttempt: attempt});
-            if (input.forwardedRef !== null) childProps.ref = input.forwardedRef;
-            var element = React.createElement(input.type, childProps);
-            if (input.overrides !== null) element = React.cloneElement(element, input.overrides);
+            // Default native Pure must see stable framework props. Its own commits
+            // observe changes; a same-fields bailout keeps the immutable payload.
+            var attempt = input.trackSkipped ? {} : null;
+            var childProps = {__jxPath: input.path, __jxRootToken: root,
+                __jxCheckpointOwner: owner};
+            if (attempt !== null) childProps.__jxCheckpointAttempt = attempt;
+            var element = React.cloneElement(input.element, childProps);
             React.useInsertionEffect(function() {
+                if (attempt === null) return;
                 if (hot.classOwners.get(owner.path) !== owner
                     || !owner.root || hot.roots.get(owner.root.id) !== owner.root) return;
                 var journal = owner.journal;
@@ -92,11 +97,8 @@ final class ClassCheckpoints<S> {
         };
         """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
     private static native JSObject ownerType();
-    @JSBody(params = {"owner", "constructor", "props", "key", "path", "ref", "overrides"}, script = """
-        return React.createElement(owner, {type: constructor, values: props,
-            key: key === null ? undefined : key, path: path, forwardedRef: ref, overrides: overrides});
-        """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject element(JSObject owner, JSObject constructor, JSObject props, String key, String path, JSObject ref, JSObject overrides);
+    @JSBody(params = {"props", "key", "ref"}, script = "if (key !== null) props.key = key; if (ref !== null) props.ref = ref; return props;")
+    private static native JSObject elementProps(JSObject props, String key, JSObject ref);
 
     @JSBody(params = {"props", "signature", "schema"}, script = """
         var hot = globalThis.__JX_HOT__, saved = hot.incomingClasses.get(props.__jxPath);

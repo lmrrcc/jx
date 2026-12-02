@@ -85,9 +85,12 @@ public final class App {
 }
 ```
 
-Each mounted counter owns its state. `count.value()` is the current render's
-snapshot; `count.update(...)` queues a functional update. React invokes the
-components and schedules their renders.
+`Counter` and `App` are **functional React components**. Their Java classes group
+the static render method, props and helpers. React invokes the components and
+schedules their renders; each mounted counter owns its hook state.
+`count.value()` is the current render's snapshot, and `count.update(...)` queues
+a functional update. The optional [native class component APIs](docs/runtime.md#native-java-class-components)
+are a separate authoring model.
 
 `increment(count)` creates the event handler during rendering; the returned
 handler increments the counter only when clicked. The helper captures that

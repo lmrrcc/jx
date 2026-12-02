@@ -1,0 +1,17 @@
+package jx.fixture.rsc.client;
+
+import jx.Component;
+import jx.Hooks;
+import jx.View;
+import jx.fixture.rsc.NoteContracts;
+
+/** A client action invokes the real server handle after React replays hydration events.
+ * This intentionally uses React's client-action queue, not native POST metadata. */
+@Component
+public final class ReplayPostbackForm {
+    public record Props(PostbackForm.Props form) {}
+    public static View render(Props props) {
+        var action = Hooks.useActionStateAsync(props.form().action()::call, NoteContracts.INITIAL);
+        return PostbackForm.form(props.form(), action);
+    }
+}

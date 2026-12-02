@@ -1,0 +1,9 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class OwnerForwarder {
+    public record Props(ForwardedDiagnosticOwner.Box box) {}
+    public static View render(Props props) { return props.box().packet().content(); }
+}

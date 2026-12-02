@@ -1,0 +1,40 @@
+package jx.conformance.cases;
+
+import jx.ActionState;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.FileFormSession;
+
+/** Java-only file handling through native React's asynchronous form action. */
+@Component
+public final class FormFiles {
+    public static View render() {
+        FileFormSession session = Hooks.useMemo(FileFormSession::new, Dependencies.none());
+        State<Boolean> ready = Hooks.useState(false);
+        Hooks.useEffect(() -> {
+            session.activate(); ready.set(true); return session::dispose;
+        }, Dependencies.of(session));
+        ActionState<String> result = Hooks.useActionStateAsync(session::submit, "not submitted");
+        return (
+            <main>
+                <h1>Files in form actions</h1>
+                <form action={result.action()}>
+                    <input type="hidden" name="marker" value="before" />
+                    <label>Attachments<input type="file" name="item" multiple={true} /></label>
+                    <label>Note<input name="item" defaultValue="after" /></label>
+                    <input type="hidden" name="item" value="tail" />
+                    <input type="hidden" name="blank" value="" />
+                    <label>Empty file<input type="file" name="empty" /></label>
+                    <button type="submit" disabled={!ready.value() || result.pending()}>Read files</button>
+                    <FormFilesStatus session={session} />
+                </form>
+                <button disabled={!result.pending()} onClick={event -> session.release()}>Release files</button>
+                <output data-testid="files-pending">{result.pending() ? "pending" : "idle"}</output>
+                <output data-testid="files-result">{result.state()}</output>
+            </main>
+        );
+    }
+}

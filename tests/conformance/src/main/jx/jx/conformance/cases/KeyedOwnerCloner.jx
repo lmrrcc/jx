@@ -1,0 +1,11 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class KeyedOwnerCloner {
+    public record Props(View original) {}
+    public static View render(Props props) {
+        return Views.cloneElement(props.original(), Attributes.create().attr("data-testid", "keyed-clone"));
+    }
+}

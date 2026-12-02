@@ -11,7 +11,7 @@
   <build><plugins><plugin>
     <groupId>org.teavm</groupId><artifactId>teavm-maven-plugin</artifactId><version>${teavm.version}</version>
     <executions><execution><goals><goal>compile</goal></goals><phase>process-classes</phase></execution></executions>
-    <configuration><mainClass>jx.fixture.RuntimeApplication</mainClass><targetType>JAVASCRIPT</targetType><jsModuleType>ES2015</jsModuleType>
+    <configuration><mainClass>jx.fixture.RuntimeEntry</mainClass><targetType>JAVASCRIPT</targetType><jsModuleType>ES2015</jsModuleType>
       <targetDirectory>${project.build.directory}/browser</targetDirectory><targetFileName>application.js</targetFileName>
       <minifying>false</minifying><sourceMapsGenerated>true</sourceMapsGenerated><sourceFilesCopied>true</sourceFilesCopied>
     </configuration>

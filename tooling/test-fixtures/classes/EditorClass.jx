@@ -1,0 +1,45 @@
+package editor.classes;
+
+import jx.ClassComponent;
+import jx.Component;
+import jx.Context;
+import jx.NullableState;
+import jx.Presence;
+import jx.StatePatch;
+import jx.View;
+import java.util.function.Supplier;
+
+@Component
+@NullableState
+public final class EditorClass extends ClassComponent<EditorClass.Props, EditorClass.Model, Void> {
+    public static final Context<String> contextType = new Context<>("default");
+    public record Props(String label, View children) {}
+    public record Model(Presence<Integer> count, Presence<String> note) {}
+    private final Supplier<String> theme;
+
+    public EditorClass(Props props, Supplier<String> theme) {
+        super(props, null);
+        this.theme = theme;
+    }
+
+    public static StatePatch<Model> getDerivedStateFromProps(Props next, Model previous) {
+        return previous == null ? statePatch().withCount(0).undefinedNote().build() : null;
+    }
+
+    public String format(String value) { return value.toUpperCase(); }
+
+    public void change() { setState(statePatch().withCount(1).withNote(null).build()); }
+
+    @Override protected void componentDidUpdate(Props previousProps, Model previousState, Void snapshot) {
+        if (previousState != null) previousState.count().toString();
+    }
+
+    public View render() {
+        String heading = format(props().label());
+        return <section title={theme.get()}>
+            <p>{heading}</p>
+            <button onClick={event -> change()}>Change</button>
+            <span>{state() == null ? "null" : state().count().toString()}</span>
+        </section>;
+    }
+}

@@ -189,7 +189,7 @@ hot state remains separate work.
 props, state and third `nextContext` argument to a typed callback. The callback
 also receives the current Java peer, whose `props()`, `state()` and constructor
 context reader still expose the current instance values during this decision.
-Declare the returned immutable descriptor once to preserve component identity.
+Declare the returned descriptor once to preserve component identity.
 The context must be the same `Context<T>` instance declared by that descriptor;
 the pending value may be null.
 
@@ -225,7 +225,7 @@ For typed pending context, compose `withContextWillReceiveProps(context, variant
 callback)` or `withContextWillUpdate(context, variant, callback)`, choosing
 `LegacyVariant.DEPRECATED` or `UNSAFE`. The context must be the exact instance
 declared by the descriptor. A policy replaces only the selected peer callback;
-the other spelling and all descriptor settings survive. Keep the immutable
+the other spelling and all descriptor settings survive. Keep the returned
 descriptor stable across renders. Current props, state and context remain on
 the peer while callback arguments describe pending values.
 
@@ -243,10 +243,33 @@ separate [compiler evidence](evidence/class-legacy-lifecycles.md#direct-jx-autho
 including composition with defaults. Neither slice adds a checkpoint guarantee
 or establishes native IDE qualification.
 
+### Updating defaults on a class identity
+
+`descriptor.setDefaultProps(input)` updates the public native constructor defaults
+while keeping the descriptor and mounted class identities. Passing null removes
+defaults; a null property inside `ClassProps` remains an explicit property value.
+The call itself schedules no render. Use it on the renderer thread outside render
+and pure updater functions. This is type-wide configuration and must not contain
+per-request or per-user state in a shared server module.
+
+`withDefaultProps` and the other descriptor modifiers still produce new identities,
+copying the current defaults. Their subsequent mutations are independent. Existing
+element props are not rewritten: React decides whether unresolved inputs need the
+current defaults when it processes a later update. Its public constructor property
+is assigned before the Java metadata snapshot changes. An invalid schema, locked
+property or foreign accessor is rejected without changing that Java snapshot or
+invoking a foreign setter. The renderer does not retain mounted instances through
+the type's defaults adapter.
+
+This runtime slice and its compiling Java consumer are **prepared, unqualified**;
+see [live defaults evidence](evidence/class-live-defaults.md). It does not translate
+ordinary assignment to a `.jx` static field into a renderer update, and adds no
+checkpoint or browser-compatibility claim before qualification.
+
 ### State derived from class props
 
 `descriptor.withDerivedStateFromProps((nextProps, pendingState) -> patch)` adds
-React's native static `getDerivedStateFromProps`. It returns a new immutable
+React's native static `getDerivedStateFromProps`. It returns a distinct
 descriptor, so declare the result once to keep component identity stable.
 Existing context, factory, Pure and lifecycle settings are preserved.
 
@@ -636,8 +659,16 @@ bootstrap does not require this export or enable hot replacement. See the
 [runtime migration](maven.md#development-runtime-attestation).
 The loader must capture before disposal, retain the checkpoint if candidate startup
 fails, and leave the old tree running on build/load failure. Runtime bounds cover
-4,096 component instances, 256 hooks per component, 128 tracked stores, one million
+4,096 component instances, 256 hooks per component, 128 tracked stores, 1,048,576
 UTF-16 code units per encoded state value, and eight MiB per whole checkpoint.
+Capture and restore validate the same complete JSON envelope before changing
+incoming checkpoints or readiness. Functional paths are unique and bounded to
+32,768 UTF-16 code units; hook kinds to 64 and schemas/store identifiers to 1,024.
+Unsupported hook slots retain their empty-schema/null-payload representation;
+an empty string remains valid encoded state. Capture rejects invalid structure
+before teardown, leaving the old application available. This structural check
+does not preflight future codecs or sandbox JavaScript getters and `toJSON`.
+See the [functional validation evidence](evidence/functional-checkpoint-validation.md).
 
 The browser suite's `HotApplication` fixture loads separate TeaVM module generations
 and checks scalar/keyed state, a controlled String form, reducers, a record containing
@@ -694,6 +725,49 @@ readiness, and a corrected generation can recover the retained checkpoint.
 Typed candidate decoder validation before teardown is separate planned work.
 The candidate constructors start with a deliberately different value, so restored
 null is distinguished from resetting to a constructor default.
+
+The [Pure checkpoint extension](evidence/pure-class-checkpoint.md) preserves
+React's own shallow comparison on `d2bc44c`. Default Pure classes receive stable
+framework props and no artificial should-update policy. An unchanged-fields
+bailout keeps the same checkpoint under the required immutable state/codec
+contract. Explicit custom policies retain the exact-owner path and React's own
+warning. Five focused native-control cases and the preceding 39 runtime cases pass
+on Chrome, including queued callbacks, context, derivation, independent-generation
+restoration and external-root rejection. Hidden updates and unmatched discarded
+attempts remain conservatively rejected. Mutation, full integration and release
+verification are pending; candidate decoder preflight is still separate.
+
+A [native hidden-commit investigation](evidence/hidden-class-commit-signals.md)
+passes three focused Chrome controls. A suspended class can expose speculative
+state 99 while its retained descendant commits DOM state 2; both enclosing
+Profilers then fire and observe 99. Hidden skipped own updates provide neither
+an owner insertion effect nor a class commit callback. These probes establish
+why subtree profiling and live state sampling cannot qualify those checkpoints;
+hidden support remains open and capture still rejects unproved updates.
+
+The explicit [candidate preflight slice](evidence/class-checkpoint-preflight.md)
+validates captured class state in the new generation before the actual development
+loader disposes the old root. `ClassCheckpointRegistry` selects a declared
+descriptor by checkpoint signature/schema, decodes and validates its exact state
+contract without constructing a peer. An exported `JxClassCheckpoints.validate`
+uses `ClassCheckpointPreflight`; the application provides a neutral TeaVM entry
+class so export calls do not initialize its startup class. Missing or rejecting
+registries leave the old DOM and event handlers live, and a corrected generation
+captures their latest state. This explicit setup has local JVM, ESM and actual
+Maven-bootstrap evidence on `a3c1539`; the subsequent
+[protocol-4 integration](evidence/class-checkpoint-hot-integration.md) passed 208 JVM,
+71 runtime and five actual Maven-bootstrap checks. Automatic compiler discovery,
+mutation/integration gate and publication remain pending.
+It does not sandbox arbitrary application initializers or qualify hidden commits.
+
+The [functional boundary ownership correction](evidence/hot-boundary-ownership.md)
+uses protocol 5. Fallback conversion inherits its exact receiving position and
+public root context. Functional instance registration survives Activity disconnection
+until actual unmount; capture rejects external or disconnected owners and duplicate
+paths instead of losing one owner's state. The isolated slice passes 126 JVM and all
+75 runtime checks, including two independent boundary counters restored through a
+new TeaVM generation and portal placement. Frameless exported-wrapper hook
+preservation remains separate; this does not infer root ownership from DOM paths.
 
 ## Runtime metadata and test scopes
 
@@ -753,3 +827,170 @@ The compiling consumer in `tests/conformance/src/main/java/jx/conformance/Utilit
 mounts and disposes a root with `act`, releases an asynchronous gate, verifies an
 effect that schedules another state change, and exercises rejected and nested
 scopes. `ReactTesting` is intended for development tests, not application handlers.
+
+## Typed Server Functions
+
+`WireCodec<T>`, `ServerFunction<I,O>` and `ServerFormAction<S>` are explicit
+portable contracts. Framework adapters bind native Flight references through
+`ReactServerFunctions`; ordinary Java application code calls the typed handle or
+passes its server form action to `Hooks.useActionState`. The server receives a
+fresh verified invocation context and validates all client-owned inputs. A function
+ID, previous UI state or hidden field never establishes authorization.
+
+This first protocol carries bounded codec strings and native text FormData through
+actual React Server Functions. It does not claim general Flight serialization,
+production authentication, HTTP uploads or G0 Spring integration. See the [consumer, boundaries and evidence](evidence/server-functions.md)
+and the [implementation plan](evidence/server-functions-plan.md).
+
+The subsequent [postback boundary](evidence/server-form-postback.md) carries the
+native Server Function unchanged through `useActionState(action, initial, permalink)`
+and passes React's formState to matching SSR/hydration. It can submit through a
+native POST before hydration. A client callback instead uses
+`useActionStateAsync(action::call, initial)`; React can queue its form events while
+hydration is suspended, then invoke the server with captured FormData and the
+preceding result. The [replay consumer](evidence/server-form-progressive-replay.md)
+proves that distinct path. A client callback does not inherit the native server
+function's no-JavaScript POST/permalink metadata.
+
+## Typed Promise client props
+
+`NativeClientPropsContract.PromiseSlot<P,T>` declares a non-null `Promise<T>`
+and a pure `WireCodec<T>` for its result in the shared contract JAR. The generated
+client binding passes a native Flight promise; the receiving `.jx` component can
+read the stable Java promise with `Hooks.use` inside Suspense. Result encoding
+and decoding run after settlement, with a 65,536 UTF-16 code-unit bound and an
+explicit codec representation for null. Exact slot/native-promise identity is
+preserved across receiving renders within the current TeaVM generation.
+
+This handle neither cancels its producer nor belongs in a hot checkpoint.
+The public promise boundary accepts native Flight promises with a data-method
+`then`, not arbitrary accessor-based thenables. See the compiling
+[`DeferredProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/DeferredProps.java),
+[`DeferredMessage.jx`](../tests/rsc-proof/client/src/main/jx/jx/fixture/rsc/client/DeferredMessage.jx)
+and [local qualification/remaining limits](evidence/flight-promise-props.md).
+
+## Typed File client props
+
+`NativeClientPropsContract.FileSlot<P>` declares a non-null `FormData.File` and
+an exact byte ceiling in `0..8 MiB`. Native Flight transports the bytes as a Blob;
+the slot additionally carries the filename and last-modified timestamp. It checks
+the declared size before sending and before receiving adaptation, rejects
+accessors and malformed metadata, and retains the receiving handle's identity
+for the same immutable wire envelope. `readBytes(limit)` returns independent
+owned byte arrays. Receiving checks happen after Flight's Blob allocation and
+do not replace a host transport budget.
+
+The sender accepts framework native handles from `Forms`, explicit
+`React.file(JSObject)` interop, or the Java-only
+`React.file(byte[], name, type, lastModified)` factory. The latter immediately
+copies bytes and keeps native filename/MIME normalization; exact signed
+timestamps are checked before native conversion. See its
+[compiling consumer and evidence](evidence/java-file-factory.md).
+Names are untrusted text, and a MIME label does not validate content.
+See the shared [`FileProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/FileProps.java)
+and [qualification status and limits](evidence/flight-file-props.md). This File
+handle is not portable hot-checkpoint data or an upload authorization contract.
+
+## Exact Date client props
+
+`NativeClientPropsContract.DateSlot<P>` carries a non-null Java `Instant` as a
+native Flight Date. Values must have exact millisecond precision and remain in
+the native Date range, ±8,640,000,000,000,000 epoch milliseconds. Submillisecond
+precision and overflow fail explicitly. Native brand/validity and slot metadata
+are checked before the data codec; adaptation retains the Java instance for the
+same unchanged native Date and rejects mutation of an adapted payload.
+
+This immutable value contract does not expose Date setters or promise distinct
+Java identities for equal-valued native Date instances. That identity/mutability
+surface remains an open R-30 option. See the
+[shared contract, compiling consumer and qualification](evidence/flight-date-props.md).
+
+`DateHandleSlot<P>` and `DateValue` supply the separate identity-bearing contract.
+Create a native identity with `React.date(Instant)` or `React.invalidDate()`, or
+adapt a genuine native Date through `React.date(JSObject)`. `instant()` returns an
+immutable `Optional<Instant>` snapshot; empty means Invalid Date. `setInstant`
+validates exact precision/range before mutation, and `invalidate()` explicitly
+sets the native invalid value. These mutations do not schedule React renders and
+must stay outside render. Native and Java aliases observe the same mutable Date.
+
+The slot declares `{date: Date|null}` because pinned Flight loses Invalid Date to
+null. The receiving native Date or invalid envelope determines handle identity;
+no alias identity is invented across requests or generations. See the actual
+[native oracle, consumer and local qualification](evidence/flight-date-handles.md).
+
+## Owned temporary references
+
+`ReactTemporaryReferences<T>` owns one browser-thread exchange outside rendering.
+It retains exact non-null Java values behind opaque typed handles; only native
+temporary placeholders cross Flight. Register values, encode once, and send the
+body with the owner's correlation ID, schema and signal to a fixed permitted
+host. Receive the native Response once and close on disposal. The native set is
+private; another owner's handle or response fails. Results expose the original
+Java identities only after the entire response reaches EOF.
+
+Capacity is 1–32 values, deadline 1–10,000 ms and each payload at most 64 KiB.
+Schema IDs match `[a-z][a-z0-9.-]{0,127}`. A decoded-root observer reports progress
+without exposing values; its failure rejects and closes the exchange. Success,
+failure and explicit close release ownership and stream readers. Correlation
+does not authorize a server operation. The current
+[Java consumer and native control](evidence/temporary-reference-design.md) use a
+read-only proof host; authenticated Server Function integration remains open.
+
+## Exact BigInt client props and scalar comparison
+
+`NativeClientPropsContract.BigIntegerSlot<P>` transports a non-null Java
+`BigInteger` through native Flight BigInt. Its declared magnitude limit is
+1–4096 bits, admitting zero and both signs up to `2^maxBits - 1`. Neither direction
+passes through JavaScript Number. Native type and magnitude are checked before
+the shared data codec; decimal adaptation is canonical and bounded. Receiving
+checks follow Flight parsing and do not replace a host's transport budget.
+
+The React adapter now treats every BigInteger as a native BigInt scalar in hook
+state and dependency comparisons, including values constructed locally. Equal
+BigInteger values compare equal even when they are distinct Java instances;
+BigInteger.ONE and Integer 1 remain distinct, matching native `1n` and `1`.
+This is an explicit addition to the scalar contract. Hooks retain typed Java
+snapshots; no global object interning or identity cache is used. See the
+[shared JAR, Java consumer and differential evidence](evidence/flight-bigint-props.md).
+
+## Native binary client props
+
+`NativeClientPropsContract.BinarySlot<P>` declares one non-null `BinaryValue.Kind`
+and a byte ceiling from zero through 8 MiB. The closed kind set covers ArrayBuffer,
+DataView, Int8/Uint8/Uint8Clamped, Int16/Uint16, Int32/Uint32, Float32/Float64 and
+BigInt64/BigUint64 arrays. `React.binary(kind,
+byte[])` copies immediately into a native value; `React.binary(JSObject)` borrows
+a genuine native value. The resulting `BinaryValue` retains native object identity,
+offers bounded fresh byte-array copies and explicit unsigned byte access/mutation.
+It exposes only its span, never the potentially pooled backing buffer. Retaining
+a view can nevertheless retain that larger buffer. Handles remain local to one
+JavaScript generation and are not checkpoint data.
+
+The adapter checks native kind, backing validity and span limits before the shared
+data codec. Detached buffers and resized out-of-bounds fixed views fail; a valid
+empty view remains distinct from those errors. The current span is checked again
+on every access. Native mutation belongs in handlers/effects and schedules no
+React update. Receiving limits follow Flight allocation; they are neither a wire
+budget nor a total retained-memory quota. See the
+[Java consumer and differential evidence](evidence/flight-binary-values.md).
+
+Typed-array factories require the byte-array length to be aligned to the declared
+kind's element width before native allocation. Construction reinterprets copied
+bytes directly, preserving floating-point and 64-bit integer bits without Number
+conversion. DataView accepts arbitrary byte lengths. Public operations address
+unsigned bytes within the span; typed element access, resizing, shared memory,
+nullable slots and collection graphs remain separate work. See the
+[additional kinds and actual Flight proof](evidence/flight-binary-kinds.md).
+## ViewTransition options and browser animation handles
+
+`React.viewTransition(ViewTransitions.Options, children)` adds typed class maps,
+all four native callbacks, name identity tokens and refs. The original
+`React.ViewTransitionOptions` constructor remains source-compatible. Callbacks receive
+an immutable type list and return a nullable cleanup `Runnable`; React owns their
+timing. Exceptions propagate to the same native promise/error reporting path.
+
+The instance exposes typed handles for React's public pseudo-element operations.
+The accompanying animation API covers a documented time-based WAAPI subset;
+handles are generation-local, owned animations require cancellation, and no animation
+is a hot checkpoint value. Object-name pseudo helpers have an observed limitation
+in the pinned React runtime. See the [contract, real Java consumers and evidence](evidence/view-transition-options.md).

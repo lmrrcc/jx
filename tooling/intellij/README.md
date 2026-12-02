@@ -16,6 +16,15 @@ Native Java completion, navigation, references and safe rename edits map back to
 the `.jx` source. Shared language-server services provide JX component/prop
 semantics and compiler diagnostics. Install the updated **0.3.2** package.
 
+The direct class/context/derived/nullable consumer is tested with the real Java
+engine. Native injected Java gutters are disabled on the pinned SDK to avoid a
+range-check crash; Java inspections/quick fixes and the host JX Run marker remain
+enabled. Native record-field and accessor-method insertion in incomplete markup
+both pass; the [field regression](../../docs/evidence/native-field-insertion.md)
+also verifies exact source preservation and native Undo/Redo. See the
+[class editor evidence](../../docs/evidence/class-native-editors.md) for the exact
+qualification and remaining work.
+
 Java regions use the normal editor background. Markup inherits the active theme's
 HTML tag, attribute and value colors; optional overrides are under **Settings →
 Editor → Color Scheme → JX**. Other injected languages and the global color scheme

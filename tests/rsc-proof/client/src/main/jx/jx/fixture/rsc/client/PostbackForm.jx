@@ -1,0 +1,37 @@
+package jx.fixture.rsc.client;
+
+import jx.Component;
+import jx.ActionState;
+import jx.Hooks;
+import jx.ServerFormAction;
+import jx.View;
+import jx.fixture.rsc.NoteContracts;
+import jx.fixture.rsc.NoteContracts.NoteState;
+
+@Component
+public final class PostbackForm {
+    public record Props(ServerFormAction<NoteState> action, String name, String permalink,
+                        String note, String csrf, String operation, String build, boolean disabled) {}
+    public static View render(Props props) {
+        var action = Hooks.useActionState(props.action(), NoteContracts.INITIAL, props.permalink());
+        return form(props, action);
+    }
+    static View form(Props props, ActionState<NoteState> action) {
+        return (
+            <section data-testid={props.name()}>
+                <h2>{props.name()}</h2>
+                <form action={action.action()}>
+                    <input type="hidden" name="note" value={props.note()} />
+                    <input type="hidden" name="_csrf" value={props.csrf()} />
+                    <input type="hidden" name="_operation" value={props.operation()} />
+                    <input type="hidden" name="_build" value={props.build()} />
+                    <input type="hidden" name="_schema" value={NoteContracts.STATE_SCHEMA} />
+                    <label>Title<input name="title" defaultValue="First note" /></label>
+                    <button type="submit" disabled={props.disabled()}>Save note</button>
+                </form>
+                <p data-testid={props.name() + "-saved"}>{action.state().title() + ":" + action.state().version() + ":" + action.state().status().name()}</p>
+                <p data-testid={props.name() + "-pending"}>{String.valueOf(action.pending())}</p>
+            </section>
+        );
+    }
+}

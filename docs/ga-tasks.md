@@ -1,8 +1,19 @@
 # GA implementation sequence
 
-Revision 14, 26 November 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 15, 2 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
+
+Current execution order follows the [approved fast-development plan](approved-fast-dev-plan.md):
+saved-source qualification, the canonical starter and Maven generator, Spring
+orchestration, editor integration and fresh-project onboarding, then remaining
+React parity and GA qualification. This supersedes the historical ordering below.
+The starter/development stack is merged through [PR98](https://github.com/lmrrcc/jx/pull/98)
+at `e43f97a`. The remaining implementation branches are being consolidated through
+one verified PR before their refs are retired; the
+[consolidation record](evidence/branch-consolidation.md) distinguishes current
+combined checks from older branch-local evidence. Broad parity and release gates
+remain open.
 
 Execution order confirmed by Luca on 24 November 2026: continue implementation
 through the complete React parity track and the G0 proofs, then deliver the
@@ -19,6 +30,15 @@ existing class runtime APIs/proofs remain. Native class remount is the planned
 default refresh behavior, not a runtime-parity exemption. The remaining React
 runtime parity and G0 order is unchanged. This supersedes the earlier request to
 block starter/autoreload on complete class-state preservation.
+
+Functional reload safety follow-up: [atomic checkpoint validation](evidence/functional-checkpoint-validation.md)
+is integrated with the current root ownership and typed class preflight guards.
+The combined focused Chrome checks reject 23 malformed envelopes atomically,
+restore 256 real hooks across independent TeaVM generations, and reject a 257th
+hook during rendering. Earlier path-limit probes are retained as historical
+evidence; current binding guards reject oversized identities sooner. The complete
+combined gate and Verify remain pending. This is checkpoint correctness, not
+HR-01–HR-10 completion or general advanced-class qualification.
 
 Plan amendment, 24 November 2026: add a React-style welcome example, a Maven
 generator for a complete Java/.jx and Spring application, and a persistent fast
@@ -66,7 +86,7 @@ partial; its slice status and the
 from outstanding acceptance.
 M1-26's bounded protected data-route proof is accepted in PR82. Production SSR
 hosting and G0 review publication stay open. See the [dated status review](status.md#progress-review--23-november-2026)
-for remaining platform work and evidence limits. G0 has not passed.
+for remaining platform work and evidence limits. Update 1 December: PR90 closes the bounded G0 review; React parity and ST/HR remain open.
 
 The Flight proof merged in [PR #49](https://github.com/lmrrcc/jx/pull/49) as
 `5fa53c0`, after the 15-step gate and both Verify checks passed. Direct `.jx`
@@ -186,17 +206,79 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: 54 / 6,328 active pairs have local evidence after R-29 utility activation; 6,274 remain open, plus 575 deferred-feature pairs; utility cases add no pair credit |
+| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: the complete 2 December combined matrix passes 1,153 checks and proves 83/6,328 active pairs; 6,245 remain open plus 575 deferred-feature pairs. The combined push gate and Verify remain required. [Evidence](evidence/branch-consolidation.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
 | R-29-02 | M7 | Awaited asynchronous `act` for Java test consumers, including flushing, nesting, failure recovery and real production-build rejection | 1 | ✅ done for the asynchronous contract: PR52 merged with green gate/Verify; flush-bypass mutant killed after baseline passed; no synchronous or overlapping-scope parity claim |
 | R-29-02b | M7 | Synchronous Runnable act scopes with immediate flush observation, awaited completion, original Java errors and production rejection before callback invocation | refines act | ✅ done in PR [#65](https://github.com/lmrrcc/jx/pull/65): package 40 core/48 compiler/15 plugin; four differential development/production checks pass with 12 inapplicable mode cells; existing async/nested/error paths retained; sync-to-async mutant killed after passing baseline in5/5 candidatee63ea76 campaign,0survived/unusable; integrated905pass175skip/135cases, five byte-identical act files; PR65 merged as 65372bc after the 15-step gate passed in 313s and both Verify checks passed on 0d9e7e8; final integrated 929 passed/175 skipped/138 cases, unchanged 54/6328 pairs |
-| R-29-03 | M8–M10 | `unstable_useCacheRefresh` with an exercised server cache owner and invalidation contract; depends on R-30 | 1 | ⬜ planned; cache/signal proof merged in PR51, but refresh ownership and invalidation still need implementation and evidence |
-| R-29-04 | M7 | Preserve useful development owner chains through deep Java/TeaVM element conversion without React-private stack mutation or global Error hooks; accepted limit or implementation required by R-31 | diagnostic depth | ⬜ planned: first R-29 run exposed truncated pure-Java owner chains |
+| R-29-03 | M8–M10 | `unstable_useCacheRefresh` with an exercised server cache owner and invalidation contract; depends on R-30 | 1 | ⬜ open; cache/signal proof merged in PR51. The [native boundary oracle](evidence/cache-refresh-boundary.md) passes four Node and two Chrome dev/prod checks: native refresh does not initiate Flight transport or end the pending server cache; an explicit new request does get a fresh cache. Public reader/provider integration, resource/router ownership and stale/cancellation evidence remain open. No JX binding, refetch equivalence or completion credit |
+| R-29-04 | M7 | Preserve useful development owner chains through deep Java/TeaVM element conversion without React-private stack mutation or global Error hooks; accepted limit or implementation required by R-31 | diagnostic depth | 🟡 partial source 8a736b2: creator SPI/cache, opaque-props forwarding, static construction and keyed DOM copies pass 198 JVM, 1,081 conformance and 34 runtime checks. Both recorded tables match; 64 interaction witnesses unchanged. Hot binding, authored locations, focused mutants and publication gates remain open; see [creator evidence](evidence/forwarded-view-creation.md) |
+
+R-29-04 hot-binding follow-up: 🟡 partial local implementation. Root-owned
+construction caches, per-position portal binding and canonical keyed reuse pass
+116 JVM and 50 runtime checks, including hidden/abandoned renders and independent
+TeaVM generations. The prior ordinary-runtime conformance result does not qualify
+this newer source. Capacity/retry/remount evidence, opaque/export boundaries,
+nullable/Pure/preflight integration, full conformance, mutations and publication
+remain open. See [hot binding evidence](evidence/hot-view-binding.md). This does
+not advance the persistent compiler or fast-reload latency tasks to done.
 | R-30 | M8–M10 | React Server Components: `cache`, `cacheSignal`, the client and server directives and the server-component protocol, behind a decision record after a feasibility proof | 4 | 🟡 partial — Flight PR49 and typed cache/signal/Java continuation context PR51 are merged with green local gates and both Verify checks; combined proof 28 Node + 4 Chrome. [ADR 0007](decisions/0007-react-server-components.md) tracks open directives, general references, server functions and production qualification |
+| R-30-04a | M8–M10 | Typed Server Functions and native client form actions through actual Flight, explicit codecs, verified request context and a bounded POST adapter | runnable protocol slice | 🟡 local: 60 core/2 React/53 compiler/15 plugin tests; 12 production React/JX browser/HTTP checks and 28 Node+4 Chrome RSC regressions pass; full integration/mutation/gate/Verify pending; [evidence](evidence/server-functions.md); not the final G0 ABI |
+| R-30-04b | M8–M10 | Native form POST/permalink, decodeFormState, separate normal-React HTML SSR and hydration adopting the exact submission without a duplicate call | closes formState/permalink gap | 🟡 local runtime35dc66a + identity73745ad: 42 production +8 actual development StrictMode React/JX checks pass; native no-JS POST, exact-DOM hydration through Node/Web Streams, automatic path/explicit permalink and changed-key rejection, no replay, signature mismatch, two users and denied metadata/authority/limits; prior04b 28 Node+4 Chrome RSC regressions pass; buffered fixed-tree proof, integration/mutation/gate/Verify pending; [evidence](evidence/server-form-postback.md) |
+| R-30-04b-REPLAY | M8–M10 | React queues client form actions while hydration is suspended, preserving captured fields and previous-result order through actual server invocation | progressive replay vertical | 🟡 local source 1d9d957: 185 JVM + independent TeaVM, 6 Node, 54 production Chrome and 18 actual development checks pass. Four new checks in each build prove two held submissions, zero early writes/navigation, ordered captured data and previous state, exact DOM retention and later usability. Direct ServerFunction POST/permalink remains distinct; no production runtime change or pair credit. Integration/mutation/gate/Verify and broader R-30 remain open; [evidence](evidence/server-form-progressive-replay.md) |
+| R-30-04c | M8–M10 | Generated declarations/manifests and broader typed Flight values, file policy, production streaming and rolling protocol compatibility | broader authoring/protocol | 🟡 split into 04c1/04c2; first generated-registry consumer locally qualified, integration pending; Spring authentication and packaged deployment remain G0 work |
+| R-30-04c1 | M8–M10 | Class-file verified Java/JAR metadata, deterministic bounded Maven manifests, generated literal module registries and runtime export-contract checks | reusable reference declarations | 🟡 local source304af18: Maven60core/2React/60compiler/20plugin; 5productionNode checks; 42production+8actual-development StrictMode checks pass; integration/mutation/gate/Verify pending; [ADR0009](decisions/0009-java-reference-manifests.md), [evidence](evidence/reference-manifests.md) |
+| R-30-04c2 | M8–M10 | Generated typed proxies/bootstrap, broader Flight codecs and file policy, production streaming and rolling protocol compatibility | general authoring/protocol | 🟡 split into 04c2a/04c2b; no automatic server-cache invalidation or G0 ABI claim |
+| R-30-04c2a | M8–M10 | Generated typed native Server Function/form companion factories from verified producer JARs, consumed by both Java entries and browser/SSR bindings | typed Java consumer | 🟡 local source4e4bd92: Maven60core/2React/66compiler/25plugin; 5productionNode +42production +8actual-development StrictMode checks pass; six real-javac generator and five output-ownership contracts include dangling-link RED→GREEN; full integration/mutation/gate/Verify pending; [evidence](evidence/reference-java-factories.md) |
+| R-30-04c2b | M8–M10 | Shared client-component props contract/JAR, owned codecs and generated client proxies/directives; broader transport/deployment qualification | remaining authoring/protocol | 🟡 data-props 04c2b1 and child/function/form native-slot 04c2b2 slices locally qualified; broader native-value codecs and deployment remain open; no arbitrary Props serializer or production Spring claim |
+| R-30-04c2b1 | M8–M10 | Explicit shared props codec/JAR, generated typed client factories and browser/SSR bootstrap with compiled-entry provenance | runnable data-props client component | 🟡 local source782af21: Maven66core/2React/66compiler/26plugin; 6 new client-props Node +28 RSC Node +5 registry Node; 4 Flight Chrome +42 production actions +8 actual-development StrictMode pass; integration/mutation/gate/Verify pending; [evidence](evidence/client-reference-props.md) |
+| R-30-04c2b2 | M8–M10 | Typed native Flight values/children/references with explicit codec ownership, broader transport and deployment compatibility | remaining client boundary | 🟡 local source657958f: schema-owned child/function/form slots and shared JAR/generated bootstrap; Maven73core/2React/66compiler/26plugin, 12normalReactNode+6registryFlightNode, 50production+14actual-development Chrome pass; native deferred child RED→GREEN preserves authored Suspense position and real sibling DOM; general Promise/File/temporary-reference props codecs and production transport/deployment remain open; no opaque Java peers, integration/mutation/gate/Verify pending; [evidence](evidence/native-client-props.md) |
+| R-30-04c2b3 | M8–M10 | Typed native Promise props with explicit result codec, stable receiving identity and authored Suspense/error boundaries | bounded Promise vertical | 🟡 local source d2ea9ff: 170 JVM and independent TeaVM bundles; 44 Node +10 Chrome pass, including native React/JX pending/success/null/rejection, repeated adapter decoding and separate concurrent requests; three JX browser failures and a production Flight string-boundary failure reproduced then fixed. Production error redaction has a server-side positive control. File/temporary references, producer cancellation, general streaming/rolling ABI and cache/router ownership remain open; integration/mutation/gate/Verify pending; [evidence](evidence/flight-promise-props.md) |
+| R-30-04c2b4 | M8–M10 | Typed File props with explicit native metadata, bounded owned reads and stable receiving handles | bounded File vertical | 🟡 local source 3e71461: 176 JVM and independent TeaVM bundles; 52 Node +18 React/JX Chrome pass, including four new File checks. Native Flight transports bytes/type as Blob; filename/timestamp are explicit. The shared host traverses deferred nodes through public React before cloning. No wire allocation budget, Java-only programmatic construction, upload policy, arbitrary Blob graphs or larger/streaming file claim; integration/mutation/gate/Verify pending; [evidence](evidence/flight-file-props.md) |
+| R-30-04c2b5 | M8–M10 | Java-only File construction from owned bytes and explicit metadata, with native normalization and exact timestamps | programmatic File vertical | 🟡 local source 914023b:176 JVM+independent TeaVM,54 Node+22 Chrome pass;two new Node/four Chrome tests prove immediate copy, fresh reads, native MIME/name normalization, signed exact times and bounded empty/binary/max-size construction. Real native execution exposed two boundary defects, fixed in1e4864b/914023b;the integer fix is required by FileSlot too. Larger/streaming creation/reads, upload authority and deployment remain open;integration/mutation/gate/Verify pending; [evidence](evidence/java-file-factory.md) |
+| R-30-04c2b6 | M8–M10 | Exact native Flight Date to immutable Java Instant with explicit precision/range and receiving identity | bounded Date value vertical | 🟡 local source86ef8d7:178 JVM+independent TeaVM,58 Node+30 Chrome pass;four new Node/eight Chrome checks prove epoch/negative/both range endpoints, no truncation, brand/metadata validation before codec, unchanged-payload identity and mutation rejection. Distinct identity for equal-valued Dates and native mutability remain open, as do temporary references/transport/deployment;integration/mutation/gate/Verify pending; [evidence](evidence/flight-date-props.md) |
+| R-30-04c2b7 | M8–M10 | Typed native Date handle identity, local aliases, mutation and explicit invalid-value envelope | Date identity/mutation vertical | 🟡 local source2b8a084:179 JVM+independent TeaVM,62 Node+34 Chrome pass;four new Node/four Chrome checks prove equal-value distinct identity, alias mutations, invalid/recovery, exact setters and rejection-before-mutation. Native oracle proves raw InvalidDate→null and sender aliases become distinct; declared envelope is an extension, not raw parity. Calendar/locale facade, checkpoints, temporary references and transport/deployment remain open;integration/mutation/gate/Verify pending; [evidence](evidence/flight-date-handles.md) |
+| R-30-04c2b8 | M8–M10 | Exact typed temporary-reference ownership with private native sets, bounded forwarding and complete-EOF cleanup | temporary-reference lifecycle vertical | 🟡 local source deb9f5e: 181 JVM + independent TeaVM, 65 Node and 42 Chrome checks pass, including eight new native React/JX ownership checks. Wrong-set collision, slow-body release, reader locks and conditional SSR/browser imports have real regressions. Authenticated action-host integration, generated contracts, arbitrary graphs, main integration/mutation/gate/Verify remain open; no pair credit; [evidence](evidence/temporary-reference-design.md) |
+| R-30-04c2b9 | M8–M10 | Exact native Flight BigInt values with shared BigInteger slots and scalar hook comparison | bounded integer vertical | 🟡 local source e2ec0b3: 183 JVM + independent TeaVM, 67 Node and 50 Chrome pass, including two new Node and eight native React/JX browser checks. Exact values, arithmetic, symmetric bounds, validation before codec, value-based state/memo/layout semantics and BigInt/Number distinction are exercised. Other native values, main integration/mutation/gate/Verify remain open; no pair credit; [evidence](evidence/flight-bigint-props.md) |
+| R-30-04c2b10 | M8–M10 | Typed native ArrayBuffer/Uint8Array spans, Java factories, identities, bounded copies and mutations | bounded binary vertical | 🟡 local source bfd95d9: 185 JVM + independent TeaVM, 71 Node and 52 Chrome pass, including four new Node and two native React/JX browser checks. Exact span/alias behavior, immediate copies, repeated decoding and native validity/bounds before codec are exercised; Node proves resize failure/recovery. Other typed arrays/DataView/nullable fields, main integration/mutation/gate/Verify remain open; no pair credit; [evidence](evidence/flight-binary-values.md) |
+| R-30-04c2b11 | M8–M10 | Additional typed-array and DataView Flight kinds with exact bytes, aliases and aligned Java factories | binary-kind vertical | 🟡 local source 21f5f25: 185 JVM + independent TeaVM, 74 Node and 54 Chrome pass, including three new Node and two native React/JX browser checks. Eleven additional kinds preserve exact float/64-bit bits, empty/nonzero-offset spans and aliases; malformed layouts and invalid backing reject before shared decoding. Nullable slots, collection graphs, element convenience APIs and integration/mutation/gate/Verify remain open; no pair credit; [evidence](evidence/flight-binary-kinds.md) |
+| R-30-04c3 | M8–M10 | Request-owned stream cancellation with an explicit producer release contract and public React cache lifetime | bounded ownership composition | 🟡 local source 7122ffe: 170 JVM +48 Node +14 Chrome pass; four new Node and four new browser reference/JX checks cover stream abort without host-close, independent requests, late completion/no byte append, failure/pre-render cleanup, browser abort and navigation-away/remount. Existing cacheSignal API, no automatic Promise cancellation or real database/outbound-fetch cancellation claim. Production streaming/backpressure and rolling ABI remain open; integration/mutation/gate/Verify pending; [evidence](evidence/flight-request-cancellation.md) |
 | R-31 | M10 | Parity gate: zero `unsupported`, zero `untested`, only approved exclusions, mutation survivors zero, every case green in every applicable mode; all option-level limits implemented or explicitly accepted | closes the track | ⬜ planned |
 | R-31-01 | M10 | Responsive image preload options with actual candidate requests, resource identity and referrer-policy evidence | closes an option-level gap | ✅ done: PR #59 merged as a805810; two JVM option tests and eight React/JX projects pass; integrated bench 903 checks/169 skipped/134 cases; both scoped mutants killed after a passing baseline; 15-step local gate passed in 436 seconds and both Verify checks passed on 4af20f2 |
+| R-31-02 | M10 | Typed file input, drop and clipboard snapshots with explicit count budgets and retained native handles | closes an option-level gap | 🟡 local qualification3b7957c: mapped missing-API RED, real named-form and timestamp RED corrected;213JVM/TeaVM32.441s,8focusedprojects11.8s and full1105checks223mode exclusions166cases4.8m pass,77interaction witnesses unchanged. [Evidence](evidence/event-file-snapshots.md); two selected count/identity mutants killed after8/8baseline; restored source/TeaVM/bundles pass8/8again12.4s. Selected integration, gate and Verify pending. Native synthetic drop/paste, no OS clipboard/drag permission or protected-store proof; streaming, transfer items and drag effects remain open |
+
+R-31-EVENT-DISPATCH, 26 November 2026: 🟡 locally qualified on `9e604a8`.
+Functional Java handlers expose React's own bubbling, cancellation, phase,
+provenance and prevention/propagation predicates. The real native reference passes
+before implementation; six missing-API diagnostics map to the original `.jx`.
+After implementation, 213 JVM checks, TeaVM, eight focused projects and the full
+1,113-check bench (223 mode exclusions, 167 cases, 5.3 minutes) pass. All 77
+existing interaction witnesses remain unchanged. Two scoped predicate mutations
+are registered but unrun; selected integration, gate and Verify remain pending.
+See [the bounded event contract and evidence](evidence/event-dispatch.md).
+
+R-31-EVENT-TARGET, 26 November 2026: 🟡 locally qualified on `8fcea27`.
+The built-in adapter preserves Java target identity by native DOM node, across
+getters and delegated handlers in one TeaVM generation. The actual runtime
+regression fails in all three interactive JX modes before the fix; native and
+static controls pass. Afterward 213 JVM tests, TeaVM and 24 focused browser/mode
+projects pass. Replacing a node under the same id retains distinct identity, and
+related focus targets match the prior target. The complete run passes 1,121
+checks with 223 mode exclusions across 168 cases in 5.0 minutes, adding only its
+result row and retaining all 77 existing interaction witnesses. The recreated
+target mutant is killed after a 16/16 baseline; three interactive JX projects
+fail with 13 passing controls. Restored source, TeaVM and bundles pass all 16
+again. Selected integration, gate and Verify remain pending.
+See [the ownership contract and evidence](evidence/event-target-identity.md).
+
+R-27 target interaction follow-up `99f1358`: 🟡 locally qualified. Named
+assertions relate event targets to functional `useRef` retention and actual
+keyed DOM replacement. Eight focused projects pass in 12.8 seconds; complete
+conformance passes 1,121 checks / 223 exclusions / 168 cases in 5.2 minutes.
+Exactly two interaction rows raise this combined source stack from 77 to 79
+witnessed pairs; all case results stay unchanged. Selected-main totals and
+publication gates remain separate. No production change or new mutation claim.
 
 R-31 functional component contract repair, 25 November 2026: 🟡 implemented
 locally, integration pending. `ComponentType.render` now permits intentional null
@@ -340,6 +422,17 @@ the same 937/199/142 result and 62/6328 pair witnesses; the 15-step gate passed 
 [push Verify](https://github.com/lmrrcc/jx/actions/runs/45771188348).
 No new pair credit or cross-browser qualification is claimed. See the
 [import-map contract](evidence/server-import-map.md).
+
+R-31-COMPONENT-CLONES, 25 November 2026: 🟡 combined local verification passed;
+publication gates pending. Source `cc929bb` passes 180 JVM, 1,041 full bench and
+32 runtime checks; both copy mutants are killed after baseline at `e296d4a`.
+Typed component factories and props-updater copies preserve descriptor/key/ref
+ownership without reflection or a return-descriptor break in the old factories.
+The new Java/React consumer exercises functional state, native class peers,
+children, refs and key resets; both named interaction assertions pass in all
+declared modes, within the combined 64 registered pairs. Markup lowering/editor projection is unchanged;
+cloning widened/opaque/fragment/provider values and inferred markup types is not
+declared complete. See the [typed copy contract](evidence/component-clones.md).
 
 R-31-NATIVE-WRITABLE, 26 November 2026: ✅ bounded slice merged in PR70 as
 `8da61ba`; production HTTP qualification and broader R-31 remain partial.
@@ -485,9 +578,66 @@ Resolved the same day: `Hooks.useFormState` and `Hooks.useFormStateAsync` are
 deprecated aliases of the action-state hooks, with the differential case
 `form-state`; the feature row is `equivalent`.
 Other rows marked supported have recorded limits: `useActionState` lacks permalink,
-ViewTransition lacks callbacks, resource preloads lack
+ViewTransition's callback gap is addressed by the local slice below, resource preloads lack
 image source-set/sizes, and external stores lack server snapshots (R-21). Include
 these in R-31 acceptance; export-name coverage alone is insufficient.
+
+R-30-04b locally exercises explicit Server Function permalinks, automatic component
+path keys and the native formState handoff in initial pipeable/readable SSR and
+hydration, including actual development StrictMode. Broader wire values and
+integration qualification remain open; see the [bounded proof](evidence/server-form-postback.md).
+Combined local qualification, 25 November 2026: source `cc929bb` integrates
+nullable class state/checkpoints, native defaults, typed copies, legacy callbacks,
+ViewTransition, files and native server delivery. **180 JVM tests, 1,041 full bench
+checks and 32 runtime checks pass**; all 64 registered interaction witnesses remain
+green. Two scoped campaigns at `e296d4a` and `4dcaf41` kill all sixteen selected mutants after their passing baselines, with no survivors or unusable mutations. Journal-specific mutations and focused publication gates remain pending. See
+[the exact source boundaries and remaining work](evidence/react-options-integration.md).
+This does not complete R-27–R-31 or G0.
+
+Follow-up integration, 26 November 2026: source `5b2b024` combines class
+authoring/live defaults, absent configuration, native materialization/portal
+identity and exact skipped-owner checkpoints. **192 JVM, 1,081 complete bench
+checks and 34 runtime checks pass**; 223 mode exclusions and 64/6,328 pair
+witnesses remain unchanged. Five new result rows are recorded. New/retargeted
+mutations and focused publication gates remain pending; see
+[combined class/owner evidence](evidence/react-class-owner-integration.md).
+
+R-31-VIEW-TRANSITION, 25 November 2026: 🟡 local typed implementation with 32/32
+focused checks and package 47 core/8 React/52 compiler/15 plugin tests passed;
+combined full bench passes 1,041 checks on `cc929bb`; all four curated mutants
+are killed after a passing baseline at `4dcaf41`. Publication gates remain open.
+The old options constructor is preserved. The new options expose all five class
+props as strings/type maps, name tokens, refs and all four callbacks with native
+cleanup. Actual Java consumers exercise shared identity, classes, callback and
+animation lifetimes, and original Java errors at the browser reporting boundary.
+The time-based animation binding is an explicit WAAPI subset. React 19.3.1's
+object-name pseudo-selector mismatch is retained and documented rather than
+advertised as fixed. See [scope and evidence](evidence/view-transition-options.md).
+
+R-31-FORM-FILES, 25 November 2026: 🟡 focused and combined local qualification passed; publication pending.
+Typed `FormData.Value`/`Text`/`File` entries preserve order and duplicates while
+the existing text methods retain their first-entry/filter semantics. The Java-only
+consumer handles real files through native `useActionState`/`useFormStatus`, with
+generation-local file identity and fresh bounded binary reads. Final package:
+51 core, 48 compiler, 15 Maven tests; final focused consumer and five existing-form
+cases: 48/48 checks across eight React/JX projects, including signed timestamps,
+empty text and malformed/detached native-read results. Combined full bench passes
+1,041 checks and all three curated mutants are killed after a passing baseline
+at `4dcaf41`; publication gates and Verify remain pending. The 8 MiB whole-file read policy does not qualify slicing,
+streaming, cancellation, HTTP uploads or server security; R-31 remains open.
+See the [contract and evidence](evidence/form-data-files.md).
+
+R-31-DRAG-EFFECTS, 26 November 2026: 🟡 focused qualification passed at
+`6acd0e9`, based on event-file source `3b7957c`; publication pending. Typed `Event.DropEffect` and
+`Event.EffectAllowed` preserve native values and browser-owned write constraints,
+with explicit absence/unknown/default-adapter behavior. A native React physical
+drag oracle passed before implementation; the final selected package passes
+216 JVM checks, including three new value/legacy-adapter contracts. The shared
+drag/transfer/files run passes 24/24 across eight projects, including the final
+invalid-input/clipboard assertions. No full matrix, new
+interaction credit, mutation campaign or publication acceptance is claimed.
+Transfer items, custom drag images and other engines remain open. See the
+[contract and evidence](evidence/typed-drag-effects.md).
 
 R-31-FORM-STATUS, 25 November 2026: ✅ merged PR #56. `FormStatus.action()`
 preserves the submitted Java function, a button override or the action-state
@@ -599,7 +749,7 @@ lifecycle parity or preserved class state across hot replacement.
 | R-28-01 | Explicit Java descriptors and schemas; actual React Component/PureComponent; typed partial updates, basic lifecycle/snapshots/refs and compiling consumer with browser comparison | ✅ done: PR [#48](https://github.com/lmrrcc/jx/pull/48), merged `ccfcb2d`; 34 core, 41 compiler, 15 Maven tests and 825 integrated bench checks; three scoped mutants killed; local gate 14/14 and both Verify checks passed. Native IDE and broader class qualification remain separate tasks |
 | R-28-02 | `.jx` class authoring, generated field projections and patches, diagnostics and native editor projections | 🟡 in progress: split into compiler/consumer slice 02a and editor qualification 02b; no completion credit yet |
 | R-28-02a | Direct native class declarations in `.jx`, generated typed schemas and immutable state-patch builder, class tags/refs, mapped diagnostics and compiling/browser consumers | ✅ merged PR #50 at 3e1db97: 34 core, 48 compiler, 15 Maven and 10 LSP tests pass; generated class consumer passes 8/8 projects; integrated bench 833 checks/151 skipped/123 cases and unchanged 54/5460 pairs; snapshot mutant killed after baseline passed; 15-step local gate and both Verify checks passed |
-| R-28-02b | Qualify class-aware Java completion, navigation, rename and inspections in both native IDE adapters, including incomplete editor source | ⬜ planned |
+| R-28-02b | Qualify class-aware Java completion, navigation, rename and inspections in both native IDE adapters, including incomplete editor source | 🟡 partial: 152 IntelliJ SDK tests, installed VSIX class/context/derived/nullable consumer, real dev Start/Stop, restricted profile and independent JDT checks pass; same-project structural VS Code rename implemented. Native field insertion, method/class inheritance gutters and JX-child discovery are qualified, including actual navigation, unsaved/deleted children and two-module isolation. Per-file hierarchy maintenance scans one edited JX file and none for unrelated Java edits; full-query/module-projection latency remains open. Targeted 100-component costs are recorded, not a GA latency claim. Other gutter categories and broader native action parity remain open; publication pending. [Evidence](evidence/class-native-editors.md), [field regression](evidence/native-field-insertion.md), [method gutters](evidence/native-java-gutters.md), [hierarchy](evidence/native-jx-inheritors.md), [incremental follow-up](evidence/native-hierarchy-incremental.md). |
 | R-28-03 | Context, derived state/error lifecycle, error information, SSR/hydration/lazy qualification and remaining class API options; split below | 🟡 in progress: native context, derived props and error lifecycle merged; compiler declaration sugar and remaining options are separate slices |
 | R-28-03a | Native contextType through additive typed factories; constructor/current context, Pure/SCU bypass, defaults/null, retained state and Activity lifecycle | ✅ done: PR [#53](https://github.com/lmrrcc/jx/pull/53), merged `198c0b8`; package 37 core/48 compiler/15 Maven tests; 855 checks/169 skipped/128 cases, unchanged 54/6328 pairs; captured-context mutant killed after baseline passed, zero survived/unusable; local gate 15/15 in 308 s and both Verify checks passed on `30a8911`; native instance retention preserved, no disposal guarantee |
 | R-28-03b | Pure derived-state-from-props with typed partial patches, null updates and native render timing | ✅ done: PR [#55](https://github.com/lmrrcc/jx/pull/55), merged `84eb8cd`; package 42 core/48 compiler/15 Maven tests; 879 checks/169 skipped/131 cases, all 40 class cells pass, unchanged 54/6328 pairs; dropped-derivation mutant killed after passing baseline, zero survived/unusable; local gate 15/15 in 377 s and both Verify checks green on `021bc02` |
@@ -621,6 +771,15 @@ lifecycle parity or preserved class state across hot replacement.
 | R-28-04b1 | Correlate a connected owner's exact committed props-only SCU-false attempt, preserving unrelated discarded candidates | ✅ done within this bounded scope: PR74 merged `ae8cdca` after the gate and both Verify checks. Original RED 1 failed/2 passed becomes 3/3; integrated 39 runtime checks retain peer/DOM, native defaults/ref copies and unrelated discarded candidates. The unmatched-candidate-clearing mutant was killed in its earlier direct campaign. Hidden own updates and complete incoming/discarded ownership remain open; [evidence](evidence/class-skipped-checkpoint.md). |
 | R-28-04b2 | Explicit typed checkpoint codecs preserve nullable aggregate and sparse field presence across independent TeaVM generations | ✅ done within explicit-codec scope: PR74 merged `ae8cdca`, gate 15/15 and both Verify checks on `4c02583`. Null/empty/Absent/Undefined/PresentNull/value, skipped callbacks/derivation and decoder recovery pass with fresh generation objects. The compiled nullable-reset mutant fails the existing null-vs-constructor assertion; restored source passes. Decoder validation still follows old-root teardown; preflight, Pure and hidden commits remain open; [evidence](evidence/class-checkpoint-presence.md). |
 | R-28-04b3 | Validate candidate class checkpoint codecs before disposing the old root | ⬜ planned within the optional class extension after ST/HR: declared typed registry/compiler export, new-generation decode plus exact schema validation before dispose, no candidate main or duplicate rendered tree as validation; prove initializer/DOM isolation and retain old DOM/state when the candidate decoder changes or rejects; b2's post-teardown readiness error and recovery do not satisfy this task |
+| R-28-03h5 | Native null/undefined/empty element configuration equivalence through typed class input, distinct from null fields and direct constructors | 🟡 source ee25548 passes eight differential projects (16/16 combined with live defaults) and selected192JVM; actual createElement and ClassProps.empty consumers cover normal/Pure, empty schemas, defaults, constructor/derivation aggregates, nullable fields and retained class state/identity; existing Java contracts unchanged; no feature exclusion or pair credit; see [proof scope](evidence/class-null-config.md) |
+| R-28-03h6 | Update class default metadata without changing the native constructor identity | 🟡 source ee25548 passes four focused JVM contracts, selected192JVM and eight differential projects (16/16 with null config); typed setDefaultProps assigns the public native data property before Java metadata; no scheduling, explicit removal and snapshot-copy ownership; four JVM contracts, six normal/Pure consumer variants and a targeted mutant written; qualification and `.jx` field-assignment sugar remain open; see [contract](evidence/class-live-defaults.md) |
+| R-28-03h7 | Native byte/short/char fields and their boxed/sparse forms in Java class schemas and `.jx` authoring | 🟡 local qualification on c6648a8: 2 compiler RED then213JVM/TeaVM and8 React/JX mode checks pass; exact native ranges and UTF-16 units, nullable boxed fields, queued updates, Pure bailouts and 28 native-input probes per JX interactive mode; both curated mutants killed after green baseline, restored8modechecks pass; [contract/evidence](evidence/class-small-scalars.md). Full integration, gate/Verify/publication pending; no new pair credit |
+| R-28-04b3a | Discover typed class checkpoint declarations and generate the neutral TeaVM entry/registry through Maven | 🟡 local RED/GREEN on12f9671: [authoring proof](evidence/class-checkpoint-authoring.md); ignored field and missing declaration diagnostics reproduced;209JVM/TeaVM and all5actualMaven dev/Chrome workflows pass, class source preserves state and refuses throwing/schema-invalid candidates before startup or disposal, then recovers latest state. Source discovery and explicit extra descriptors only; pure initializer/codec contract retained. Combined conformance/mutations/gate/Verify/publication pending |
+| R-28-04b4 | Preserve native Pure shallow comparison and explicit-policy semantics during typed class checkpoint restoration | 🟡 review: [original RED/GREEN and later mutation qualification](evidence/pure-class-checkpoint.md) and [protocol4 integration](evidence/class-checkpoint-hot-integration.md); acedb6d passes208JVM/TeaVM and71runtime, both native policies retain queue/effect/DOM/ref semantics and constructor41/restored5; tokenless external root and hidden/discarded candidates reject; on89e71df126JVM and10focused checks pass before mutation, shared-owner attempt mutant killed, original prepare-path target survived after neutral-view integration; restored10checks pass; combined full/gate/Verify/publication pending, no full R-28-04 or pair credit |
+| R-28-04b5 | Establish a safe public commit witness for Activity-hidden class state, including bailouts and discarded work | 🟡 investigation: [native proof](evidence/hidden-class-commit-signals.md), repeated in combined71runtime; outer/inner Profiler can observe speculative99 during a descendant-only commit of2, while hidden SCU=false updates have no own insertion/commit/callback witness; hidden preservation remains unimplemented and conservative rejection stays; no reduced parity scope accepted |
+| R-28-04b6 | Preserve distinct fallback component checkpoints and reject functional owners outside an active JX root | 🟡 local RED/GREEN: [ownership evidence](evidence/hot-boundary-ownership.md), b96308d; all3newChrome regressions fail before fix, then126JVM/TeaVM,3focused and75complete runtime checks pass; protocol5 retains exact fallback scope/public context, stable functional instance lifetime, hidden external-owner refusal and duplicate-path validation; local/portal independent-generation restoration and DOM/input identity verified; actual Maven drift rerun, mutants, combined full/gate/Verify/publication pending; no hidden preservation or frameless exported-hook claim |
+| R-28-04b7 | Reject incomplete checkpoints while caller-owned exported components have unqualified lifetimes, including their own hooks and null returns | 🟡 local RED/GREEN on1557a30: [export evidence](evidence/hot-export-ownership.md);2capture defects reproduced,5export/3boundary and81complete runtime checks pass;126JVM/TeaVM,201JVM private tools install and actual Maven6-to-5/missing-attestation2/2 pass;2scoped mutants killed,0survived,0unusable between unchanged/restored5case passes. Commit-owned bounded native registrations persist while hidden and end on true unmount; no fake path or transferred opaque state. Exported hook preservation remains open; combined gate/Verify/publication pending |
+| R-28-04b8 | Validate all functional frames and stores before changing pending checkpoint state or readiness | 🟡 local RED/GREEN on0df8059: [validation evidence](evidence/hot-checkpoint-validation.md);23 invalid payload probes originally accepted/partially applied now reject atomically, old DOM survives and valid independent-generation restore succeeds;126JVM/TeaVM and82complete runtime checks pass. Version1 valid snapshots remain compatible; application codec semantics and full gate/Verify/publication remain separate |
 
 R-28-03a publication evidence: [PR #53](https://github.com/lmrrcc/jx/pull/53)
 merged after its 15-step local gate passed in 308 seconds and both
@@ -667,13 +826,39 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-02a | Children mapping and flattening preserve keyed identity; explicit fragments stay opaque; single-child validation matches React | ✅ merged PR #39 at 413558b: 755 full bench and 12 runtime checks; six new pairs; three scoped mutants killed; green Verify |
 | R-27-02b | Keyed callback refs and imperative handles: replacement, fresh props, cleanup, Strict Mode and layout ordering | ✅ merged PR #40 at 15c0c6e: 771 full bench passes; seven new pairs in two scenarios; scoped mutant killed; green Verify |
 | R-27-02c | Initially closed portal: context, capture/bubble, propagation, payloads and focus after hydration | ✅ merged PR #41 at a0f5460: 779 full bench and 8 focused checks; six new pairs; scoped mutant killed; green Verify |
+| R-27-02d | Portal Suspense with urgent hide/reveal, retained state/input/ref/layout and interactive pending transitions | 🟡 local qualification on538a2bc:213JVM plusTeaVM32.373s;8focused projects11.7s and full1097checks223mode exclusions165cases5.3m pass with77/6328 witnesses on this combined stack. Six new named pairs, all previous result rows unchanged; [evidence](evidence/portal-suspense-transitions.md). No production change or new mutation claim; selected integration, gate and Verify pending |
 | R-27-03 | Extend async, form action, optimistic, transition and external-store interactions, including controlled failure/recovery; delivery slices below | ✅ delivery slices merged: Promise prerequisite and 03a–03c; remaining pair coverage stays in R-27-05 |
 | R-27-03-PROMISE | Prerequisite: isolate Promise observer delivery so a throwing observer cannot leave React's native thenable pending | ✅ merged PR #42 at f2b64cb: red/green JVM and Chrome evidence; nine Promise tests, 36 runtime-package JVM tests and 13 runtime Chrome checks; local gate and Verify passed |
 | R-27-03a | Combined form actions with submission state, reset and controlled failure/recovery | ✅ merged PR #43 at 1ba8c1d: 787 full bench and 8 focused checks; four new pairs; scoped mutant killed; local gate and Verify passed |
 | R-27-03b | Optimistic state over immutable external snapshots: remote rebase, rejected-request rollback and retry without duplicate commits | ✅ merged PR #44 at 3e24edb: 795 full bench and 8 focused checks; three new pairs; explicit close during both awaits releases requests and subscriptions; scoped mutant killed; local gate and Verify passed |
 | R-27-03c | Transition interactions with independent updates and controlled asynchronous completion | ✅ merged PR #45 at 812a27a: 803 full bench and 8 focused checks; three new pairs; completed-result owner race and unmount isolation proved; scoped mutant killed after baseline passed; local gate and Verify passed |
 | R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | ✅ merged PR #47 at 7759933: 809 full bench checks, four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; local gate and both Verify checks passed |
-| R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | ⬜ planned |
+| R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | 🟡 partial: native class/context/Activity witness slice 05a is qualified locally; all other pair gaps remain open |
+| R-27-05a | Native normal/Pure classes with Context, Activity, class refs and Strict Mode | 🟡 local assertion slice8375ce3: 8focused projects pass19s; complete1089checks/223mode exclusions/164cases pass4.3m with71/6328 witnesses on this combined stack, including7new named pairs on both sides in client/hydrate/lazy; static HTML adds no pair credit; [evidence](evidence/class-context-interactions.md). Publication-chain integration, gate and Verify pending |
+
+R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
+focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
+with memo/context/effect behavior and reducer updates with memoized derived
+values. The native reference passes first; 190 JVM tests, TeaVM and eight focused
+Chrome projects pass. An existing reference-lazy page closed before its case
+loaded during the first full run; that run is not accepted. Both cases pass an
+unchanged 16-project recheck; the unchanged full rerun then passes 1,025 checks
+with 223 exclusions across 156 cases in 4.1 minutes. Exactly one case and four
+pair rows are added, with all earlier results unchanged: this stack records
+66/6,328 witnessed pairs. Selected-main integration, gate and Verify remain pending.
+See [the exact assertions and qualification](evidence/functional-hook-interactions.md).
+
+R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
+focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
+with memo/context/effect behavior and reducer updates with memoized derived
+values. The native reference passes first; 190 JVM tests, TeaVM and eight focused
+Chrome projects pass. An existing reference-lazy page closed before its case
+loaded during the first full run; that run is not accepted. Both cases pass an
+unchanged 16-project recheck; the unchanged full rerun then passes 1,025 checks
+with 223 exclusions across 156 cases in 4.1 minutes. Exactly one case and four
+pair rows are added, with all earlier results unchanged: this stack records
+66/6,328 witnessed pairs. Selected-main integration, gate and Verify remain pending.
+See [the exact assertions and qualification](evidence/functional-hook-interactions.md).
 
 These are delivery slices, not a disjoint assignment of every pair. Each follow-up
 must select explicit remaining pair IDs and remain in progress while its inventory
@@ -872,7 +1057,7 @@ as a test, with a recorded decision.
 | M1-28 | 08 | 100-component scale fixture and an editor latency benchmark in the IntelliJ tests | `./gradlew test` in `tooling/intellij` | ✅ done within the recorded SDK benchmark scope: [PR79](https://github.com/lmrrcc/jx/pull/79), merged `c533d99`, after gate 15/15 in 368 s and both Verify checks on `c96e945`. Original 96 SDK tests/ZIP/Verifier and 100-component raw timings remain source-specific evidence; integrated gate passes 198 JVM checks. No general typing-latency guarantee, speedup factor or new SDK execution on the publication assembly. [Evidence](evidence/intellij-editor-scale.md). |
 | M1-29 | 08 | Source-preserving structural edit proof (component rename across closed files), or the recorded limit | `./gradlew test` in `tooling/intellij` | ✅ bounded proof and limit recorded: [PR79](https://github.com/lmrrcc/jx/pull/79), merged `c533d99`, after gate/Verify. Original SDK run proves exact-source rename across 101 closed files, collision rejection and one-step undo/redo across 25 files. Stock Java control reproduces the SDK undo guard at 101 retained files; installed-IDE undo at that size remains unqualified. [Evidence](evidence/intellij-editor-scale.md). |
 | M1-30 | 09 | Artifacts installed to a file repository; an outside consumer builds with only that repository | `npm run test:consumer` | ✅ bounded file-distribution proof accepted in [PR84](https://github.com/lmrrcc/jx/pull/84), merged `20267ab`; all 20 local gate steps pass in 503 s and both Verify checks pass on `1551e80`. Integrated 206 JVM, 47 runtime, 975 conformance checks/217 exclusions and four real hot workflows pass. The independent consumer resolves 429 artifacts from the frozen file repository into an empty Maven cache, rebuilds offline and passes Chrome; missing-plugin and inventory controls reject. Publisher preparation and independent locked npm can use the network; signing, public repositories and component-library ABI remain separate. [Evidence](evidence/artifact-consumer.md). |
-| M1-31 | — | G0 review: ledger updated, go/change/stop recorded per proof, M2–M3 re-cut | [review record](g0-review.md) | 🟡 partial: all five proof prerequisites are accepted, including ABI2 PR89 (`248293a`); decisions, limits and the functional-first M2/M3/ST/HR order are recorded. This review still requires its own gate/Verify/merge; G0 is not yet passed. |
+| M1-31 | — | G0 review: ledger updated, go/change/stop recorded per proof, M2–M3 re-cut | [review record](g0-review.md) | ✅ done within the five proof boundaries: PR90 merged as `5afbf23`; gate 21/21 in 509 seconds and both Verify checks passed on `3526aa5`. React parity, starter, fast reload and GA remain open. |
 
 ## M2 — G1: shared application skeleton (19 Dec–18 Jan)
 
@@ -949,7 +1134,7 @@ Boot JAR serving UI and API, session and CSRF journey in development and product
 | --- | --- | --- | --- |
 | M7-01 | 23 | `.jx` breakpoints and stepping in the browser | ⬜ planned |
 | M7-02 | 24 | IntelliJ run and debug parity; safe closed-file edits | ⬜ planned |
-| M7-03 | 25 | VS Code class and file rename, formatting, closed-file references | ⬜ planned |
+| M7-03 | 25 | VS Code class and file rename, formatting, closed-file references | 🟡 partial: R-28-02b qualifies same-project class/file and paired-tag rename; ordinary Java targets must be open, cross-project JX edits rejected; formatting and broader closed-file support remain open. [Evidence](evidence/class-native-editors.md). |
 | M7-04 | 27 | Broader hot-update qualification; HR-10 establishes the initial 100-update and latency checks earlier in the developer track | ⬜ planned |
 | M7-05 | 20 | Media and payment-element bindings | ⬜ planned |
 | M7-06 | 30 | Website pilots: Stacktrace and luca4j pages, with rollback | ⬜ planned |
@@ -1014,8 +1199,8 @@ because it appears here.
 
 ### Welcome example and application creation
 
-Implementation checkpoint, 1 December 2026: ST-01–ST-03 and the local ST-04
-bootstrap are implemented on the starter branches. The canonical three-module
+Implementation checkpoint, 2 December 2026: ST-01–ST-03 and the local ST-04
+bootstrap are merged in PR98. The canonical three-module
 template, typed HTTP generator, POM-free atomic creation, checked wrappers and
 automatic locked npm setup have an [external consumer proof](evidence/generated-starter.md).
 The proof uses the installed candidate Maven cache. Platform qualification,
@@ -1031,31 +1216,31 @@ ST-06 candidate checkpoint, 2 December 2026: the new
 with initially absent Maven/npm caches, strict file-only candidate resolution,
 real development/API/edit recovery, an offline Maven rebuild and standalone JAR
 execution with only Java on PATH. It verifies 660 resolved artifacts and eight
-owned local outputs, and records cold/warm readiness. The 24-step push gate and
-Verify include `npm run test:fresh-starter`. Public Maven publication and the
+owned local outputs, and records cold/warm readiness. The accepted 24-step push
+gate and Verify include `npm run test:fresh-starter`; the consolidation adds Server
+Functions as the 25th check. Public Maven publication and the
 supported platform matrix remain open.
 
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
-| ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ⬜ planned |
-| ST-02 | 12; ST-01, M1-17–19, M2-01–07 | Independent contract/web/server template: real typed Spring greeting with loading/error/retry, one contract authority, root wrapper, own locked tools and assets inside the Boot JAR. Test from outside the framework checkout and run the JAR in an empty directory | ⬜ planned |
-| ST-03 | 12; ST-02 | Project-independent Maven `create` goal with bundled versioned templates, coordinate/package validation and deterministic atomic generation. Reject non-empty destinations and escaping paths; creation works without an existing POM | ⬜ planned |
-| ST-04 | 09/12; ST-03 | Tool/bootstrap preflight and reproducibility: generated wrappers for supported OSes, pinned npm lockfile, automatic locked setup, actionable missing JDK/Node/Maven errors. No ancestor checkout or undocumented global tools | ⬜ planned |
-| ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | ⬜ planned |
-| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | 🟡 candidate qualified locally: `test:fresh-starter` passes with empty caches, file-only resolution, API/hot edits, offline Maven rebuild, Java-only packaging and process cleanup; public release and platform matrix open |
+| ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ✅ bounded starter merged in PR98: canonical functional App.jx, counter, CSS and retained state/focus/error recovery; see [starter proof](evidence/generated-starter.md) |
+| ST-02 | 12; ST-01, M1-17–19, M2-01–07 | Independent contract/web/server template: real typed Spring greeting with loading/error/retry, one contract authority, root wrapper, own locked tools and assets inside the Boot JAR. Test from outside the framework checkout and run the JAR in an empty directory | 🟡 public-greeting template merged in PR98: shared contract, generated client, external browser and standalone JAR pass; broader platform/distribution qualification remains open |
+| ST-03 | 12; ST-02 | Project-independent Maven `create` goal with bundled versioned templates, coordinate/package validation and deterministic atomic generation. Reject non-empty destinations and escaping paths; creation works without an existing POM | ✅ create goal merged in PR98: POM-free generation, validated coordinates and atomic destination checks, exercised by fresh external consumers |
+| ST-04 | 09/12; ST-03 | Tool/bootstrap preflight and reproducibility: generated wrappers for supported OSes, pinned npm lockfile, automatic locked setup, actionable missing JDK/Node/Maven errors. No ancestor checkout or undocumented global tools | 🟡 wrappers, pinned lockfile and automatic bootstrap merged in PR98; macOS/Linux gate evidence does not qualify every supported OS or public distribution |
+| ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | 🟡 public-greeting orchestration merged in PR98: one origin, separate backend restart, staged contract changes and shutdown; authenticated profile and platform scope remain open |
+| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | 🟡 candidate rehearsal merged in PR98: empty caches, file-only resolution, API/hot edits, offline Maven rebuild, Java-only JAR and cleanup pass; public publication and platform matrix remain open |
 
 The [approved plan](approved-fast-dev-plan.md) puts ST/HR before final parity;
 advanced R-28-04 class preservation follows ST/HR and does not block them.
-ST-02 waits for the minimal
-shared-contract/Boot prerequisites rather than generating duplicated DTOs and
-handwritten wire codecs. ST-05 delivers the startup portion of M2-09; its later
+ST-02 uses the implemented shared-contract/Boot prerequisites and generated typed
+wire codecs. ST-05 delivers the startup portion of M2-09; its later
 session/CSRF qualification remains required, so neither parent task is closed by
 the public greeting demo alone.
 
 ### Fast compilation and editor buffers
 
-Implementation checkpoint, 1 December 2026: the saved-source CLI parts of
-HR-01–HR-06 are implemented on the fast-development branches, including the
+Implementation checkpoint, 2 December 2026: the saved-source CLI parts of
+HR-01–HR-06 are merged through PR98, including the
 Counter/Todo/100-component timing matrix, default record-codec generation,
 clean-Maven comparisons, bounded compiler caches and prompt SSE reconnection.
 See [the qualification evidence](evidence/hot-reload-qualification.md).
@@ -1064,27 +1249,27 @@ qualified. On 2 December, HR-07–HR-09 gained a shared bounded preview service,
 immutable multi-file Java/JX/CSS snapshots and revision-aware editor adapters.
 [Local editor evidence](evidence/editor-development.md) covers actual VS Code,
 IntelliJ and Swing documents plus the real React compiler/browser path. TurboJ's
-candidate is pushed in its PR #1 with a pinned public-source SDK bootstrap;
+adapter is merged in its PR #1 at `d1bc232`, with a pinned public-source SDK bootstrap;
 released distribution, unsaved latency/memory and broader platform qualification remain
-open. The row
-criteria remain the full acceptance scope; local evidence does not grant a
-merged/publication or general parity completion.
+open. The row criteria retain their full acceptance scope; these bounded results
+do not establish general editor parity or public artifact availability.
 
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
-| HR-01 | 08/27; existing dev loop | Instrument edit-to-painted-frame stages; benchmark starter/current Counter, Todo and 100-component fixture with cold/warm separation, at least 30 edits per category, p50/p95/max and named machine. Establish evidence before choosing caches or adopting budgets | ⬜ planned |
-| HR-02 | 27; HR-01 | Classify CSS/compatible image changes and publish them without Java or TeaVM compilation/remount. HTML shell/bootstrap/entry/vendor changes use an explicit restart path. Detect add/delete/rename and preserve errors/last-good output; demonstrate latency against HR-01 | ⬜ planned |
-| HR-03 | 27; HR-01 | Persistent isolated development JVM with typed versioned session protocol, resolved Maven model/toolchain and bounded build queue. CLI proves repeated source-only edits without Maven subprocesses; configuration changes invalidate/restart explicitly. Record process/protocol ADR | ⬜ planned |
-| HR-04 | 27; HR-03 | Reuse JX analysis and warm javac/file-manager infrastructure with in-memory sources/bytecode where supported. API/constant/generic/processor changes invalidate dependants; add/delete/rename and error recovery agree with clean Maven diagnostics and behavior | ⬜ planned |
-| HR-05 | 27; HR-04 | TeaVM development caches on the pinned release; qualify cache/loader invalidation and async bridge behavior. Materialize files where required by supported APIs; retain explicit fallback and compare warm output behavior against clean builds | ⬜ planned |
-| HR-06 | 27; HR-05 | Persistent bundler context, vendor reuse and immediate generation notification with bounded reconnect fallback. Atomic newest-successful publication; compatible functional hook checkpoints, old app retained on compile errors and lazy-module retention boundaries. Native class remount is the default refresh contract; advanced class preservation remains separate | ⬜ planned |
-| HR-07 | 24; HR-06, M1-28 | IntelliJ saved/unsaved document snapshots through the service, revision-matched diagnostics and native Java editing retained. No compiler work on UI thread; test cancellation, multi-file changes, disposal, trust and stale-result rejection | ⬜ planned |
-| HR-08 | 25; HR-07 protocol | VS Code consumes the same service and buffer contract, with equivalent correctness and latency checks; no separate build implementation | ⬜ planned |
-| HR-09 | 26; HR-07 protocol, TurboJ project integration | TurboJ connects its native .jx editor to the same service. Preserve native Java analysis and prove versioned source changes; this connection alone does not close all GA-26 editing/debugging requirements | ⬜ planned |
-| HR-10 | 27/28; HR-06–08 | Initial latency and 100-update qualification: starter CSS p95 ≤200 ms, Java/.jx p95 ≤1 s, Todo/100 components ≤2 s as proposed targets; compatible functional hook state survives, no replay or cleanup regressions, bounded caches and retained generations. Assert ordinary Counter retention and compile-error recovery; qualify class remount separately, without crediting advanced class preservation. Record achieved budgets before enforcing them | ⬜ planned |
+| HR-01 | 08/27; existing dev loop | Instrument edit-to-painted-frame stages; benchmark starter/current Counter, Todo and 100-component fixture with cold/warm separation, at least 30 edits per category, p50/p95/max and named machine. Establish evidence before choosing caches or adopting budgets | 🟡 measured Counter/Todo/100-component Java and CSS matrix merged in PR98; cold/warm and stage timings recorded, broader editor/platform measurements remain open |
+| HR-02 | 27; HR-01 | Classify CSS/compatible image changes and publish them without Java or TeaVM compilation/remount. HTML shell/bootstrap/entry/vendor changes use an explicit restart path. Detect add/delete/rename and preserve errors/last-good output; demonstrate latency against HR-01 | 🟡 CSS/static-text/resource update paths and restart boundaries merged in PR98; measured CSS p95 meets the proposed local budget |
+| HR-03 | 27; HR-01 | Persistent isolated development JVM with typed versioned session protocol, resolved Maven model/toolchain and bounded build queue. CLI proves repeated source-only edits without Maven subprocesses; configuration changes invalidate/restart explicitly. Record process/protocol ADR | 🟡 persistent isolated worker and bounded versioned protocol merged in PR98; source-only saves avoid Maven, unsupported build configurations fall back explicitly |
+| HR-04 | 27; HR-03 | Reuse JX analysis and warm javac/file-manager infrastructure with in-memory sources/bytecode where supported. API/constant/generic/processor changes invalidate dependants; add/delete/rename and error recovery agree with clean Maven diagnostics and behavior | 🟡 reusable javac/JX state and six clean-Maven equivalence scenarios merged in PR98; arbitrary generators and broader build combinations remain outside fast mode |
+| HR-05 | 27; HR-04 | TeaVM development caches on the pinned release; qualify cache/loader invalidation and async bridge behavior. Materialize files where required by supported APIs; retain explicit fallback and compare warm output behavior against clean builds | 🟡 pinned TeaVM cache reuse, 257-generation rollover and deletion reset merged in PR98; indefinite retention and broader applications remain unqualified |
+| HR-06 | 27; HR-05 | Persistent bundler context, vendor reuse and immediate generation notification with bounded reconnect fallback. Atomic newest-successful publication; compatible functional hook checkpoints, old app retained on compile errors and lazy-module retention boundaries. Native class remount is the default refresh contract; advanced class preservation remains separate | 🟡 persistent bundling, generation notification, compatible functional state and last-good error recovery merged in PR98; broader retention/platform qualification remains open |
+| HR-07 | 24; HR-06, M1-28 | IntelliJ saved/unsaved document snapshots through the service, revision-matched diagnostics and native Java editing retained. No compiler work on UI thread; test cancellation, multi-file changes, disposal, trust and stale-result rejection | 🟡 shared revision-aware IntelliJ preview service merged in PR98; actual SDK document/lifecycle checks pass, unsaved latency/memory and broad native Java parity remain open |
+| HR-08 | 25; HR-07 protocol | VS Code consumes the same service and buffer contract, with equivalent correctness and latency checks; no separate build implementation | 🟡 equivalent VS Code service adapter merged in PR98 and installed VSIX exercised; broader unsaved-buffer qualification remains open |
+| HR-09 | 26; HR-07 protocol, TurboJ project integration | TurboJ connects its native .jx editor to the same service. Preserve native Java analysis and prove versioned source changes; this connection alone does not close all GA-26 editing/debugging requirements | 🟡 native Swing/document service adapter merged in TurboJ PR1 at d1bc232; semantic editing, released distribution and broader GA-26 qualification remain open |
+| HR-10 | 27/28; HR-06–08 | Initial latency and 100-update qualification: starter CSS p95 ≤200 ms, Java/.jx p95 ≤1 s, Todo/100 components ≤2 s as proposed targets; compatible functional hook state survives, no replay or cleanup regressions, bounded caches and retained generations. Assert ordinary Counter retention and compile-error recovery; qualify class remount separately, without crediting advanced class preservation. Record achieved budgets before enforcing them | 🟡 bounded 100-update/memory and clean-build checks merged in PR98; Todo/100-component Java and CSS budgets met locally, reliable starter/Counter Java p95 ≤1 s remains open |
 
-The targets above are unmeasured acceptance proposals, with methodology in the
-technical plan. HR work preserves the complete Maven Verify gate; it changes the
+The targets above have measured local results in the linked qualification record;
+the starter/Counter Java p95 remains above its one-second target in that run.
+HR work preserves the complete Maven Verify gate; it changes the
 interactive development loop. M1-28 includes the early editor measurement; M7-04
 extends qualification rather than deferring all latency work until beta.
 

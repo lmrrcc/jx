@@ -321,6 +321,20 @@ qualification remains R-28-02b. Advanced lifecycle/context
 options and class state preservation remain R-28-03/04. The scope and acceptance
 are recorded in [the R-28 slice table](ga-tasks.md#r-28-implementation-slices).
 
+The native editor follow-ups qualify record-field insertion and method
+override/implementation gutters on the pinned IntelliJ SDK. The final method
+adapter run passes 124 SDK tests, including two-module isolation and actual
+native navigation. The subsequent [hierarchy slice](evidence/native-jx-inheritors.md)
+passes 146 SDK tests and adds JX-child discovery and named class/interface
+gutters. Its measured cache eliminates repeated warm declaration scans, with
+first-query/rebuild cost recorded separately. The subsequent
+[incremental maintenance slice](evidence/native-hierarchy-incremental.md) passes
+152 SDK tests: all five single-file JX edits scan only that file, and unrelated
+Java edits scan none. Native relationships still resolve from current original
+PSI; module projection and full-query latency remain separate work. Other gutter categories and broader
+native Java action parity remain open; R-28-02b stays partial. See also
+[the method gutter evidence](evidence/native-java-gutters.md).
+
 Added 24 November 2026: [starter and fast development](ga-developer-experience.md)
 is an explicit product requirement. ST-01–ST-06 refine GA-09/12/13; HR-01–HR-10
 refine GA-08/24/25/26/27/28. All are planned. Luca's 26 November clarification keeps

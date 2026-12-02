@@ -1,0 +1,21 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.FormStatus;
+import jx.Hooks;
+import jx.View;
+import jx.conformance.FileFormSession;
+
+@Component
+public final class FormFilesStatus {
+    public record Props(FileFormSession session) {}
+    public static View render(Props props) {
+        FormStatus status = Hooks.useFormStatus();
+        return (
+            <section>
+                <output data-testid="files-status">{status.pending() ? FileFormSession.describe(status.data()) : "idle"}</output>
+                <output data-testid="files-shared">{status.pending() ? Boolean.toString(props.session().sameFile(status.data())) : "idle"}</output>
+            </section>
+        );
+    }
+}

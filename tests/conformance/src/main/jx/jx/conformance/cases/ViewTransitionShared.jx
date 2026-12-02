@@ -1,0 +1,42 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+import jx.react.React;
+import static jx.react.ViewTransitions.*;
+
+/** One object-identity name pairs independently keyed native ViewTransition boundaries. */
+@Component
+public final class ViewTransitionShared {
+    private static final IdentityName NAME = new IdentityName("shared-card");
+    public static View render() {
+        State<Boolean> right = Hooks.useState(false);
+        State<Boolean> suppress = Hooks.useState(false);
+        String side = right.value() ? "right" : "left";
+        ClassesByType shared = new ClassesByType(List.of(new TypeClass("move", "shared"), new TypeClass("quiet", "none")));
+        Handler unexpected = (instance, types) -> { Bench.log("unexpected:" + side); return null; };
+        Handler share = (instance, types) -> {
+            Bench.log("share:" + side + ":token=" + (instance.name() == NAME) + ":types=" + String.join(",", types)
+                    + ":z=" + instance.group().computedStyle("z-index")
+                    + ":parts=" + (instance.imagePair() != null && instance.oldImage() != null && instance.newImage() != null));
+            return () -> Bench.log("share-cleanup:" + side);
+        };
+        Options options = new Options(NAME, new Classes(new FixedClass("none"), null, null, null, shared),
+                new Events(unexpected, unexpected, unexpected, share));
+        return (
+            <main>
+                <style>{"::view-transition-group(.shared){animation-duration:60s;z-index:11}"}</style>
+                <button onClick={event -> React.startTransition(() -> {
+                    React.addTransitionType("move"); if (suppress.value()) React.addTransitionType("quiet");
+                    right.update(previous -> !previous);
+                })}>Move shared card</button>
+                <button onClick={event -> suppress.set(true)}>Suppress shared animation</button>
+                {new View.Keyed(React.viewTransition(options, <p role="status">{side}</p>), side)}
+            </main>
+        );
+    }
+}

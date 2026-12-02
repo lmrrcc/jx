@@ -1,0 +1,53 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Event;
+import jx.View;
+import jx.conformance.Bench;
+
+/** Functional Java handlers inspect React's own dispatch and cancellation state. */
+@Component
+public final class EventDispatch {
+    public static View render() {
+        return (
+            <main>
+                <div id="dispatch-parent"
+                     onClickCapture={event -> handle("parent-capture", event)}
+                     onClick={event -> handle("parent-bubble", event)}>
+                    <button id="plain" onClickCapture={event -> handle("child-capture", event)}
+                            onClick={event -> handle("child-bubble", event)}>Plain dispatch</button>
+                    <button id="stop" onClickCapture={event -> handle("child-capture", event)}
+                            onClick={event -> handle("child-bubble", event)}>Stop bubbling</button>
+                    <button id="stop-capture" onClickCapture={event -> handle("child-capture", event)}
+                            onClick={event -> handle("child-bubble", event)}>Stop capture</button>
+                    <button id="prevent" onClickCapture={event -> handle("child-capture", event)}
+                            onClick={event -> handle("child-bubble", event)}>Prevent default</button>
+                    <button id="prevent-capture" onClickCapture={event -> handle("child-capture", event)}
+                            onClick={event -> handle("child-bubble", event)}>Prevent in capture</button>
+                </div>
+            </main>
+        );
+    }
+
+    private static void handle(String phase, Event event) {
+        snapshot(phase, event);
+        String target = event.target().id();
+        if (phase.equals("child-bubble") && target.equals("stop")
+                || phase.equals("child-capture") && target.equals("stop-capture")) {
+            event.stopPropagation();
+            snapshot(phase + "-stopped", event);
+        }
+        if (phase.equals("child-bubble") && target.equals("prevent")
+                || phase.equals("child-capture") && target.equals("prevent-capture")) {
+            event.preventDefault();
+            snapshot(phase + "-prevented", event);
+        }
+    }
+
+    private static void snapshot(String label, Event event) {
+        Bench.log(label + ":" + event.target().id() + ":" + event.currentTarget().id()
+                + ":" + event.eventPhase() + ":" + event.bubbles() + ":" + event.cancelable()
+                + ":" + event.isTrusted() + ":" + event.defaultPrevented()
+                + ":" + event.isDefaultPrevented() + ":" + event.isPropagationStopped());
+    }
+}

@@ -1,0 +1,17 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class ClassSmallScalars {
+    public static View render() {
+        State<Integer> pulse = Hooks.useState(0);
+        Hooks.useEffect(() -> { SmallScalarValidation.install(); return SmallScalarValidation::remove; }, Dependencies.none());
+        return <main>
+            <button onClick={event -> pulse.update(value -> value + 1)}>repeat props</button>
+            <span data-testid="pulse">{pulse.value()}</span>
+            {ClassStateObserver.observe(<AuthoredSmallScalars id="small" tiny={(byte) 127} small={(short) 300}
+                    letter={'\u0100'} boxedTiny={(byte) 127} boxedSmall={(short) 300} boxedLetter={'\u0100'} />)}
+        </main>;
+    }
+}

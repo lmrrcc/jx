@@ -1,5 +1,30 @@
 # Java Server Components: Flight feasibility proof
 
+The separate [Server Functions consumer](../../docs/evidence/server-functions.md)
+adds typed client-submitted actions. Build it with the Maven reactor for
+`tests/rsc-proof/server,tests/rsc-proof/client`, then run
+`npm run test:server-functions`. Its production webpack host uses the explicit
+fixture-only authentication key in its dedicated Playwright configuration and
+defaults to loopback port 59185. The [postback extension](../../docs/evidence/server-form-postback.md)
+adds native no-JavaScript POST, permalink, Node/Web Stream HTML and hydration of
+the exact submission through a separate normal-React SSR worker. It is a bounded,
+buffered fixed-tree proof. The original read-only Flight proof below remains separate.
+
+`test:server-functions` now runs six Node checks, 54 production Chrome checks,
+then 18 checks against
+actual development React via `test:server-functions:strict`. The second target
+verifies StrictMode effect reconnects without replaying native submissions; the
+compiled proof assets are left in development mode. The mode applies consistently
+to the client, Flight process, SSR worker and test decoder. Automatic path identity
+and explicit permalinks both have observable hydration witnesses.
+
+The [suspended-hydration replay proof](../../docs/evidence/server-form-progressive-replay.md)
+adds four checks in each React build. Two client-action submissions wait behind
+a public Suspense/use boundary, preserve their captured form fields, then invoke
+the real typed server action in order. DOM identity survives and no mutation is
+duplicated. Passing a Server Function directly retains native POST metadata and
+has a distinct pre-hydration path; the proof does not claim it queues identically.
+
 This fixture compiles `ServerPage.jx` and `Counter.jx` into **separate TeaVM
 programs**. The server runs under Node's `react-server` condition. The official
 `react-server-dom-webpack` renderer emits Flight; its browser decoder loads a
@@ -22,9 +47,86 @@ npm run test:rsc
 ```
 
 `test:rsc` builds the framework host and the official webpack client manifest,
-runs twenty-eight Node checks, and runs four Chrome checks (two against ordinary React
-and two against JX). The loopback browser host defaults to port **4873**;
-`RSC_PORT` can override it. It does not accept remote function calls.
+runs 54 Node checks and twenty-two Chrome checks (eleven against ordinary React and
+eleven against JX). The loopback browser host defaults to port **4873**; `RSC_PORT` can
+override it. It does not accept remote function calls. A test-only POST gate
+settles request-scoped promises using random control tokens, bounded inputs and
+an exact same-origin check; it expires with the existing bounded Flight stream.
+
+The [typed Promise slice](../../docs/evidence/flight-promise-props.md) adds a
+shared `DeferredProps` contract with `PromiseSlot<P,T>` and an explicit result
+codec. It exercises pending/success/null/rejection, repeated adapter decoding of
+the same native promise, retained DOM and two concurrent requests. The generated
+Java export also passes real normal-React SSR checks; two production Flight tests
+verify native strings and server-only error diagnostics. It does not establish
+arbitrary Promise/File/temporary-reference codecs or producer cancellation.
+
+The [request-owned cancellation example](../../docs/evidence/flight-request-cancellation.md)
+uses the existing public `cacheSignal` bridge. The host starts the controlled
+read before rendering; its owner connects cleanup to React's lifetime and excludes
+late results. Actual stream abort, browser abort, navigation-away, independent
+requests and pre-render cleanup are exercised. This is an explicit composition,
+not automatic cancellation of arbitrary producers or a production streaming host.
+
+The [typed File slice](../../docs/evidence/flight-file-props.md) adds a shared
+`FileSlot` with an explicit byte limit. Actual Flight carries the bytes as Blob;
+the contract preserves filename/timestamp separately. Binary/empty files, stable
+adapter identity, bounded fresh byte reads, malformed envelopes and sender bounds
+are exercised. Receiver limits run after Flight allocation. Upload authority,
+larger/streaming files remain separate. The
+[Java-only factory](../../docs/evidence/java-file-factory.md) is exercised by the
+same actual browser consumer: it creates bytes without native-object arguments,
+mutates its source array and reads fresh copies. Its metadata follows native File
+normalization and rejects inexact timestamp conversion.
+
+The [Date/Instant slice](../../docs/evidence/flight-date-props.md) transports exact
+millisecond Java instants through actual native Flight Date values. Epoch,
+negative milliseconds and both Date range endpoints pass native/JX browser
+comparisons. Sender precision/range, native brand, getter rejection and changed
+payload rejection are exercised. Immutable `Instant` semantics do not qualify
+native Date mutability or identity differences between equal-valued objects.
+
+The follow-up [DateValue handle slice](../../docs/evidence/flight-date-handles.md)
+qualifies those receiving identity/mutation semantics with a separate typed API.
+Its native oracle records that raw Invalid Date becomes null and repeated sender
+Date aliases decode separately. A declared date envelope recovers invalid values;
+it does not claim raw Flight behavior that the oracle disproves. Valid/invalid
+browser journeys, alias mutation and exact setter rejection are compared with
+real native React.
+
+The [temporary-reference owner](../../docs/evidence/temporary-reference-design.md)
+keeps a private native set per Java exchange and resolves only its own registered
+identities after EOF. Its independent native control and Java consumer exercise
+overlap, wrong-set responses, deadlines, disposal, observer errors and reader-lock
+cleanup through real HTTP/Flight. The slow-body Node regression proves an early
+release cannot consume an undecoded request. This is a read-only forwarding proof;
+the authenticated Server Function host remains a separate integration task.
+
+The [BigInt/BigInteger slice](../../docs/evidence/flight-bigint-props.md) sends actual
+native BigInt values from Java through Flight, with a shared magnitude bound.
+Node comparisons cover zero, signed-long and 4096-bit endpoints; browser journeys
+verify exact addition, equal-value hook bailouts, stable memo/dependency lifecycles
+and the distinction between native BigInt and Number. Values are immutable;
+native object identity and collection graphs remain separate contracts.
+
+The [binary-value slice](../../docs/evidence/flight-binary-values.md) carries native
+ArrayBuffer and Uint8Array values through shared typed slots. Java factories copy
+input immediately, while received handles retain native object identity and expose
+only their declared span. Real Flight/browser comparisons prove alias mutation,
+distinct equal values, fresh copies and memo identity after repeated adaptation.
+Node tests cover malformed layout/brands, detached backing, ceilings and resized
+fixed-view failure/recovery. Pooled backing bytes are never exposed, and a span
+ceiling is neither a wire budget nor a total retention quota.
+
+The [additional binary kinds](../../docs/evidence/flight-binary-kinds.md) cover
+DataView and the remaining declared typed arrays, including Float32/Float64 and
+BigInt64/BigUint64. A 22-slot Java consumer and matching native React component
+prove alias mutations and receiving identities across Flight. The native oracle
+and Java sender/receiver tests preserve exact special float and 64-bit integer
+bits, empty spans and offsets. Aligned factories reinterpret copied bytes;
+malformed kinds/layouts and invalid spans reject before shared decoding.
+Nullable native slots, typed element convenience APIs and collection graphs
+remain open.
 
 The default is below Linux's [default automatic client-port range](https://docs.kernel.org/networking/ip-sysctl.html#ip-variables)
 (32768–60999). PR71 Verify attempt 1 completed all 28 Node checks but its browser

@@ -12,6 +12,7 @@
         <lang.syntaxHighlighterFactory language="JX" implementationClass="jx.intellij.JxSyntaxHighlighterFactory"/>
         <colorSettingsPage implementation="jx.intellij.JxColorSettingsPage"/>
         <codeInsight.lineMarkerProvider language="JX" implementationClass="jx.intellij.JxRunLineMarkerProvider"/>
+        <codeInsight.lineMarkerProvider language="JX" implementationClass="jx.intellij.JxJavaLineMarkerProvider"/>
         <lang.braceMatcher language="JX" implementationClass="jx.intellij.JxBraceMatcher"/>
         <lang.quoteHandler language="JX" implementationClass="jx.intellij.JxQuoteHandler"/>
         <lang.commenter language="JX" implementationClass="jx.intellij.JxCommenter"/>
@@ -27,6 +28,7 @@
         <multiHostInjector implementation="jx.intellij.JxJavaInjector"/>
         <java.elementFinder implementation="jx.intellij.JxJavaElementFinder" order="first"/>
         <java.shortNamesCache implementation="jx.intellij.JxShortNamesCache"/>
+        <directClassInheritorsSearch implementation="jx.intellij.JxDirectInheritorsSearch"/>
         <psi.referenceContributor language="JX" implementation="jx.intellij.JxMarkupReferences"/>
         <renamePsiElementProcessor implementation="jx.intellij.JxRenameClassProcessor" order="first"/>
         <highlightVisitor implementation="jx.intellij.JxJavaHighlightVisitor"/>

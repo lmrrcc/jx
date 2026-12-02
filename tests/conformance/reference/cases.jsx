@@ -2,7 +2,15 @@
 // Node server alike.
 import { StateCounter } from './cases/state-counter.jsx';
 import { RuntimeUtilities } from './cases/runtime-utilities.jsx';
+import { FunctionalOwnerCallSites } from './cases/functional-owner-call-sites.jsx';
+import { NativeFactorySites } from './cases/native-factory-sites.jsx';
 import { CombinedPortalLifecycle } from './cases/combined-portal-lifecycle.jsx';
+import { EventFiles } from './cases/event-files.jsx';
+import { EventDispatch } from './cases/event-dispatch.jsx';
+import { EventTargetIdentity } from './cases/event-target-identity.jsx';
+import { DragEffects } from './cases/drag-effects.jsx';
+import { CombinedPortalSuspense } from './cases/combined-portal-suspense.jsx';
+import { MemoizedPortal } from './cases/memoized-portal.jsx';
 import { CombinedResourceHydration } from './cases/combined-resource-hydration.jsx';
 import { StateLazyInit } from './cases/state-lazy-init.jsx';
 import { CallableState } from './cases/callable-state.jsx';
@@ -16,6 +24,7 @@ import { DomRefFocus } from './cases/dom-ref-focus.jsx';
 import { ContextNested } from './cases/context-nested.jsx';
 import { MemoRecompute } from './cases/memo-recompute.jsx';
 import { CallbackIdentity } from './cases/callback-identity.jsx';
+import { FunctionalHookInteractions } from './cases/functional-hook-interactions.jsx';
 import { UseId } from './cases/use-id.jsx';
 import { ExternalStoreCase } from './cases/external-store.jsx';
 import { ErrorBoundaryCase } from './cases/error-boundary.jsx';
@@ -66,6 +75,7 @@ import { Optimistic } from './cases/optimistic.jsx';
 import { ActionState } from './cases/action-state.jsx';
 import { FormStatus } from './cases/form-status.jsx';
 import { FormActions } from './cases/form-actions.jsx';
+import { FormFiles } from './cases/form-files.jsx';
 import { FormReset } from './cases/form-reset.jsx';
 import { UsePromise } from './cases/use-promise.jsx';
 import { DomAttributes, DomElements, DomEvents } from './cases/dom-tables.jsx';
@@ -78,7 +88,11 @@ import { LazyComponent } from './cases/lazy-component.jsx';
 import { ActivityCase } from './cases/activity.jsx';
 import { ProfilerCase } from './cases/profiler.jsx';
 import { ViewTransitionCase } from './cases/view-transition.jsx';
+import { ViewTransitionLifecycle } from './cases/view-transition-lifecycle.jsx';
+import { ViewTransitionShared } from './cases/view-transition-shared.jsx';
+import { ViewTransitionErrors } from './cases/view-transition-errors.jsx';
 import { CloneElement } from './cases/clone-element.jsx';
+import { ComponentClones } from './cases/component-clones.jsx';
 import { ChildrenUtilities } from './cases/children-utilities.jsx';
 import { Portal } from './cases/portal.jsx';
 import { FlushSync } from './cases/flush-sync.jsx';
@@ -115,14 +129,25 @@ import { ClassNextContext } from './cases/class-next-context.jsx';
 import { ClassNullPatch } from './cases/class-null-patch.jsx';
 import { ClassNullableState, ClassNullableDerived } from './cases/class-nullable-state.jsx';
 import { ClassDefaults, ClassDefaultsAuthoring } from './cases/class-defaults.jsx';
+import { ClassLiveDefaults } from './cases/class-live-defaults.jsx';
 import { ClassPurePolicy } from './cases/class-pure-policy.jsx';
 import { ClassLegacy, ClassLegacySuppression, ClassLegacyInterrupted } from './cases/class-legacy.jsx';
 import { ClassLegacyAuthoring } from './cases/class-legacy-authoring.jsx';
 import { ClassSparseAuthoring } from './cases/class-sparse-authoring.jsx';
+import { ClassSmallScalars } from './cases/class-small-scalars.jsx';
+import { ClassNullConfig } from './cases/class-null-config.jsx';
 
 export const cases = {
   'runtime-utilities': RuntimeUtilities,
+  'event-files': EventFiles,
+  'event-dispatch': EventDispatch,
+  'event-target-identity': EventTargetIdentity,
+  'functional-owner-call-sites': FunctionalOwnerCallSites,
+  'native-factory-sites': NativeFactorySites,
+  'drag-effects': DragEffects,
   'combined-portal-lifecycle': CombinedPortalLifecycle,
+  'combined-portal-suspense': CombinedPortalSuspense,
+  'memoized-portal': MemoizedPortal,
   'combined-keyed-context': CombinedKeyedContext,
   'combined-activity-store': CombinedActivityStore,
   'combined-children-map': CombinedChildrenMap,
@@ -146,12 +171,15 @@ export const cases = {
   'class-nullable-derived': ClassNullableDerived,
   'class-defaults': ClassDefaults,
   'class-defaults-authoring': ClassDefaultsAuthoring,
+  'class-live-defaults': ClassLiveDefaults,
   'class-pure-policy': ClassPurePolicy,
   'class-legacy': ClassLegacy,
   'class-legacy-suppression': ClassLegacySuppression,
   'class-legacy-interrupted': ClassLegacyInterrupted,
   'class-legacy-authoring': ClassLegacyAuthoring,
   'class-sparse-authoring': ClassSparseAuthoring,
+  'class-small-scalars': ClassSmallScalars,
+  'class-null-config': ClassNullConfig,
   'state-counter': StateCounter,
   'state-lazy-init': StateLazyInit,
   'callable-state': CallableState,
@@ -208,6 +236,7 @@ export const cases = {
   'is-valid-element': IsValidElement,
   'child-slots': ChildSlots,
   'memo-skip': MemoSkip,
+  'functional-hook-interactions': FunctionalHookInteractions,
   'transition-pending': TransitionPending,
   'start-transition': StartTransition,
   'deferred-value': DeferredValue,
@@ -215,6 +244,7 @@ export const cases = {
   'action-state': ActionState,
   'form-status': FormStatus,
   'form-actions': FormActions,
+  'form-files': FormFiles,
   'form-reset': FormReset,
   'use-promise': UsePromise,
   'dom-elements': DomElements,
@@ -230,7 +260,11 @@ export const cases = {
   'activity': ActivityCase,
   'profiler': ProfilerCase,
   'view-transition': ViewTransitionCase,
+  'view-transition-lifecycle': ViewTransitionLifecycle,
+  'view-transition-shared': ViewTransitionShared,
+  'view-transition-errors': ViewTransitionErrors,
   'clone-element': CloneElement,
+  'component-clones': ComponentClones,
   'children-utilities': ChildrenUtilities,
   'portal': Portal,
   'flush-sync': FlushSync,

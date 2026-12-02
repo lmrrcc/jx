@@ -1,0 +1,51 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Event;
+import jx.EventTarget;
+import jx.Hooks;
+import jx.Ref;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+
+/** DOM target identity is meaningful across getters and delegated handlers. */
+@Component
+public final class EventTargetIdentity {
+    public static View render() {
+        State<Integer> epoch = Hooks.useState(0);
+        Ref<EventTarget> captured = Hooks.useRef(null);
+        Ref<EventTarget> previous = Hooks.useRef(null);
+        Ref<EventTarget> focused = Hooks.useRef(null);
+        return (
+            <main>
+                <div id="identity-parent"
+                     onClickCapture={event -> captured.set(event.target())}
+                     onClick={event -> report("parent", event, captured.current(), null)}>
+                    <button key={epoch.value()} id="identity-child" onClick={event -> {
+                        report("child", event, captured.current(), previous.current());
+                        previous.set(event.target());
+                    }}>Inspect target</button>
+                </div>
+                <button onClick={event -> epoch.update(value -> value + 1)}>Replace target</button>
+                <input id="identity-first" aria-label="Identity first" onFocus={event -> focus(event, focused)} />
+                <input id="identity-second" aria-label="Identity second" onFocus={event -> focus(event, focused)} />
+            </main>
+        );
+    }
+
+    private static void report(String label, Event event, EventTarget captured, EventTarget previous) {
+        Bench.log(label + ":self=" + (event.target() == event.currentTarget())
+                + ";target=" + (event.target() == event.target())
+                + ";current=" + (event.currentTarget() == event.currentTarget())
+                + ";capture=" + (event.target() == captured)
+                + ";previous=" + (event.target() == previous));
+    }
+
+    private static void focus(Event event, Ref<EventTarget> previous) {
+        Bench.log(event.target().id() + ":self=" + (event.target() == event.currentTarget())
+                + ";related=" + (event.relatedTarget() == event.relatedTarget())
+                + ";previous=" + (event.relatedTarget() == previous.current()));
+        previous.set(event.target());
+    }
+}

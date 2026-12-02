@@ -1,0 +1,56 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Event;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.FileEventSession;
+
+/** Ordinary Java handlers capture files while the synthetic event is valid. */
+@Component
+public final class EventFiles {
+    public static View render() {
+        FileEventSession session = Hooks.useMemo(FileEventSession::new, Dependencies.none());
+        State<String> selection = Hooks.useState("not captured");
+        State<String> result = Hooks.useState("not read");
+        Hooks.useEffect(() -> { session.activate(); return session::dispose; }, Dependencies.of(session));
+        return (
+            <main>
+                <label>Selected files<input type="file" multiple onChange={event -> {
+                    try {
+                        selection.set(session.capture("input", event.target().files(4), event.target().files(4)));
+                    } catch (IllegalArgumentException overLimit) { selection.set("rejected:count"); }
+                }} /></label>
+                <div data-testid="file-drop" onDragOver={event -> event.preventDefault()}
+                     onDrop={event -> capture(session, selection, event)}
+                     onPaste={event -> capture(session, selection, event)}>Drop or paste files</div>
+                <form onSubmit={event -> {
+                    event.preventDefault();
+                    result.set("form=" + event.target().files(0).size() + "/" + event.currentTarget().files(0).size());
+                }}>
+                    <input name="files" aria-label="Named files control" defaultValue="not a FileList" />
+                    <button type="submit">Inspect form file sources</button>
+                </form>
+                <button onClick={event -> session.read(result::set)}>Read captured files</button>
+                <button onClick={event -> {
+                    boolean targetNegative = false, transferNegative = false;
+                    try { event.target().files(-1); } catch (IllegalArgumentException expected) { targetNegative = true; }
+                    try { event.transferFiles(-1); } catch (IllegalArgumentException expected) { transferNegative = true; }
+                    result.set("empty=" + event.target().files(0).size() + "/" + event.transferFiles(0).size()
+                            + ";negative=" + targetNegative + "/" + transferNegative);
+                }}>Inspect empty file sources</button>
+                <output data-testid="event-file-selection">{selection.value()}</output>
+                <output data-testid="event-file-result">{result.value()}</output>
+            </main>
+        );
+    }
+
+    private static void capture(FileEventSession session, State<String> selection, Event event) {
+        event.preventDefault();
+        try {
+            selection.set(session.capture(event.type(), event.transferFiles(4), event.transferFiles(4)));
+        } catch (IllegalArgumentException overLimit) { selection.set("rejected:count"); }
+    }
+}

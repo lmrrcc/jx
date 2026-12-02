@@ -1,0 +1,6 @@
+package jx.fixture.authored;
+
+@jx.Component
+public final class App {
+    public static jx.View render() { return <Counter label="Class counter"/>; }
+}

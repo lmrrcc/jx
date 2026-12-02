@@ -112,9 +112,9 @@ chain of retained views. A null override preserves props, a null replacement key
 retains the key, and the explicit ref overload uses null to remove the ref.
 Native React owns construction, state, reconciliation and ref commits.
 
-The ordinary materializer preserves these two phases. The checkpoint-owner
-adapter belongs to the subsequent journal integration; adding defaults is not
-evidence of general state-preserving hot reload. This API exposes
+The ordinary and checkpoint-owner materializers both preserve these two phases.
+Checkpoint qualifications and conservative refusal cases still apply; adding
+defaults is not evidence of general state-preserving hot reload. This API exposes
 immutable per-descriptor defaults, not native mutation/reassignment. Sparse
 `Presence` record authoring, wider generic/indirect class authoring, arbitrary
 opaque element copies, full editor qualification and these dynamic options remain

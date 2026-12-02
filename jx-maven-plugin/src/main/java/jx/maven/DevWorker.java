@@ -48,6 +48,12 @@ public final class DevWorker {
                     var ordinary = new ArrayList<>(DevelopmentInputs.sources(Path.of(config.root()), inputs.java(), "src/main/java/", ".java"));
                     for (Path path : contractSources) ordinary.add(new SourceFile(path, Files.readString(path)));
                     var compilation = compiler.compileDevelopment(markup, dependencies);
+                    if (compilation.successful()) {
+                        Path bootstrap = owned.resolve("bootstrap");
+                        new BrowserBootstrap().generate(compilation, config.browserMainClass(), List.of(),
+                                bootstrap, owned.resolve("bootstrap-metadata"), stage);
+                        for (Path path : javaSources(bootstrap)) ordinary.add(new SourceFile(path, Files.readString(path)));
+                    }
                     var diagnostics = compiler.checkSnapshots(compilation, ordinary, dependencies, stage, manager);
                     diagnostics.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).limit(100).forEach(d -> errors.add(bounded(d.toString())));
                     diagnostics.stream().limit(100).forEach(d -> {

@@ -31,6 +31,7 @@ public final class JavaBridge implements IDelegateCommandHandler {
     private record DiagnosticResult(String uri, List<Diagnostic> diagnostics) {}
     private record Owned(String sourceUri, ICompilationUnit unit) {}
     private record SourceRoot(IPackageFragmentRoot root, boolean test) {}
+    private record RenameTarget(String javaUri, String qualifiedName, String name) {}
     private static final Map<String, Map<String, Owned>> SESSIONS = new LinkedHashMap<>();
 
     @Override public Object executeCommand(String command, List<Object> arguments, IProgressMonitor monitor) throws Exception {
@@ -54,10 +55,41 @@ public final class JavaBridge implements IDelegateCommandHandler {
                 case "jx.java.references" -> new ReferencesHandler(preferences).findReferences(JSONUtility.toLsp4jModel(input, ReferenceParams.class), monitor);
                 case "jx.java.prepareRename" -> new PrepareRenameHandler(preferences).prepareRename(JSONUtility.toLsp4jModel(input, TextDocumentPositionParams.class), monitor);
                 case "jx.java.rename" -> new RenameHandler(preferences).rename(JSONUtility.toLsp4jModel(input, RenameParams.class), monitor);
+                case "jx.java.renameTarget" -> renameTarget(JSONUtility.toLsp4jModel(input, RenameParams.class), monitor);
                 case "jx.java.diagnostics" -> diagnostics(JSONUtility.toModel(input, String.class), monitor);
                 default -> throw new IllegalArgumentException("Unknown JX Java command: " + command);
             };
         }
+    }
+
+    /** Native symbol selection authorizes structural source mapping; a spelling match does not. */
+    private static RenameTarget renameTarget(RenameParams params, IProgressMonitor monitor) throws Exception {
+        var unit = JDTUtils.resolveCompilationUnit(params.getTextDocument().getUri());
+        if (unit == null) return null;
+        var selected = JDTUtils.findElementAtSelection(unit, params.getPosition().getLine(), params.getPosition().getCharacter(),
+                JavaLanguageServerPlugin.getPreferencesManager(), monitor);
+        if (selected instanceof org.eclipse.jdt.core.IMethod method && method.isConstructor()) selected = method.getDeclaringType();
+        if (!(selected instanceof org.eclipse.jdt.core.IType type)) return null;
+        var owner = type.getCompilationUnit();
+        if (type.isBinary() || type.getDeclaringType() != null || owner == null
+                || SESSIONS.values().stream().flatMap(session -> session.values().stream()).noneMatch(item -> item.unit().equals(owner)))
+            throw new IllegalArgumentException("Structural JX rename requires an owned top-level Java type");
+        String newName = Objects.requireNonNull(params.getNewName(), "newName");
+        if (!newName.equals(type.getElementName())) {
+            String packageName = type.getPackageFragment().getElementName();
+            String qualifiedName = packageName.isEmpty() ? newName : packageName + "." + newName;
+            // RenameHandler can return edits despite a same-package type in a
+            // different source root. Resolve through the real Java project first,
+            // including all owned working copies rather than only disk output.
+            var collision = type.getJavaProject().findType(qualifiedName, monitor);
+            if (collision != null && collision.exists()
+                    || SESSIONS.values().stream().flatMap(session -> session.values().stream())
+                        .filter(item -> item.unit().getJavaProject().equals(type.getJavaProject()))
+                        .anyMatch(item -> item.unit().getParent().getElementName().equals(packageName)
+                                && item.unit().getType(newName).exists()))
+                throw new IllegalArgumentException("The Java class rename destination already exists: " + qualifiedName);
+        }
+        return new RenameTarget(JDTUtils.toURI(owner), type.getFullyQualifiedName('.'), type.getElementName());
     }
 
     private static List<FileResult> sync(SyncInput input, IProgressMonitor monitor) throws Exception {

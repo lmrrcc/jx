@@ -115,7 +115,7 @@ class ClassAuthoringTest {
 
     @Test void rejectsUnsupportedSchemasGeneratedNamesAndLifecycleFormsAtSource() {
         for (String source : List.of(
-                COUNTER.replace("int count, String note", "byte count, String note"),
+                COUNTER.replace("int count, String note", "java.util.Map<String, Integer> count, String note"),
                 COUNTER.replace("String note", "java.util.List<String> note"),
                 COUNTER.replace("int count, String note", "int key, String note"),
                 COUNTER.replace("int count, String note", "int count, int Count"),

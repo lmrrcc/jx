@@ -92,8 +92,10 @@ export async function verifyJavaEditing(root: vscode.Uri): Promise<void> {
   assert.ok(document.getText().includes('NativeHelper.label(welcome("Editor"))'));
   assert.ok(helper.getText().includes('NativeEditing.welcome(value)'));
   const beforeRejectedRename = document.getText(), helperBeforeRejectedRename = helper.getText();
-  await assert.rejects(Promise.resolve(vscode.commands.executeCommand('vscode.executeDocumentRenameProvider', uri, at('class NativeEditing', 'class '.length), 'RenamedComponent')),
-    /generated markup|file moves|rename/i, 'Class rename crossing synthetic component metadata fails atomically');
+  let collision: vscode.WorkspaceEdit | undefined;
+  try { collision = await vscode.commands.executeCommand<vscode.WorkspaceEdit>('vscode.executeDocumentRenameProvider', uri, at('class NativeEditing', 'class '.length), 'NativeHelper'); }
+  catch (error) { assert.match(String(error), /already exists|conflict|rename|already defined/i); }
+  assert.equal(collision, undefined, 'Native Java class collision returns no edit (the editor may report a provider rejection as undefined)');
   assert.equal(document.getText(), beforeRejectedRename);
   assert.equal(helper.getText(), helperBeforeRejectedRename);
   await helper.save();

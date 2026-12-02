@@ -38,6 +38,19 @@ class FastDevelopmentTest {
         execution.getGoals().add("custom-generator");
         assertEquals("requires one standalone record-codecs execution", FastDevelopment.unsupported(project));
     }
+    @Test void authoredCheckpointsRequireTheNeutralEntryAndItsApplicationMain() throws Exception {
+        var project = todoProject();
+        var teavm = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("teavm-maven-plugin"))
+                .findFirst().orElseThrow();
+        var config = (org.codehaus.plexus.util.xml.Xpp3Dom) teavm.getConfiguration();
+        config.getChild("mainClass").setValue(BrowserBootstrap.ENTRY);
+        assertEquals("generated TeaVM entry requires jx.browserMainClass", FastDevelopment.unsupported(project));
+        project.getProperties().setProperty("jx.browserMainClass", "example.Application");
+        assertNull(FastDevelopment.unsupported(project));
+        project.getProperties().setProperty("jx.browserMainClass", BrowserBootstrap.ENTRY);
+        assertEquals("class checkpoint bootstrap requires a valid application main and the generated TeaVM entry",
+                FastDevelopment.unsupported(project));
+    }
     @Test void canonicalHttpClientUsesTheWorkerButSpringAndCustomOutputsDoNot() throws Exception {
         try (var input = Files.newBufferedReader(Path.of("../examples/fullstack-starter/web/pom.xml"))) {
             var project = new MavenProject(new MavenXpp3Reader().read(input));

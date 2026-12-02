@@ -57,8 +57,10 @@ JX's browser tests establish actual compilation. TurboJ's 382 app tests found on
 new shortcut collision; after allocating unused sequences, the complete
 26-module test/package reactor passed, including 380 app passes and two existing
 skips. Its live registry audit resolves all 316 commands with zero unreachable
-bindings. Candidate `607cd5d` is pushed in
-[TurboJ PR #1](https://github.com/turboj-dev/turboj/pull/1). CI builds the shared
+bindings. Candidate `607cd5d` was merged through
+[TurboJ PR #1](https://github.com/turboj-dev/turboj/pull/1) as `d1bc232` after
+Linux, macOS Intel and website CI passed. Its feature branch was deleted; the
+original dirty TurboJ working tree remains untouched. CI builds the shared
 SDK from immutable public JX commit `0298a7058ff1d53a643accda437b298980b3511a`;
 this source bootstrap does not claim public Maven availability. TurboJ's new
 preview commands do not add native Java completion/refactoring inside mixed
