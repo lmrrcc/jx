@@ -1026,6 +1026,15 @@ contract changes. Its [development proof](evidence/spring-development.md) covers
 real browser state retention and failure recovery; broader authenticated profiles
 and platform qualification remain open.
 
+ST-06 candidate checkpoint, 2 December 2026: the new
+[fresh-project rehearsal](evidence/fresh-starter.md) passes outside this checkout
+with initially absent Maven/npm caches, strict file-only candidate resolution,
+real development/API/edit recovery, an offline Maven rebuild and standalone JAR
+execution with only Java on PATH. It verifies 660 resolved artifacts and eight
+owned local outputs, and records cold/warm readiness. The 24-step push gate and
+Verify include `npm run test:fresh-starter`. Public Maven publication and the
+supported platform matrix remain open.
+
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
 | ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ⬜ planned |
@@ -1033,7 +1042,7 @@ and platform qualification remain open.
 | ST-03 | 12; ST-02 | Project-independent Maven `create` goal with bundled versioned templates, coordinate/package validation and deterministic atomic generation. Reject non-empty destinations and escaping paths; creation works without an existing POM | ⬜ planned |
 | ST-04 | 09/12; ST-03 | Tool/bootstrap preflight and reproducibility: generated wrappers for supported OSes, pinned npm lockfile, automatic locked setup, actionable missing JDK/Node/Maven errors. No ancestor checkout or undocumented global tools | ⬜ planned |
 | ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | ⬜ planned |
-| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | ⬜ planned |
+| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | 🟡 candidate qualified locally: `test:fresh-starter` passes with empty caches, file-only resolution, API/hot edits, offline Maven rebuild, Java-only packaging and process cleanup; public release and platform matrix open |
 
 The [approved plan](approved-fast-dev-plan.md) puts ST/HR before final parity;
 advanced R-28-04 class preservation follows ST/HR and does not block them.
@@ -1054,8 +1063,9 @@ HR-10 remains partial: the starter/Counter one-second Java p95 is not reliably
 qualified. On 2 December, HR-07–HR-09 gained a shared bounded preview service,
 immutable multi-file Java/JX/CSS snapshots and revision-aware editor adapters.
 [Local editor evidence](evidence/editor-development.md) covers actual VS Code,
-IntelliJ and Swing documents plus the real React compiler/browser path. TurboJ
-distribution, unsaved latency/memory and broader platform qualification remain
+IntelliJ and Swing documents plus the real React compiler/browser path. TurboJ's
+candidate is pushed in its PR #1 with a pinned public-source SDK bootstrap;
+released distribution, unsaved latency/memory and broader platform qualification remain
 open. The row
 criteria remain the full acceptance scope; local evidence does not grant a
 merged/publication or general parity completion.

@@ -139,6 +139,7 @@ npm run test:todo
 npm run test:hot
 npm run test:spring-dev
 npm run test:starter
+npm run test:fresh-starter
 ```
 
 The first command checks skill metadata, routing, documentation links, and

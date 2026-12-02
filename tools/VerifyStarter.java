@@ -70,7 +70,7 @@ public final class VerifyStarter {
         System.out.println("PASS: independent generated starter, real HTTP/browser consumer, packaged JAR and cleanup");
     }
 
-    private static String ready(Process process, Path log) throws Exception {
+    static String ready(Process process, Path log) throws Exception {
         long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build()) {
             while (System.nanoTime() < deadline) {

@@ -54,11 +54,15 @@ cancelled/accepted trust, actual unsaved JX buffers, coordinator selection, save
 before explicit Start, cancellation before launch and owned-process shutdown.
 That check substitutes a controlled process at the Maven execution boundary;
 JX's browser tests establish actual compilation. TurboJ's 382 app tests found one
-new shortcut collision; after allocating unused sequences, all affected tests
-pass. Its live registry audit resolves all 316 commands with zero unreachable
-bindings. The full app compiles with `dev.jx:jx-development`. Distribution of that SDK and
-the TurboJ branch is tracked with candidate-artifact onboarding; a locally
-installed SDK is not evidence of public artifact availability.
+new shortcut collision; after allocating unused sequences, the complete
+26-module test/package reactor passed, including 380 app passes and two existing
+skips. Its live registry audit resolves all 316 commands with zero unreachable
+bindings. Candidate `607cd5d` is pushed in
+[TurboJ PR #1](https://github.com/turboj-dev/turboj/pull/1). CI builds the shared
+SDK from immutable public JX commit `0298a7058ff1d53a643accda437b298980b3511a`;
+this source bootstrap does not claim public Maven availability. TurboJ's new
+preview commands do not add native Java completion/refactoring inside mixed
+JX markup, mixed-language highlighting or browser debugging.
 
 No unsaved-preview latency budget or 100-update memory result is claimed here.
 The existing saved-source qualification remains authoritative for its measured

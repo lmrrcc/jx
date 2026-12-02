@@ -26,8 +26,9 @@ performs locked npm setup and runs real HTTP tests before packaging the executab
 `server/target/my-app-server-1.0.0-SNAPSHOT.jar`. The public greeting lives at
 `/api-demo`; the home retains the classic React example. See the
 [contract decision](decisions/0011-generated-http-starter.md) and
-[consumer evidence](evidence/generated-starter.md). Empty-cache publication
-qualification remains separate roadmap work.
+[consumer evidence](evidence/generated-starter.md). The
+[fresh-project rehearsal](evidence/fresh-starter.md) verifies empty consumer
+caches against a frozen candidate repository; public publication remains separate.
 
 For the generated reactor, run `./mvnw jx:dev` at its root. Spring serves both the
 UI and API at `http://127.0.0.1:4173`; `-Djx.port=4180` selects another port.
@@ -41,8 +42,13 @@ the new backend and publish the compatible browser generation. Failed builds
 retain the old app; failed startup restores the old executable JAR. The server
 can be briefly unavailable during a restart, and API mutations are never replayed.
 
-The session stops its Maven, Java and Node processes together. Project POM, npm
-lockfile or wrapper configuration changes require restarting the session. The
+The session stops its Maven, Java and Node processes together. Owned Maven
+processes inherit the resolved local repository, user/global settings and
+toolchains, active/deactivated profiles, user properties, offline mode and
+checksum/snapshot policy. Settings and toolchain paths are resolved before
+changing module directories; their contents and property values are not logged
+by the coordinator. Project POM, npm lockfile, wrapper, Maven settings or
+toolchain configuration changes require restarting the session. The
 optional `jx-spring-boot-starter` enables its asset handler only when the
 coordinator supplies `jx.development.frontend-origin`. Application controllers
 and security filters retain precedence; `/api/` stays on Spring. The root servlet

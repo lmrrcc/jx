@@ -23,6 +23,7 @@ final class SpringDevelopment {
     private final int port;
     private final int timeout;
     private final Log log;
+    private final DevelopmentMaven invocation;
     private final DevelopmentProcesses processes = new DevelopmentProcesses();
     private FrontendProcess frontend;
     private Process backend;
@@ -31,8 +32,9 @@ final class SpringDevelopment {
     private int generation;
 
     SpringDevelopment(MavenProject project, List<MavenProject> reactor,
-                      int port, int timeout, File executable, Log log) throws MojoExecutionException {
+                      int port, int timeout, File executable, DevelopmentMaven invocation, Log log) throws MojoExecutionException {
         this.project = project; this.port = port; this.timeout = timeout; this.log = log;
+        this.invocation = invocation;
         try {
             root = project.getBasedir().toPath().toRealPath();
             if (port < 1 || port > 65535) throw new IOException("The Spring development port must be between 1 and 65535");
@@ -168,6 +170,7 @@ final class SpringDevelopment {
         var paths = new ArrayList<Path>(List.of(root.resolve("package.json"), root.resolve("package-lock.json"),
                 root.resolve(".mvn"), wrapper, project.getFile().toPath(), web.getFile().toPath(),
                 server.getFile().toPath(), contract.getFile().toPath()));
+        paths.addAll(invocation.configuration());
         for (MavenProject parent = project.getParent(); parent != null; parent = parent.getParent())
             if (parent.getFile() != null) paths.add(parent.getFile().toPath());
         return List.copyOf(paths);
@@ -177,8 +180,7 @@ final class SpringDevelopment {
         if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) command.addAll(List.of("cmd.exe", "/d", "/c"));
         command.add(wrapper.toString());
         command.addAll(List.of("-B", "-ntp", "-Dstyle.color=never", "-f", selected.getFile().getAbsolutePath()));
-        String repository = System.getProperty("maven.repo.local");
-        if (repository != null) command.add("-Dmaven.repo.local=" + Path.of(repository).toAbsolutePath());
+        command.addAll(invocation.arguments());
         return command;
     }
     private List<String> frontendCommand() {

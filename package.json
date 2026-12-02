@@ -7,6 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "test:fresh-starter": "java tools/VerifyFreshStarter.java",
     "test:starter": "java tools/VerifyStarter.java",
     "test:spring-dev": "java tools/VerifySpringDev.java",
     "test:consumer": "java tools/VerifyArtifactConsumer.java",

@@ -25,7 +25,7 @@ public final class VerifyArtifactConsumer {
     private static final long MAX_REPOSITORY_BYTES = 2L * 1024 * 1024 * 1024;
     private static final Path PLUGIN_JAR = Path.of("dev/jx/jx-maven-plugin", VERSION, "jx-maven-plugin-" + VERSION + ".jar");
 
-    private record Artifact(Path path, long bytes, String sha256) {}
+    record Artifact(Path path, long bytes, String sha256) {}
     private record Candidate(String artifact, Path source) {}
 
     public static void main(String[] arguments) throws Exception {
@@ -142,11 +142,14 @@ public final class VerifyArtifactConsumer {
     }
 
     private static List<Artifact> stageRepository(Path root, Path seed, Path repository) throws Exception {
+        return stageRepository(root, seed, repository, MODULES, Set.of());
+    }
+    static List<Artifact> stageRepository(Path root, Path seed, Path repository, List<String> modules, Set<String> pomOnly) throws Exception {
         var candidates = new ArrayList<Candidate>();
         candidates.add(new Candidate("jx-parent", root.resolve("pom.xml")));
-        for (String module : MODULES) {
+        for (String module : modules) {
             candidates.add(new Candidate(module, root.resolve(module + "/pom.xml")));
-            candidates.add(new Candidate(module, root.resolve(module + "/target/" + module + "-" + VERSION + ".jar")));
+            if (!pomOnly.contains(module)) candidates.add(new Candidate(module, root.resolve(module + "/target/" + module + "-" + VERSION + ".jar")));
         }
         for (Candidate candidate : candidates) {
             String extension = candidate.source().toString().endsWith(".jar") ? "jar" : "pom";
@@ -165,6 +168,17 @@ public final class VerifyArtifactConsumer {
                 Path relative = seed.relativize(input);
                 String name = input.getFileName().toString();
                 if (!(name.endsWith(".pom") || name.endsWith(".jar"))) continue;
+                if (!relative.startsWith(Path.of("dev/jx"))) {
+                    // A warm publisher may also contain earlier generated consumer
+                    // builds. Only remotely resolved third-party artifacts qualify.
+                    Path provenance = input.resolveSibling("_remote.repositories");
+                    if (!Files.isRegularFile(provenance)) continue;
+                    if (Files.size(provenance) > 65536) throw new IOException("Publisher provenance exceeds limit");
+                    var origins = new Properties();
+                    try (var reader = Files.newBufferedReader(provenance)) { origins.load(reader); }
+                    if (origins.containsKey(name + ">") || origins.stringPropertyNames().stream()
+                            .noneMatch(key -> key.startsWith(name + ">") && key.length() > name.length() + 1)) continue;
+                }
                 if (relative.startsWith(Path.of("dev/jx")) && candidates.stream().noneMatch(candidate ->
                         relative.equals(Path.of("dev/jx/" + candidate.artifact() + "/" + VERSION + "/" + candidate.artifact()
                                 + "-" + VERSION + (candidate.source().toString().endsWith(".jar") ? ".jar" : ".pom"))))) continue;
@@ -184,7 +198,7 @@ public final class VerifyArtifactConsumer {
         return List.copyOf(artifacts);
     }
 
-    private static String settings(Path repository) {
+    static String settings(Path repository) {
         return "<settings><mirrors><mirror><id>" + REPOSITORY_ID + "</id><mirrorOf>*</mirrorOf><url>"
                 + repository.toUri().toASCIIString().replace("&", "&amp;") + "</url></mirror></mirrors>"
                 + "<profiles><profile><id>file-only</id><repositories><repository><id>jx-input</id><url>file:///unused</url>"
@@ -221,7 +235,11 @@ public final class VerifyArtifactConsumer {
     }
 
     private static List<Artifact> verifyResolution(Path cache, Path repository, List<Artifact> inventory) throws Exception {
+        return verifyResolution(cache, repository, inventory, Map.of());
+    }
+    static List<Artifact> verifyResolution(Path cache, Path repository, List<Artifact> inventory, Map<Path, Artifact> localBuilds) throws Exception {
         var expected = new HashMap<Path, Artifact>();
+        var remainingLocal = new HashSet<>(localBuilds.keySet());
         for (Artifact artifact : inventory) {
             if (expected.put(artifact.path(), artifact) != null) throw new IOException("Duplicate inventory path");
         }
@@ -235,6 +253,14 @@ public final class VerifyArtifactConsumer {
                 if (!(name.endsWith(".jar") || name.endsWith(".pom"))) continue;
                 if (result.size() >= MAX_FILES || Files.size(local) > MAX_FILE_BYTES) throw new IOException("Resolved artifact inventory exceeds bound");
                 Path relative = cache.relativize(local);
+                Artifact localBuild = localBuilds.get(relative);
+                if (localBuild != null) {
+                    if (Files.size(local) != localBuild.bytes() || !digest(local, "SHA-256").equals(localBuild.sha256()))
+                        throw new IOException("Locally built application artifact changed after capture: " + relative);
+                    verifyLocalOrigin(local);
+                    remainingLocal.remove(relative);
+                    continue;
+                }
                 Artifact original = expected.get(relative);
                 if (original == null || original.bytes() != Files.size(local)
                         || !original.sha256().equals(digest(local, "SHA-256")))
@@ -253,11 +279,24 @@ public final class VerifyArtifactConsumer {
                 result.add(new Artifact(relative, Files.size(local), digest(local, "SHA-256")));
             }
         }
+        if (!remainingLocal.isEmpty()) throw new IOException("Locally built application artifacts disappeared");
         result.sort(Comparator.comparing(artifact -> artifact.path().toString()));
         return List.copyOf(result);
     }
 
-    private static void verifyRepository(Path repository, List<Artifact> artifacts) throws Exception {
+    static void verifyLocalOrigin(Path artifact) throws IOException {
+        Path provenance = artifact.resolveSibling("_remote.repositories");
+        if (!Files.isRegularFile(provenance) || Files.size(provenance) > 65536)
+            throw new IOException("Missing or oversized local build provenance: " + artifact);
+        var tracking = new Properties();
+        try (var reader = Files.newBufferedReader(provenance)) { tracking.load(reader); }
+        String local = artifact.getFileName() + ">";
+        if (!tracking.containsKey(local) || tracking.stringPropertyNames().stream()
+                .anyMatch(key -> key.startsWith(local) && !key.equals(local)))
+            throw new IOException("Application artifact was not exclusively installed by the local build: " + artifact);
+    }
+
+    static void verifyRepository(Path repository, List<Artifact> artifacts) throws Exception {
         var remaining = new HashSet<Path>();
         for (Artifact artifact : artifacts) {
             Path file = repository.resolve(artifact.path());
@@ -279,7 +318,7 @@ public final class VerifyArtifactConsumer {
     }
 
     /** Negative controls for the inventory checks, independent of Maven's resolver. */
-    private static void verifyInventoryContracts() throws Exception {
+    static void verifyInventoryContracts() throws Exception {
         Path control = Files.createTempDirectory("jx-artifact-inventory-control-");
         Path repository = control.resolve("repository");
         Path cache = control.resolve("cache");
@@ -305,7 +344,25 @@ public final class VerifyArtifactConsumer {
         Files.writeString(cache.resolve(relative), "changed bytes");
         try { verifyResolution(cache, repository, original); throw new IllegalStateException("Changed resolved bytes were accepted"); }
         catch (IOException expected) { if (!expected.getMessage().startsWith("Resolved artifact is absent")) throw expected; }
-        System.out.println("PASS: inventory positive control, late additions and changed bytes rejected");
+        Files.copy(repository.resolve(relative), cache.resolve(relative), StandardCopyOption.REPLACE_EXISTING);
+        Path built = Path.of("consumer/application/1/application-1.jar");
+        Files.createDirectories(cache.resolve(built).getParent());
+        Files.writeString(cache.resolve(built), "local application");
+        Path tracking = cache.resolve(built).resolveSibling("_remote.repositories");
+        Files.writeString(tracking, "application-1.jar>=\n");
+        var owned = Map.of(built, new Artifact(built, Files.size(cache.resolve(built)), digest(cache.resolve(built), "SHA-256")));
+        verifyResolution(cache, repository, original, owned);
+        Files.writeString(tracking, "application-1.jar>=\napplication-1.jar>unexpected=\n");
+        try { verifyResolution(cache, repository, original, owned); throw new IllegalStateException("Remote application origin was accepted"); }
+        catch (IOException expected) { if (!expected.getMessage().startsWith("Application artifact was not exclusively")) throw expected; }
+        Files.writeString(tracking, "application-1.jar>=\n");
+        Files.writeString(cache.resolve(built), "changed application");
+        try { verifyResolution(cache, repository, original, owned); throw new IllegalStateException("Changed application bytes were accepted"); }
+        catch (IOException expected) { if (!expected.getMessage().startsWith("Locally built application artifact changed")) throw expected; }
+        Files.delete(cache.resolve(built));
+        try { verifyResolution(cache, repository, original, owned); throw new IllegalStateException("Missing application artifact was accepted"); }
+        catch (IOException expected) { if (!expected.getMessage().startsWith("Locally built application artifacts disappeared")) throw expected; }
+        System.out.println("PASS: inventory and local-build positive controls; additions, changed bytes, missing builds and foreign origins rejected");
     }
 
     private static void browser(Path proof) throws Exception {
@@ -338,14 +395,14 @@ public final class VerifyArtifactConsumer {
         System.out.println("PASS: real Chrome browser consumer. " + receipt);
     }
 
-    private static String manifest(List<Artifact> artifacts) {
+    static String manifest(List<Artifact> artifacts) {
         var text = new StringBuilder("path\tbytes\tsha256\n");
         for (Artifact artifact : artifacts) text.append(artifact.path().toString().replace('\\', '/')).append('\t')
                 .append(artifact.bytes()).append('\t').append(artifact.sha256()).append('\n');
         return text.toString();
     }
 
-    private static String digest(Path file, String algorithm) throws Exception {
+    static String digest(Path file, String algorithm) throws Exception {
         MessageDigest digest = MessageDigest.getInstance(algorithm);
         try (var input = Files.newInputStream(file)) {
             byte[] buffer = new byte[16_384];
@@ -354,7 +411,7 @@ public final class VerifyArtifactConsumer {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    private static String readBounded(Path file) throws IOException {
+    static String readBounded(Path file) throws IOException {
         if (Files.size(file) > 16 * 1024 * 1024) throw new IOException("Proof log exceeds 16 MiB: " + file);
         return Files.readString(file);
     }
@@ -381,7 +438,7 @@ public final class VerifyArtifactConsumer {
         }
     }
 
-    private static int run(List<String> command, Path directory, Map<String, String> environment, Duration timeout, boolean requireSuccess)
+    static int run(List<String> command, Path directory, Map<String, String> environment, Duration timeout, boolean requireSuccess)
             throws IOException, InterruptedException {
         var builder = new ProcessBuilder(command).directory(directory.toFile()).inheritIO();
         // Preserve toolchain/proxy configuration, but no ambient Maven launch extensions or

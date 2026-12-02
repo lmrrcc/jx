@@ -26,6 +26,9 @@ public final class DevMojo extends AbstractMojo {
     private MavenProject project;
     @Parameter(defaultValue = "${reactorProjects}", readonly = true, required = true)
     private List<MavenProject> reactorProjects;
+    @Parameter(defaultValue = "${session}", readonly = true, required = true)
+    private org.apache.maven.execution.MavenSession mavenSession;
+    private DevelopmentMaven invocation;
     /** Internal owned-process pipe; no network control endpoint is exposed. */
     @Parameter(defaultValue = "false", property = "jx.controlled")
     private boolean controlled;
@@ -71,10 +74,12 @@ public final class DevMojo extends AbstractMojo {
     private final AtomicReference<Process> running = new AtomicReference<>();
 
     @Override public void execute() throws MojoExecutionException {
+        try { invocation = DevelopmentMaven.capture(mavenSession.getRequest()); }
+        catch (IllegalArgumentException invalid) { throw new MojoExecutionException("Cannot inherit Maven development configuration", invalid); }
         if (!List.of("auto", "fast", "maven").contains(devMode)) throw new MojoExecutionException("jx.devMode must be auto, fast or maven");
         if ("pom".equals(project.getPackaging()) && project.getProperties().getProperty("jx.webModule") != null) {
             if (controlled) throw new MojoExecutionException("A coordinator cannot be its own frontend");
-            new SpringDevelopment(project, reactorProjects, port, buildTimeoutSeconds, mavenExecutable, getLog()).run();
+            new SpringDevelopment(project, reactorProjects, port, buildTimeoutSeconds, mavenExecutable, invocation, getLog()).run();
             return;
         }
         String unsupported = "verify".equals(buildGoal) ? "verify requires the Maven lifecycle" : FastDevelopment.unsupported(project);
@@ -120,6 +125,7 @@ public final class DevMojo extends AbstractMojo {
              PreviewSession editor = !"maven".equals(devMode) && unsupported == null ? new PreviewSession(basedir) : null;
              DevServer server = new DevServer(browserDirectory.toPath(), port, status, apiOrigin, apiSessionCookie)) {
             preview = editor;
+            DevelopmentSnapshot resolutionInputs = DevelopmentSnapshot.read(invocation.configuration());
             Path wrapper = mavenExecutable == null ? findWrapper(basedir) : mavenExecutable.toPath().toAbsolutePath();
             getLog().info("JX development server: http://127.0.0.1:" + server.port() + " (Ctrl+C stops the server and build)");
             DevelopmentSnapshot observed = DevelopmentSnapshot.read(watched);
@@ -148,6 +154,8 @@ public final class DevMojo extends AbstractMojo {
                 control.reply(reply(0, DevSessionProtocol.Phase.READY, observed, "", server, status));
             }
             while (!Thread.currentThread().isInterrupted()) {
+                if (!resolutionInputs.equals(DevelopmentSnapshot.read(invocation.configuration())))
+                    throw new IOException("Maven settings or toolchains changed; restart jx:dev to resolve the project again");
                 var command = control == null ? null : control.poll();
                 if (command != null) {
                     try {
@@ -381,8 +389,7 @@ public final class DevMojo extends AbstractMojo {
         if (windows) command.addAll(List.of("cmd.exe", "/d", "/c"));
         command.add(wrapper.toString());
         command.addAll(List.of("-B", "-ntp", "-f", project.getFile().getAbsolutePath()));
-        String repository = System.getProperty("maven.repo.local");
-        if (repository != null) command.add("-Dmaven.repo.local=" + Path.of(repository).toAbsolutePath());
+        command.addAll(invocation.arguments());
         command.add("-Djx.hotReload=true");
         command.add("-Djx.browserDirectory=" + browserDirectory.toPath().toAbsolutePath());
         command.add("-Djx.browserMetadataDirectory=" + Path.of(project.getBuild().getDirectory(), "jx", "dev-browser").toAbsolutePath());
