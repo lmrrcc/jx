@@ -4,7 +4,8 @@
 consolidation. This slice extends the accepted 83-pair baseline on `a5eddd4` with
 two real application scenarios and 31 new executed witnesses. No feature is
 removed from the 6,328 active-pair denominator and no applicability exclusion is
-introduced. Framework runtime and compiler behavior are unchanged.
+introduced. React runtime behavior is unchanged. The development worker also
+retains its valid compilation cache after rejected Java input, as qualified below.
 
 `combined-reducer-form` has 16 named witnesses. Controlled text, checkbox, radio,
 select and textarea inputs share one immutable reducer snapshot. Native submit
@@ -56,6 +57,19 @@ working tree and rebuilt through javac/TeaVM and all bench bundles. Both complet
 scenarios then passed in all eight React/JX projects: **16 checks in 23.3 seconds**
 with the final assertion order. The full 26-step local gate and Verify acceptance
 are recorded with the delivery PR; this scoped evidence does not close R-27.
+
+The delivery CI exposed an unnecessary development-cache reset: one superseded
+source snapshot failed javac without changing the committed class tree, yet the
+next valid save recompiled all 2,312 methods instead of the usual 14. The browser
+soak now checks cache retention after its explicit invalid-Java/recovery sequence;
+the new assertion reproduced the defect locally (2,312 methods, expected fewer
+than 231.2). The worker retains its last successful cache when javac returns
+diagnostics. Exceptions and incomplete TeaVM generations still invalidate it;
+class deletion and the existing 256-generation bound still reset it. Error
+reporting and all previous soak assertions remain enabled.
+The selected Maven reactor passes with its tests (32.453 seconds), and the
+corrected browser soak passes in 1.1 minutes. Its recovery compiles 14 methods
+at generation 107; later class renaming correctly resets the cache.
 
 Three curated mutations exercise the interactions themselves:
 

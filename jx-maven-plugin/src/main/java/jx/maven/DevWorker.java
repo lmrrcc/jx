@@ -63,6 +63,8 @@ public final class DevWorker {
                                 d.severity().name(), d.code(), bounded(d.message())));
                     });
                     checked = System.nanoTime();
+                    // Rejected javac output stays in stage; the committed class tree
+                    // and TeaVM caches still describe the last successful generation.
                     if (errors.isEmpty()) {
                         var changes = synchronizeClasses(stage, classes);
                         List<Path> classpath = new ArrayList<>(); classpath.add(classes); classpath.addAll(dependencies);
@@ -71,10 +73,12 @@ public final class DevWorker {
                     }
                     translated = System.nanoTime();
                 } catch (Exception failure) {
+                    // An exception may have interrupted class synchronization. TeaVM
+                    // also invalidates its own caches if generation does not complete.
+                    transpiler.invalidate();
                     failure.printStackTrace(System.err);
                     errors.add(bounded(failure.getClass().getSimpleName() + ": " + failure.getMessage()));
                 }
-                if (!errors.isEmpty()) transpiler.invalidate();
                 output.println(DevProtocol.JSON.toJson(new DevProtocol.Result(request.revision(), request.configuration(), errors.isEmpty(),
                         errors, millis(checked - started), millis(translated - checked), 0, problems)));
                 output.flush();
