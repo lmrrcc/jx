@@ -71,17 +71,13 @@ test('invalid functional and store checkpoints reject atomically before replacin
   expect(errors).toEqual([]);
 });
 
-for (const length of [32768, 32769]) test(`capture validates a real functional owner path of ${length} characters before teardown`, async ({page}) => {
+for (const length of [256, 257]) test(`capture validates a real functional owner with ${length} hooks before teardown`, async ({page}) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/hot');
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 0');
-  const overhead = await page.evaluate(() => {
-    const frame = globalThis.__JX_HOT__.capture().components.find(frame => frame.path.endsWith('/component:hot.Counter'));
-    if (!frame) throw new Error('Missing actual Java counter frame');
-    return frame.path.length - 'hot.Counter'.length;
-  });
-  // This is an ordinary Java ComponentType name, not a rewritten registry entry.
-  await page.addInitScript(name => { globalThis.hotFixtureCounterName = name; }, 'X'.repeat(length - overhead));
+  // Actual Java hook calls, plus the existing effect; no registry entry is rewritten.
+  // Long component names now hit the earlier native binding-path guard before mounting.
+  await page.addInitScript(slots => { globalThis.hotFixtureCounterStateSlots = slots; }, length - 1);
   await page.goto('/hot');
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 0');
   await page.locator('#hot-counter-A').click();
@@ -100,17 +96,17 @@ for (const length of [32768, 32769]) test(`capture validates a real functional o
       && owners.length === hot.components.size && stores.length === hot.stores.size
       && owners.every((value, index) => [...hot.components.values()][index] === value)
       && stores.every((value, index) => [...hot.stores.values()][index] === value);
-    return {error, unchanged, maximum: Math.max(...owners.map(owner => owner.frame.path.length))};
+    return {error, unchanged, maximum: Math.max(...owners.map(owner => owner.frame.hooks.length))};
   });
   expect(captured.maximum).toBe(length);
   expect(captured.unchanged).toBe(true);
-  if (length === 32769) expect(captured.error).toContain('invalid or duplicate owner path');
+  if (length === 257) expect(captured.error).toContain('Invalid JX functional checkpoint');
   else expect(captured.error).toBeNull();
   expect(await page.locator('#hot-counter-A').evaluate((node, old) => node === old, original)).toBe(true);
   await page.locator('#hot-counter-A').click();
   await expect(page.locator('#hot-counter-A')).toHaveText('A: 2');
   await expect(page.locator('#hot-model')).toHaveText('Model 1 elm');
-  if (length === 32768) {
+  if (length === 256) {
     const independent = await page.evaluate(async () => {
       const hot = globalThis.__JX_HOT__, checkpoint = hot.capture();
       // Version-1 functional/store snapshots predating the optional class section remain valid.

@@ -19,6 +19,8 @@ public final class HotApplication {
     private static Store<Model, Integer> store;
     private static final ComponentType<String> COUNTER = new ComponentType<>(counterName(), signature(), label -> {
         State<Integer> count = Hooks.useState(0);
+        // An explicit fixture setting exercises the portable checkpoint's real hook capacity.
+        for (int index = 1; index < counterStateSlots(); index++) Hooks.useState(0);
         Hooks.useEffect(() -> { report("setup", label); return () -> report("cleanup", label); }, Dependencies.none());
         return button("hot-counter-" + label, label + ": " + count.value(), event -> count.update(old -> old + 1));
     });
@@ -63,6 +65,7 @@ public final class HotApplication {
     @JSBody(script = "return globalThis.hotFixtureLabel || 'Before edit';") private static native String label();
     @JSBody(script = "return globalThis.hotFixtureSignature || 'counter:state,effect:1';") private static native String signature();
     @JSBody(script = "return globalThis.hotFixtureCounterName || 'hot.Counter';") private static native String counterName();
+    @JSBody(script = "return globalThis.hotFixtureCounterStateSlots || 1;") private static native int counterStateSlots();
     @JSBody(script = "return globalThis.hotFixtureCodecVersion || '1';") private static native String codecVersion();
     @JSBody(script = "return !!globalThis.hotFixtureFailStartup;") private static native boolean failStartup();
     @JSBody(script = "return !!globalThis.hotFixtureMappedChildren;") private static native boolean mappedChildren();
