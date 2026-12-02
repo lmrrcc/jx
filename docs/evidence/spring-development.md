@@ -53,3 +53,13 @@ reject a source snapshot that had already changed, then start Java compilation
 for that stale revision. The worker correctly discarded its output, but incurred
 unnecessary compilation. The coordinator now rechecks the source fingerprint
 before choosing a publication/build path. Qualification assertions remain unchanged.
+
+Linux CI subsequently observed a real intermediate empty file during the text
+benchmark's truncate/write operation. A complete source was written after the
+50 ms structural debounce, so the coordinator correctly discarded a now-stale
+compile. That input was not exclusively a text change. Measured text samples now
+use atomic replacement from an unwatched staging file, retaining the zero-build,
+zero-remount and DOM/focus assertions. The same test separately holds an empty
+source until it is diagnosed and verifies last-good retention and recovery.
+This makes the input boundary explicit rather than extending the debounce or
+ignoring invalid/deleted source files.
