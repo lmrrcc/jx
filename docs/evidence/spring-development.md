@@ -46,3 +46,10 @@ Java generations passed state checks, but the first timing sample recorded versi
 1 (startup) while the compiler published version 2. All three measured fixtures
 now wait for the initial hot-commit event before recording timing samples. The
 focused Todo qualification passed with the version-to-timing assertion unchanged.
+
+The PR Verify run passed; the separate push run exposed superseded compiler
+attempts under Linux CI load. During a truncate/write save, text planning could
+reject a source snapshot that had already changed, then start Java compilation
+for that stale revision. The worker correctly discarded its output, but incurred
+unnecessary compilation. The coordinator now rechecks the source fingerprint
+before choosing a publication/build path. Qualification assertions remain unchanged.

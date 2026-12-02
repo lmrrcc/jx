@@ -242,6 +242,8 @@ public final class DevMojo extends AbstractMojo {
                     boolean textOnly = fast != null && textUpdates.compatible(text);
                     long textChecked = System.nanoTime();
                     if (!textOnly && System.nanoTime() - lastChange < 50_000_000L) continue;
+                    // A truncate/write save may finish while text planning rejects
+                    // the earlier snapshot. Do not compile a revision already stale.
                     if (changed(inputs, watched)) { built = successful; continue; }
                     built = observed;
                     builtPreview = observedPreview;
