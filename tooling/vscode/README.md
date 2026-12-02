@@ -46,6 +46,14 @@ No project build runs merely because a file is opened. Restricted workspaces
 cannot launch Maven. State preservation during hot reload is implemented by the
 JX development runtime; the editor uses the same explicit Maven dev goal.
 
+For a running fast development session, **JX: Preview Unsaved JX Changes**
+previews the selected frontend module's dirty Java, JX and CSS documents without
+saving them. **JX: Stop Unsaved JX Preview** restores saved sources. Diagnostics
+are matched to document versions; native Java services remain active. Only one
+editor owns a module at a time. Save contract/backend/configuration changes and
+renames/deletions. In generated Spring projects, Start launches the declared
+root coordinator. See [shared preview limits](../../docs/tooling.md#unsaved-browser-previews).
+
 `jx.devArguments` is a list of Maven arguments, without shell parsing. For example:
 
 ```json

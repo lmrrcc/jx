@@ -83,6 +83,14 @@
         "title": "JX: Stop Development Server"
       },
       {
+        "command": "jx.preview",
+        "title": "JX: Preview Unsaved Changes"
+      },
+      {
+        "command": "jx.stopPreview",
+        "title": "JX: Stop Unsaved Preview"
+      },
+      {
         "command": "jx.goToDefinition",
         "title": "JX: Go to Definition"
       }

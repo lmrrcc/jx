@@ -51,8 +51,7 @@ record DevLaunchPlan(Path module, Path wrapper, List<String> arguments) {
         if (!Files.isRegularFile(file) || !file.getFileName().toString().endsWith(".jx")) {
             throw new IOException("Open a saved .jx source file before starting the development server.");
         }
-        Path module = ancestorContaining(file.getParent(), "pom.xml");
-        if (module == null) throw new IOException("No pom.xml was found above " + file);
+        Path module = jx.development.DevelopmentProject.discover(file).launchModule();
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
         String wrapperName = windows ? "mvnw.cmd" : "mvnw";
         Path wrapperRoot = ancestorContaining(module, wrapperName);

@@ -100,7 +100,7 @@ public final class NativeEditing {
   await runTests({ vscodeExecutablePath: executable, extensionDevelopmentPath: installed,
     extensionTestsPath: path.join(base, 'out/test/suite.cjs'),
     launchArgs: [workspace, '--extensions-dir', extensions, '--user-data-dir', userData, '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates'],
-    extensionTestsEnv: { JX_EDITOR_TEST: '1', JX_DEV_PORT: String(devPort) } });
+    extensionTestsEnv: { JX_EDITOR_TEST: '1', JX_DEV_PORT: String(devPort), JX_PREVIEW_FIXTURE: path.join(base, 'test/PreviewFixture.java') } });
   const restricted = path.join(testRoot, 'restricted-user-data');
   await fs.mkdir(path.join(restricted, 'User'), { recursive: true });
   await fs.writeFile(path.join(restricted, 'User/settings.json'), JSON.stringify({

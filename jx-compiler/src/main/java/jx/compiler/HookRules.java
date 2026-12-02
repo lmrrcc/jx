@@ -13,8 +13,8 @@ final class HookRules {
     static void check(GeneratedSource source, List<ComponentMetadata> components, List<Diagnostic> diagnostics) {
         var collector = new javax.tools.DiagnosticCollector<JavaFileObject>();
         try (var manager = JavaModel.compiler().getStandardFileManager(collector, null, java.nio.charset.StandardCharsets.UTF_8)) {
-            JavacTask task = (JavacTask) JavaModel.compiler().getTask(null, manager, collector,
-                    List.of("-proc:none", "--release", "25"), null,
+            JavacTask task = (JavacTask) JavaModel.compiler().getTask(null, JavaModel.syntaxManager(manager), collector,
+                    List.of("-proc:none", "--source", "25"), null,
                     List.of(new JavaModel.MemorySource(source.relativePath().toString(), source.javaSource())));
             CompilationUnitTree unit = task.parse().iterator().next();
             var positions = Trees.instance(task).getSourcePositions();

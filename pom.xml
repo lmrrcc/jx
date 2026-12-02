@@ -16,7 +16,11 @@
     <module>jx-elm</module>
     <module>jx-browser</module>
     <module>jx-router</module>
+    <module>jx-http</module>
+    <module>jx-bom</module>
+    <module>jx-spring-boot-starter</module>
     <module>jx-compiler</module>
+    <module>jx-development</module>
     <module>jx-maven-plugin</module>
     <module>jx-language-server</module>
     <module>proof/react-bridge</module>
@@ -34,6 +38,7 @@
     <module>tests/protected-ssr/client</module>
     <module>examples/todo-api</module>
     <module>examples/counter-app</module>
+    <module>examples/react-starter</module>
     <module>examples/mv3-app</module>
     <module>examples/component-library</module>
     <module>examples/library-consumer</module>

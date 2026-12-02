@@ -15,10 +15,11 @@ import javax.tools.JavaFileObject;
 import javax.tools.StandardJavaFileManager;
 
 /**
- * Stateless compiler service. Calls use immutable snapshots and are independent across modules/threads.
+ * Compiler service. Calls use immutable snapshots; Java checks serialize use of the compiler tool.
  * Java checks require a JDK 25 and never run annotation processors.
  */
 public final class JxCompiler {
+    private final javax.tools.JavaCompiler javaCompiler = JavaModel.compiler();
     /** Parse markup and preserve ordinary Java text. Errors are returned, including incomplete editor input. */
     public Syntax.ParsedSource parse(SourceFile source) { return new MarkupParser(source).parse(); }
 
@@ -49,7 +50,18 @@ public final class JxCompiler {
         return compile(sources, ComponentDependencies.read(List.copyOf(classpath)));
     }
 
+    /** Development-only lowering with React-managed text slots. Production compilation is unchanged.
+     * Requires the matching JX core/React runtime; diagnostics still map to the original sources.
+     * The returned code must pass {@link #check} before its text plan can be used for updates. */
+    public Compilation compileDevelopment(List<SourceFile> sources, List<Path> classpath) throws IOException {
+        return compile(sources, ComponentDependencies.read(List.copyOf(classpath)), true);
+    }
+
     private Compilation compile(List<SourceFile> sources, ComponentDependencies dependencies) {
+        return compile(sources, dependencies, false);
+    }
+
+    private Compilation compile(List<SourceFile> sources, ComponentDependencies dependencies, boolean development) {
         List<Diagnostic> diagnostics = new ArrayList<>();
         List<JavaModel> models = new ArrayList<>();
         for (SourceFile source : sources.stream().sorted(Comparator.comparing(s -> s.path().toString())).toList()) {
@@ -84,7 +96,10 @@ public final class JxCompiler {
         Map<String, String> signatures = HookSignatures.compute(generated, components);
         ComponentDependencies resolved = dependencies;
         List<GeneratedSource> finalSources = models.stream()
-                .map(model -> new Lowerer(model, components, new ArrayList<>(), signatures, resolved).lower()).toList();
+                .map(model -> {
+                    var lowerer = new Lowerer(model, components, new ArrayList<>(), signatures, resolved);
+                    return (development ? lowerer.development() : lowerer).lower();
+                }).toList();
         return new Compilation(finalSources, components, diagnostics);
     }
 
@@ -95,24 +110,52 @@ public final class JxCompiler {
      */
     public List<Diagnostic> check(Compilation compilation, List<Path> ordinaryJavaSources,
                                   List<Path> classpath, Path classOutput) throws IOException {
+        try (StandardJavaFileManager manager = JavaModel.compiler().getStandardFileManager(null, Locale.ROOT, StandardCharsets.UTF_8)) {
+            return check(compilation, ordinaryJavaSources, classpath, classOutput, manager);
+        }
+    }
+
+    /** Compile once into bytecode using a caller-owned reusable file manager. Calls must be
+     * serialized; the caller closes the manager after its compilation session. Diagnostics
+     * retain original JX coordinates. No annotation processors execute. */
+    public synchronized List<Diagnostic> check(Compilation compilation, List<Path> ordinaryJavaSources,
+                                  List<Path> classpath, Path classOutput, StandardJavaFileManager manager) throws IOException {
+        var snapshots = new ArrayList<SourceFile>();
+        if (!compilation.successful()) return compilation.diagnostics();
+        for (Path source : ordinaryJavaSources) snapshots.add(new SourceFile(source, Files.readString(source)));
+        return checkSnapshots(compilation, snapshots, classpath, classOutput, manager);
+    }
+
+    /** Compile immutable ordinary-Java snapshots alongside generated JX without saving
+     * authored files. The caller owns the output directory and file manager, serializes
+     * access, and closes the manager. Snapshot paths identify diagnostics; their current
+     * filesystem contents are never consulted. Duplicate source paths are rejected.
+     * Annotation processors remain disabled and the supplied classpath is complete. */
+    public synchronized List<Diagnostic> checkSnapshots(Compilation compilation, List<SourceFile> ordinaryJavaSources,
+                                  List<Path> classpath, Path classOutput, StandardJavaFileManager manager) throws IOException {
         if (!compilation.successful()) return compilation.diagnostics();
         List<Diagnostic> result = new ArrayList<>(compilation.diagnostics());
         var collector = new javax.tools.DiagnosticCollector<JavaFileObject>();
         Files.createDirectories(classOutput);
-        try (StandardJavaFileManager manager = JavaModel.compiler().getStandardFileManager(collector, Locale.ROOT, StandardCharsets.UTF_8)) {
+        {
             List<JavaFileObject> units = new ArrayList<>();
             Map<java.net.URI, GeneratedSource> generated = new LinkedHashMap<>();
+            Map<java.net.URI, SourceFile> snapshots = new LinkedHashMap<>();
             for (GeneratedSource source : compilation.generatedSources()) {
                 var unit = new JavaModel.MemorySource(source.relativePath().toString(), source.javaSource());
                 units.add(unit); generated.put(unit.toUri(), source);
             }
-            for (JavaFileObject unit : manager.getJavaFileObjectsFromPaths(ordinaryJavaSources)) units.add(unit);
+            for (SourceFile source : ordinaryJavaSources) {
+                var unit = new JavaModel.MemorySource("ordinary/" + source.path(), source.content());
+                if (snapshots.putIfAbsent(unit.toUri(), source) != null) throw new IllegalArgumentException("Duplicate Java snapshot: " + source.path());
+                units.add(unit);
+            }
             if (units.isEmpty()) return result;
             List<String> options = List.of("--release", "25", "-proc:none", "-encoding", "UTF-8",
                     "-d", classOutput.toAbsolutePath().toString(), "-classpath",
                     String.join(java.io.File.pathSeparator, classpath.stream().map(p -> p.toAbsolutePath().toString()).toList()));
             StringWriter messages = new StringWriter();
-            boolean success = JavaModel.compiler().getTask(messages, manager, collector, options, null, units).call();
+            boolean success = javaCompiler.getTask(messages, manager, collector, options, null, units).call();
             for (javax.tools.Diagnostic<? extends JavaFileObject> diagnostic : collector.getDiagnostics()) {
                 if (diagnostic.getKind() != javax.tools.Diagnostic.Kind.ERROR
                         && diagnostic.getKind() != javax.tools.Diagnostic.Kind.WARNING
@@ -124,10 +167,9 @@ public final class JxCompiler {
                     original = mapped.source();
                     start = mapped.sourceMap().sourceOffset(diagnostic.getPosition());
                     end = Math.max(start + 1, mapped.sourceMap().sourceOffset(diagnostic.getEndPosition()));
-                } else if (diagnostic.getSource() != null && diagnostic.getSource().toUri().getScheme().equals("file")) {
-                    Path path = Path.of(diagnostic.getSource().toUri());
-                    original = new SourceFile(path, Files.readString(path));
-                    start = (int) Math.clamp(diagnostic.getPosition(), 0, original.content().length());
+                } else if (diagnostic.getSource() != null && snapshots.containsKey(diagnostic.getSource().toUri())) {
+                    original = snapshots.get(diagnostic.getSource().toUri());
+                    start = (int) Math.clamp(diagnostic.getStartPosition(), 0, original.content().length());
                     end = (int) Math.clamp(diagnostic.getEndPosition(), start, original.content().length());
                 } else {
                     if (compilation.generatedSources().isEmpty()) throw new IOException("javac: " + diagnostic.getMessage(Locale.ROOT));

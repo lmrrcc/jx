@@ -1014,6 +1014,27 @@ because it appears here.
 
 ### Welcome example and application creation
 
+Implementation checkpoint, 1 December 2026: ST-01–ST-03 and the local ST-04
+bootstrap are implemented on the starter branches. The canonical three-module
+template, typed HTTP generator, POM-free atomic creation, checked wrappers and
+automatic locked npm setup have an [external consumer proof](evidence/generated-starter.md).
+The proof uses the installed candidate Maven cache. Platform qualification,
+cold distribution and public publication remain open; the rows retain their
+broader acceptance scope. ST-05's root-context public-greeting orchestration is
+implemented with an optional starter/BOM, independent backend restarts and staged
+contract changes. Its [development proof](evidence/spring-development.md) covers
+real browser state retention and failure recovery; broader authenticated profiles
+and platform qualification remain open.
+
+ST-06 candidate checkpoint, 2 December 2026: the new
+[fresh-project rehearsal](evidence/fresh-starter.md) passes outside this checkout
+with initially absent Maven/npm caches, strict file-only candidate resolution,
+real development/API/edit recovery, an offline Maven rebuild and standalone JAR
+execution with only Java on PATH. It verifies 660 resolved artifacts and eight
+owned local outputs, and records cold/warm readiness. The 24-step push gate and
+Verify include `npm run test:fresh-starter`. Public Maven publication and the
+supported platform matrix remain open.
+
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
 | ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ⬜ planned |
@@ -1021,9 +1042,9 @@ because it appears here.
 | ST-03 | 12; ST-02 | Project-independent Maven `create` goal with bundled versioned templates, coordinate/package validation and deterministic atomic generation. Reject non-empty destinations and escaping paths; creation works without an existing POM | ⬜ planned |
 | ST-04 | 09/12; ST-03 | Tool/bootstrap preflight and reproducibility: generated wrappers for supported OSes, pinned npm lockfile, automatic locked setup, actionable missing JDK/Node/Maven errors. No ancestor checkout or undocumented global tools | ⬜ planned |
 | ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | ⬜ planned |
-| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | ⬜ planned |
+| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | 🟡 candidate qualified locally: `test:fresh-starter` passes with empty caches, file-only resolution, API/hot edits, offline Maven rebuild, Java-only packaging and process cleanup; public release and platform matrix open |
 
-After React runtime parity and G0, ST-01 and HR-01 are the first independent slices;
+The [approved plan](approved-fast-dev-plan.md) puts ST/HR before final parity;
 advanced R-28-04 class preservation follows ST/HR and does not block them.
 ST-02 waits for the minimal
 shared-contract/Boot prerequisites rather than generating duplicated DTOs and
@@ -1032,6 +1053,22 @@ session/CSRF qualification remains required, so neither parent task is closed by
 the public greeting demo alone.
 
 ### Fast compilation and editor buffers
+
+Implementation checkpoint, 1 December 2026: the saved-source CLI parts of
+HR-01–HR-06 are implemented on the fast-development branches, including the
+Counter/Todo/100-component timing matrix, default record-codec generation,
+clean-Maven comparisons, bounded compiler caches and prompt SSE reconnection.
+See [the qualification evidence](evidence/hot-reload-qualification.md).
+HR-10 remains partial: the starter/Counter one-second Java p95 is not reliably
+qualified. On 2 December, HR-07–HR-09 gained a shared bounded preview service,
+immutable multi-file Java/JX/CSS snapshots and revision-aware editor adapters.
+[Local editor evidence](evidence/editor-development.md) covers actual VS Code,
+IntelliJ and Swing documents plus the real React compiler/browser path. TurboJ's
+candidate is pushed in its PR #1 with a pinned public-source SDK bootstrap;
+released distribution, unsaved latency/memory and broader platform qualification remain
+open. The row
+criteria remain the full acceptance scope; local evidence does not grant a
+merged/publication or general parity completion.
 
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |

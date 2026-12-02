@@ -15,6 +15,7 @@ repositories {
 
 dependencies {
     implementation(files("../../jx-compiler/target/jx-compiler-0.1.0-SNAPSHOT.jar"))
+    implementation(files("../../jx-development/target/jx-development-0.1.0-SNAPSHOT.jar"))
     intellijPlatform {
         val localIde = providers.gradleProperty("ideaLocalPath")
         if (localIde.isPresent) local(localIde.get()) else intellijIdea("2026.1.3")

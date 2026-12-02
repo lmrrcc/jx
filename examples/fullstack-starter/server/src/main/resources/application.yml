@@ -1,0 +1,7 @@
+server:
+  address: 127.0.0.1
+  port: 8080
+  tomcat:
+    connection-timeout: 10s
+    max-connections: 256
+    accept-count: 64

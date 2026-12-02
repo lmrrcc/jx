@@ -4,14 +4,40 @@
   <parent><groupId>dev.jx</groupId><artifactId>jx-parent</artifactId><version>0.1.0-SNAPSHOT</version></parent>
   <artifactId>jx-maven-plugin</artifactId><packaging>maven-plugin</packaging><name>JX Maven integration</name>
   <dependencies>
+    <dependency><groupId>dev.jx</groupId><artifactId>jx-development</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.teavm</groupId><artifactId>teavm-tooling</artifactId><version>${teavm.version}</version></dependency>
+    <dependency><groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.15.0</version></dependency>
     <dependency><groupId>dev.jx</groupId><artifactId>jx-compiler</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>dev.jx</groupId><artifactId>jx-core</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+    <dependency><groupId>org.teavm</groupId><artifactId>teavm-classlib</artifactId><version>${teavm.version}</version><scope>test</scope></dependency>
     <dependency><groupId>org.apache.maven</groupId><artifactId>maven-plugin-api</artifactId><version>3.9.11</version><scope>provided</scope></dependency>
     <dependency><groupId>org.apache.maven</groupId><artifactId>maven-core</artifactId><version>3.9.11</version><scope>provided</scope></dependency>
     <dependency><groupId>org.apache.maven.plugin-tools</groupId><artifactId>maven-plugin-annotations</artifactId><version>3.16.0</version><scope>provided</scope></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.13.4</version><scope>test</scope></dependency>
   </dependencies>
-  <build><plugins>
+  <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <resource><directory>../examples/fullstack-starter</directory><targetPath>templates/react-spring-v1</targetPath>
+        <includes>
+          <include>.gitignore</include><include>.mvn/wrapper/maven-wrapper.properties</include>
+          <include>template.index</include><include>README.md</include><include>VITE-LICENSE.txt</include>
+          <include>mvnw</include><include>mvnw.cmd</include><include>package.json</include><include>package-lock.json</include>
+          <include>pom.xml</include><include>*/pom.xml</include><include>*/src/main/java/**/*.java</include>
+          <include>*/src/test/java/**/*.java</include><include>web/src/main/jx/**/*.jx</include>
+          <include>web/src/main/web/**</include><include>server/src/main/resources/application.yml</include>
+        </includes>
+      </resource>
+    </resources>
+    <plugins>
+    <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-jar-plugin</artifactId>
+      <configuration>
+        <!-- The canonical template's .gitignore is a required generated-project resource. -->
+        <addDefaultExcludes>false</addDefaultExcludes>
+        <includes><include>jx/**</include><include>META-INF/**</include><include>jx-*.js</include><include>jx-*.mjs</include><include>templates/react-spring-v1/**</include></includes>
+        <excludes><exclude>**/.DS_Store</exclude><exclude>**/.git/**</exclude><exclude>**/*~</exclude></excludes>
+      </configuration>
+    </plugin>
     <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-plugin-plugin</artifactId><version>3.16.0</version>
       <configuration><goalPrefix>jx</goalPrefix></configuration>
     </plugin>

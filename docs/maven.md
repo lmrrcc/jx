@@ -1,12 +1,62 @@
 # Maven builds and development
 
 Use JDK 25 and the checked-in Maven 3.9.11 wrapper. Browser assets require the root
-lockfile's React, React DOM, and esbuild packages, installed with Node 20 or later
-and `npm ci`. The plugin never installs npm packages implicitly or publishes
-artifacts. The `dev.jx:0.1.0-SNAPSHOT` artifacts are built locally; they are not
+lockfile's React, React DOM, and esbuild packages, installed with Node 22 or later
+and `npm ci`. Generated starters explicitly bind `jx:setup` to provision their
+own locked browser tools. The plugin does not publish artifacts.
+The `dev.jx:0.1.0-SNAPSHOT` artifacts are built locally; they are not
 available from Maven Central.
 
-From the repository root:
+To create the canonical full-stack starter using installed candidate artifacts,
+run Maven outside an existing project:
+
+```sh
+mvn -B dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:create -DgroupId=com.example -DartifactId=my-app -Djx.template=spring
+cd my-app
+./mvnw package
+```
+
+Use your configured candidate repository or `-Dmaven.repo.local=/absolute/cache`
+until public artifacts are available. Initial creation needs Maven; the generated
+project includes Unix and Windows wrappers. `-Dpackage=com.example.app` overrides
+the default Java package, and `-Djx.directory=/path/to/my-app` selects the destination
+itself. The parent must exist; the destination must be absent or empty and cannot
+be a symlink. Generation runs no commands. The root build checks JDK 25/Node 22+,
+performs locked npm setup and runs real HTTP tests before packaging the executable
+`server/target/my-app-server-1.0.0-SNAPSHOT.jar`. The public greeting lives at
+`/api-demo`; the home retains the classic React example. See the
+[contract decision](decisions/0011-generated-http-starter.md) and
+[consumer evidence](evidence/generated-starter.md). The
+[fresh-project rehearsal](evidence/fresh-starter.md) verifies empty consumer
+caches against a frozen candidate repository; public publication remains separate.
+
+For the generated reactor, run `./mvnw jx:dev` at its root. Spring serves both the
+UI and API at `http://127.0.0.1:4173`; `-Djx.port=4180` selects another port.
+The root properties `jx.contractModule`, `jx.webModule` and `jx.serverModule`
+select three distinct loaded reactor modules. Initial startup runs the root
+`install` lifecycle and resolves the frontend independently against those
+artifacts. UI edits use persistent workers. Backend saves run only the server's
+`package` lifecycle, leaving the browser generation intact. Contract saves pause
+frontend publication, build the reactor, prepare a fresh private frontend, start
+the new backend and publish the compatible browser generation. Failed builds
+retain the old app; failed startup restores the old executable JAR. The server
+can be briefly unavailable during a restart, and API mutations are never replayed.
+
+The session stops its Maven, Java and Node processes together. Owned Maven
+processes inherit the resolved local repository, user/global settings and
+toolchains, active/deactivated profiles, user properties, offline mode and
+checksum/snapshot policy. Settings and toolchain paths are resolved before
+changing module directories; their contents and property values are not logged
+by the coordinator. Project POM, npm lockfile, wrapper, Maven settings or
+toolchain configuration changes require restarting the session. The
+optional `jx-spring-boot-starter` enables its asset handler only when the
+coordinator supplies `jx.development.frontend-origin`. Application controllers
+and security filters retain precedence; `/api/` stays on Spring. The root servlet
+context is the currently supported profile. See the
+[development decision](decisions/0012-spring-development-session.md) and
+[browser evidence](evidence/spring-development.md).
+
+For the standalone Counter example, from the repository root:
 
 ```sh
 npm ci
@@ -31,6 +81,9 @@ consumer configuration. It explicitly binds these plugin goals:
 | generate-test | generate-test-sources | Compile src/test/jx using production component metadata |
 | check-test | process-test-sources | Validate production/test Java with test classpath |
 | record-codecs | generate-sources | Generate browser JSON codecs from selected compiled dependency records |
+| http-apis | generate-sources | Generate browser clients/codecs or Spring adapters from compiled @HttpApi contracts |
+| create | Explicit command only, no POM required | Atomically create the canonical independent Spring starter |
+| setup | validate | Check the template toolchain and install exact locked npm dependencies when needed |
 | browser | prepare-package | Bundle TeaVM's ES module and copy web assets |
 | web-jar | prepare-package | Attach the built site as a resource-only web classifier JAR |
 | dev | Explicit command only | Rebuild, serve loopback assets, and preserve compatible browser state |
@@ -213,6 +266,7 @@ Useful properties:
 | Property | Default / behavior |
 | --- | --- |
 | jx.port | 4173; loopback binding only |
+| jx.devMode | auto; persistent workers for supported conventional browser modules, explicit Maven fallback otherwise. fast requires worker support; maven forces the full lifecycle. |
 | jx.apiOrigin | Optional loopback HTTP backend, e.g. http://127.0.0.1:8181; forwards /api/ only |
 | jx.apiSessionCookie | Optional single session cookie name; requires apiOrigin; enables bounded CSRF header and validated relative Location forwarding |
 | jx.browserDirectory | target/jx/dev-site for dev; target/site for package |
@@ -225,6 +279,14 @@ Useful properties:
 | jx.sourceDirectory / jx.testSourceDirectory | Conventional JX input roots |
 | jx.outputDirectory / jx.testOutputDirectory | Conventional generated Java roots |
 
+The persistent worker supports the framework's single `record-codecs` execution
+with its default output directories, including Todo's dependency records. It
+generates private codec sources once per resolved session and compiles those
+alongside application sources. Custom generators and codec output configuration
+retain an explicit Maven fallback. `web-jar` runs during bootstrap packaging.
+See [hot-reload qualification](evidence/hot-reload-qualification.md) for the
+measured Counter, Todo and 100-component profiles and their remaining limits.
+
 Additional watch directories can be listed in the plugin's `watchDirectories`
 configuration. Watch inputs are bounded to 10,000 files, 32 MiB per file, and
 128 MiB total. Builds have a timeout and terminate owned child processes on
@@ -234,6 +296,34 @@ responses. Its `/__jx_dev/version` endpoint supports update polling. Successful
 builds publish a bounded immutable asset snapshot; partially written or failed
 builds cannot replace the served application. The development client is served
 at `/__jx_dev/client.js` and is injected only by this server.
+
+Saved CSS changes under `jx.webDirectory` now use a separate resource revision:
+they skip Maven, javac and TeaVM and replace local stylesheets after loading the
+candidate, without capturing checkpoints or replacing the React root. Relative
+CSS imports and CSS resource URLs resolve under versioned snapshot paths. Two
+resource snapshots are retained. Missing previously published resources reject
+publication and keep the previous snapshot; restore the file to recover. Resource
+deletion/rename is deliberately conservative and is not yet general graph-aware
+invalidation. Standalone image elements and absolute CSS URLs are not yet covered
+by this resource-refresh proof.
+
+Eligible static DOM text changes now use [React-owned text revisions](decisions/0011-development-text-updates.md)
+within the existing compiled generation. They preserve mounted components and
+focus and skip compilation/bundling. This applies to text directly returned by
+functional components; Java expressions, attributes, structural changes, helper
+inputs and custom component children still compile. New tabs and reconnects get
+the latest text data. See the [separate text benchmark](evidence/development-text-updates.md).
+
+HTML and web bootstrap edits explicitly reload the document. Supported Java/JX
+changes now use [persistent compiler and bundler workers](decisions/0010-persistent-development-worker.md)
+after the initial Maven build. Unsupported project configurations report their
+Maven fallback; results whose input snapshot has changed during compilation are
+discarded. `/__jx_dev/events` supplies SSE notifications (at most eight concurrent
+streams, periodic reconnection), with one-second polling for recovery. Build logs
+include the content revision and coordinator-clock build/publication durations;
+browser update events contain separately measured browser durations. These are
+partial implementation and timing evidence, not qualification of the complete
+[approved fast-development plan](approved-fast-dev-plan.md).
 
 For the Todo application, keep its Spring API running on port 8181 and start the
 frontend separately:
