@@ -1,6 +1,6 @@
 # React interaction evidence — R-27
 
-25 November 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
+2 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
 R-27 is **partial**. R-27-01 implements the interaction register, executed assertion
 reporting and two combined scenarios. Its tested head `56e247d` merged as
 `f6018a4` in [PR #38](https://github.com/lmrrcc/jx/pull/38), with
@@ -44,7 +44,34 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
-The latest local header integration passes **911 checks, 193 skipped, 138 cases**.
+Branch consolidation accepted 83 executed pairs on `a5eddd4`. Luca then made
+interaction coverage the next implementation priority. The
+[R-27-06 reducer scenarios](evidence/reducer-interactions.md) add 31 new pairs:
+16 for controlled forms and 15 for keyed functional ownership. The complete
+local matrix passes **1,169 checks, 223 declared mode exclusions, 174 cases** in
+4.9 minutes. All prior result rows remain unchanged. The new total is
+**114/6,328** (about **1.80%**), with **6,214** active candidate pairs still open.
+The denominator and applicability rules are unchanged. Full gate/Verify
+acceptance is recorded with the delivery PR; these counts do not close R-27.
+
+| Measure | Result |
+| --- | --- |
+| Currently supported/equivalent feature IDs | 113 |
+| Candidate unordered pairs among those IDs | 6,328 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 114 |
+| Current candidate pairs without complete evidence | 6,214 |
+| Eventual application-feature IDs | 118 |
+| Eventual candidate pairs | 6,903 |
+| Additional pairs involving the 5 deferred feature IDs | 575 |
+
+Next slices prioritise external-store/Context/effect-event ownership,
+Suspense/transition/error recovery and hydration/lazy interactions. Advanced
+class-state preservation stays deferred. The earlier dated results below are
+historical and do not override the current totals.
+
+### Historical milestone results
+
+The earlier local header integration passed **911 checks, 193 skipped, 138 cases**.
 Eight separate assertion steps prove preconnect deduplication or font/image
 preload emission under each of four real server renderers, with two complete
 concurrent responses per step. Together with all prior witnesses this records
@@ -90,16 +117,6 @@ All three R-28-01 scoped mutants were killed after the scratch baseline passed.
 [push](https://github.com/lmrrcc/jx/actions/runs/45560759038) and
 [PR](https://github.com/lmrrcc/jx/actions/runs/45560907924).
 This is assertion evidence, not credit earned by registration alone.
-
-| Measure | Result |
-| --- | --- |
-| Currently supported/equivalent feature IDs | 113 |
-| Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 62 |
-| Current candidate pairs without complete evidence | 6,266 |
-| Eventual application-feature IDs | 118 |
-| Eventual candidate pairs | 6,903 |
-| Additional pairs involving the 5 deferred feature IDs | 575 |
 
 The candidate universe comes from the [feature ledger](evidence/conformance.tsv).
 Only `react-dom:browser` and `framework:react-compiler`, whose task is `none`, are

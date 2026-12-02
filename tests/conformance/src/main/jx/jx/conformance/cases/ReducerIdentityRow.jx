@@ -1,0 +1,54 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.DomRef;
+import jx.Hooks;
+import jx.ReducerState;
+import jx.Ref;
+import jx.View;
+import jx.conformance.Bench;
+
+@Component
+public final class ReducerIdentityRow {
+    public record Props(String id, String label) {}
+    private record Model(int count, String draft, int calls) {}
+    private record Change(int step, String draft, int calls) {}
+    private record Derived(int scaled, String draft) {}
+
+    public static View render(Props props) {
+        int step = Hooks.useContext(CombinedReducerIdentity.STEP);
+        ReducerState<Model, Change> state = Hooks.useReducer((previous, change) -> change.draft() == null
+                ? new Model(previous.count() + change.step(), previous.draft(), change.calls())
+                : new Model(previous.count(), change.draft(), previous.calls()), new Model(0, "", 0));
+        Ref<Integer> calls = Hooks.useRef(0);
+        String inputId = Hooks.useId();
+        DomRef input = Hooks.useDomRef();
+        Runnable increment = Hooks.useCallback(() -> {
+            calls.set(calls.current() + 1);
+            state.dispatch().accept(new Change(step, null, calls.current()));
+        }, Dependencies.of(step));
+        Derived derived = Hooks.useMemo(() -> new Derived(state.value().count() * step, state.value().draft()),
+                Dependencies.of(state.value().count(), state.value().draft(), step));
+        Hooks.useLayoutEffect(() -> {
+            Bench.log("layout " + props.id() + " " + derived.scaled() + " " + input.current().value());
+            return () -> Bench.log("layout cleanup " + props.id() + " " + derived.scaled());
+        }, Dependencies.of(derived));
+        Hooks.useEffect(() -> {
+            Bench.log("callback setup " + props.id() + " " + step);
+            return () -> Bench.log("callback cleanup " + props.id() + " " + step);
+        }, Dependencies.of(increment));
+        return (
+            <li data-testid={"identity-" + props.id()}>
+                <label for={inputId}>{props.label() + " " + props.id()}</label>
+                <input id={inputId} ref={input} value={state.value().draft()}
+                       onChange={event -> state.dispatch().accept(new Change(0, event.targetValue(), 0))} />
+                <p data-testid={"count-" + props.id()}>{state.value().count()}</p>
+                <p data-testid={"calls-" + props.id()}>{state.value().calls()}</p>
+                <p data-testid={"scaled-" + props.id()}>{derived.scaled()}</p>
+                <FunctionalHookAction increment={increment} />
+                <button onClick={event -> { increment.run(); increment.run(); }}>Queue twice</button>
+            </li>
+        );
+    }
+}

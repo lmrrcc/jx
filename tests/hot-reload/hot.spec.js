@@ -139,6 +139,11 @@ test('persistent worker applies 100 Java generations without Maven and recovers 
     await writeFile(app, original);
     await expect(page.getByRole('heading', { name: 'Vite + React' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'count is 2' })).toBeVisible();
+    // Rejected javac output lives only in the staging directory. Recovery must
+    // retain the last successful TeaVM cache, including after an interrupted save.
+    const recoveredCache = await readFile(path.join(project, 'development.log'), 'utf8');
+    const recoveredMethods = [...recoveredCache.matchAll(/recompiledMethods=(\d+)/g)].map(match => Number(match[1]));
+    expect(recoveredMethods.at(-1)).toBeLessThan(recompiled[0] / 10);
     // A source deletion must not resolve against an old class file from the previous build.
     await unlink(app);
     await expect(page.locator('#__jx_dev_notice')).toContainText('JX build failed');

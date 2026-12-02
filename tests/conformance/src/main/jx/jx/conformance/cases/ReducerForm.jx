@@ -1,0 +1,61 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.DomRef;
+import jx.Hooks;
+import jx.ReducerState;
+import jx.View;
+import jx.conformance.Bench;
+import jx.conformance.ReducerFormState;
+
+@Component
+public final class ReducerForm {
+    private record Quote(String text) {}
+
+    public static View render() {
+        CombinedReducerForm.Rules rules = Hooks.useContext(CombinedReducerForm.RULES);
+        ReducerState<ReducerFormState, ReducerFormState.Action> form =
+                Hooks.useReducer(ReducerFormState::reduce, ReducerFormState.initial());
+        ReducerFormState draft = form.value();
+        DomRef name = Hooks.useDomRef();
+        String id = Hooks.useId();
+        boolean valid = draft.name().length() >= rules.minimum();
+        Quote quote = Hooks.useMemo(() -> new Quote(draft.quote()),
+                Dependencies.of(draft.name(), draft.alerts(), draft.size(), draft.color()));
+        Hooks.useEffect(() -> {
+            Bench.log("quote setup " + quote.text());
+            return () -> Bench.log("quote cleanup " + quote.text());
+        }, Dependencies.of(quote));
+        return (
+            <form aria-label="Reducer order" onSubmit={event -> {
+                event.preventDefault();
+                if (valid) form.dispatch().accept(new ReducerFormState.Submit(rules.name()));
+                else name.current().focus();
+            }}>
+                <label for={id}>Customer</label>
+                <input id={id} ref={name} value={draft.name()}
+                       onChange={event -> form.dispatch().accept(new ReducerFormState.Name(event.targetValue()))} />
+                <label><input type="checkbox" checked={draft.alerts()}
+                       onChange={event -> form.dispatch().accept(new ReducerFormState.Alerts(event.targetChecked()))} />Alerts</label>
+                <label><input type="radio" name="size" value="small" checked={draft.size().equals("small")}
+                       onChange={event -> form.dispatch().accept(new ReducerFormState.Size(event.targetValue()))} />Small</label>
+                <label><input type="radio" name="size" value="large" checked={draft.size().equals("large")}
+                       onChange={event -> form.dispatch().accept(new ReducerFormState.Size(event.targetValue()))} />Large</label>
+                <select aria-label="Color" value={draft.color()}
+                        onChange={event -> form.dispatch().accept(new ReducerFormState.Color(event.targetValue()))}>
+                    <option value="red">Red</option><option value="blue">Blue</option>
+                </select>
+                <textarea aria-label="Notes" value={draft.notes()}
+                          onChange={event -> form.dispatch().accept(new ReducerFormState.Notes(event.targetValue()))} />
+                <p data-testid="form-quote">{quote.text()}</p>
+                <p data-testid="form-policy">{rules.name()}</p>
+                <p data-testid="form-valid">{valid ? "ready" : "name too short"}</p>
+                <p data-testid="form-submissions">{draft.submissions()}</p>
+                <p data-testid="form-receipt">{draft.receipt()}</p>
+                <button type="submit">Place order</button>
+                <button type="button" onClick={event -> form.dispatch().accept(new ReducerFormState.Reset())}>Reset fields</button>
+            </form>
+        );
+    }
+}

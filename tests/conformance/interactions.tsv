@@ -82,3 +82,34 @@ activity-class-context	react:Activity	react:createContext	class-context	client,h
 activity-class-ref	react:Activity	react:createRef	class-context	client,hydrate,lazy	A real class instance retained through its ref before Activity cleanup remains the state owner across a hidden update and reappearance
 clone-component-state	react:cloneElement	react:useState	component-clones	client,hydrate,lazy	Typed component copies retain functional hook state and the actual DOM node across prop changes
 clone-class-ref	react:cloneElement	react:createRef	component-clones	client,hydrate,lazy	Cloning native class descriptions transfers or removes the actual createRef holder without remounting the peer
+form-reducer-text	dom:controlled-input	react:useReducer	combined-reducer-form	client,hydrate,lazy	Editing the controlled name updates the immutable reducer snapshot and its visible quote
+form-memo-text	dom:controlled-input	react:useMemo	combined-reducer-form	client,hydrate,lazy	A controlled name change replaces the derived quote while unrelated note edits preserve its identity
+form-reducer-check	dom:controlled-checkbox	react:useReducer	combined-reducer-form	client,hydrate,lazy	Checkbox events update the reducer's boolean field and reset restores the unchecked state
+form-memo-check	dom:controlled-checkbox	react:useMemo	combined-reducer-form	client,hydrate,lazy	Changing checked state invalidates the derived quote and its committed effect exactly once
+form-reducer-choices	dom:radio-select-textarea	react:useReducer	combined-reducer-form	client,hydrate,lazy	Radio select and textarea events update independent reducer fields and reset restores all three
+form-memo-choices	dom:radio-select-textarea	react:useMemo	combined-reducer-form	client,hydrate,lazy	Radio and select dependencies replace the quote while textarea edits outside those dependencies preserve it
+form-memo-effect	react:useEffect	react:useMemo	combined-reducer-form	client,hydrate,lazy	Changed quote identity cleans up its old effect before setup and unchanged memo dependencies do not resubscribe
+form-submit-reducer	dom:form-submit	react:useReducer	combined-reducer-form	client,hydrate,lazy	Submission captures the latest reducer fields into an immutable receipt retained across later edits and reset
+form-submit-text	dom:controlled-input	dom:form-submit	combined-reducer-form	client,hydrate,lazy	Native submission captures the current controlled text without resetting the input
+form-submit-check	dom:controlled-checkbox	dom:form-submit	combined-reducer-form	client,hydrate,lazy	Native submission captures the current checked value and retains the checkbox state
+form-submit-choices	dom:form-submit	dom:radio-select-textarea	combined-reducer-form	client,hydrate,lazy	Submission captures current radio select and textarea values without resetting them
+form-submit-prevent	dom:event-default-and-propagation	dom:form-submit	combined-reducer-form	client,hydrate,lazy	Preventing native submit retains the same form DOM and URL while the reducer commits its receipt
+form-context-reducer	react:useContext	react:useReducer	combined-reducer-form	client,hydrate,lazy	A provider policy change preserves the draft and receipts while rejecting invalid submission and accepting the repaired draft under the new policy
+form-context-text	dom:controlled-input	react:useContext	combined-reducer-form	client,hydrate,lazy	Updated context changes validation of the retained controlled text and invalid submission focuses that same input
+form-conditional-reducer	jsx:conditional-rendering	react:useReducer	combined-reducer-form	client,hydrate,lazy	Conditional removal discards form reducer state and remount begins a fresh draft under the current provider
+form-conditional-effect	jsx:conditional-rendering	react:useEffect	combined-reducer-form	client,hydrate,lazy	Removing the form cleans up its quote effect once and remount installs a fresh effect
+identity-reducer-layout	react:useLayoutEffect	react:useReducer	combined-reducer-identity	client,hydrate,lazy	Queued reducer actions commit one final layout observation without an intermediate count
+identity-input-layout	dom:controlled-input	react:useLayoutEffect	combined-reducer-identity	client,hydrate,lazy	Layout effects read the actual attached input value after the controlled draft is committed
+identity-reducer-callback	react:useCallback	react:useReducer	combined-reducer-identity	client,hydrate,lazy	Stable callbacks dispatch twice against current reducer state and retain correct queued totals after rerenders
+identity-reducer-ref	react:useReducer	react:useRef	combined-reducer-identity	client,hydrate,lazy	The ref-owned invocation counter survives reducer rerenders and remains independent for each row
+identity-reducer-memo	react:memo	react:useReducer	combined-reducer-identity	client,hydrate,lazy	Reducer updates keep stable action props so the memoized action child does not rerender while still dispatching current updates
+identity-key-reducer	jsx:key	react:useReducer	combined-reducer-identity	client,hydrate,lazy	Reordering preserves each keyed reducer draft and count while removal and key replacement reset only that row
+identity-key-id	jsx:key	react:useId	combined-reducer-identity	client,hydrate,lazy	Keyed reorders preserve distinct label IDs and attached inputs while remount and key replacement allocate new IDs
+identity-key-ref	jsx:key	react:useRef	combined-reducer-identity	client,hydrate,lazy	Reordered rows keep their independent ref-owned invocation counts and a replaced key starts a fresh counter
+identity-key-memo	jsx:key	react:useMemo	combined-reducer-identity	client,hydrate,lazy	Reordering retains each row's memoized derived identity without restarting its layout effect
+identity-key-callback	jsx:key	react:useCallback	combined-reducer-identity	client,hydrate,lazy	Reordering retains callback identity and its subscription while the same callback dispatches into the correct keyed reducer
+identity-list-reducer	jsx:list-rendering	react:useReducer	combined-reducer-identity	client,hydrate,lazy	List reorder removal and reinsertion keep the retained sibling's reducer state isolated from the changed row
+identity-list-id	jsx:list-rendering	react:useId	combined-reducer-identity	client,hydrate,lazy	Distinct generated labels keep targeting the correct inputs through list reorder removal and reinsertion
+identity-props-reducer	jsx:props-update	react:useReducer	combined-reducer-identity	client,hydrate,lazy	Changing row label props retains each reducer's edited draft and count
+identity-props-id	jsx:props-update	react:useId	combined-reducer-identity	client,hydrate,lazy	Changed label props retain generated IDs and their native accessible input associations
+identity-reducer-id	react:useId	react:useReducer	combined-reducer-identity	client,hydrate,lazy	Reducer draft and count updates preserve generated IDs and input ownership
