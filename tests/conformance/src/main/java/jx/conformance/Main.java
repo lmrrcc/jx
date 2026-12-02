@@ -5,6 +5,8 @@ import jx.conformance.cases.BatchedUpdates;
 import jx.conformance.cases.CallableState;
 import jx.conformance.cases.CallbackIdentity;
 import jx.conformance.cases.FunctionalHookInteractions;
+import jx.conformance.cases.CombinedReducerForm;
+import jx.conformance.cases.CombinedReducerIdentity;
 import jx.conformance.cases.CheckboxCase;
 import jx.conformance.cases.ChildValues;
 import jx.conformance.cases.ChildrenProp;
@@ -211,6 +213,8 @@ public final class Main {
             case "layout-effect-dependencies" -> LayoutEffectDependencies.JX;
             case "memo-skip" -> MemoSkip.JX;
             case "functional-hook-interactions" -> FunctionalHookInteractions.JX;
+            case "combined-reducer-form" -> CombinedReducerForm.JX;
+            case "combined-reducer-identity" -> CombinedReducerIdentity.JX;
             case "imperative-handle" -> ImperativeHandle.JX;
             case "forward-ref" -> ForwardRef.JX;
             case "ref-as-prop" -> RefAsProp.JX;

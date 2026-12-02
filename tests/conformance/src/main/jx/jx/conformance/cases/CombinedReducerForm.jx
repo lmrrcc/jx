@@ -1,0 +1,26 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Context;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+
+@Component
+public final class CombinedReducerForm {
+    public record Rules(String name, int minimum) {}
+    static final Context<Rules> RULES = Hooks.createContext(new Rules("outside", 1));
+
+    public static View render() {
+        State<Boolean> strict = Hooks.useState(false);
+        State<Boolean> visible = Hooks.useState(true);
+        Rules rules = strict.value() ? new Rules("strict", 5) : new Rules("normal", 2);
+        return (
+            <main>
+                <button onClick={event -> strict.update(value -> !value)}>Change policy</button>
+                <button onClick={event -> visible.update(value -> !value)}>Toggle form</button>
+                {RULES.provide(rules, visible.value() ? <ReducerForm /> : null)}
+            </main>
+        );
+    }
+}
