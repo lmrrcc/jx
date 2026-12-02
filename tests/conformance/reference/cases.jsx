@@ -2,6 +2,8 @@
 // Node server alike.
 import { StateCounter } from './cases/state-counter.jsx';
 import { RuntimeUtilities } from './cases/runtime-utilities.jsx';
+import { FunctionalOwnerCallSites } from './cases/functional-owner-call-sites.jsx';
+import { NativeFactorySites } from './cases/native-factory-sites.jsx';
 import { CombinedPortalLifecycle } from './cases/combined-portal-lifecycle.jsx';
 import { EventFiles } from './cases/event-files.jsx';
 import { EventDispatch } from './cases/event-dispatch.jsx';
@@ -139,6 +141,8 @@ export const cases = {
   'event-files': EventFiles,
   'event-dispatch': EventDispatch,
   'event-target-identity': EventTargetIdentity,
+  'functional-owner-call-sites': FunctionalOwnerCallSites,
+  'native-factory-sites': NativeFactorySites,
   'combined-portal-lifecycle': CombinedPortalLifecycle,
   'combined-portal-suspense': CombinedPortalSuspense,
   'memoized-portal': MemoizedPortal,

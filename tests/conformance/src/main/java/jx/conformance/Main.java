@@ -138,6 +138,8 @@ import jx.conformance.cases.DomAttributes;
 import jx.conformance.cases.DomEvents;
 import jx.react.React;
 import jx.conformance.cases.RuntimeUtilities;
+import jx.conformance.cases.FunctionalOwnerCallSites;
+import jx.conformance.cases.NativeFactorySites;
 
 /** Mounts exactly one bench case, chosen by the {@code case} query parameter, under Strict Mode. */
 public final class Main {
@@ -151,6 +153,8 @@ public final class Main {
             case "event-files" -> EventFiles.JX;
             case "event-dispatch" -> EventDispatch.JX;
             case "event-target-identity" -> EventTargetIdentity.JX;
+            case "functional-owner-call-sites" -> FunctionalOwnerCallSites.JX;
+            case "native-factory-sites" -> NativeFactorySites.JX;
             case "combined-portal-lifecycle" -> CombinedPortalLifecycle.JX;
             case "combined-portal-suspense" -> CombinedPortalSuspense.JX;
             case "memoized-portal" -> MemoizedPortal.JX;

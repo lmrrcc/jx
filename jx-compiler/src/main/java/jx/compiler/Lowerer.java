@@ -21,35 +21,62 @@ final class Lowerer {
     private final Set<Integer> inserted = new HashSet<>();
     private final Map<String, String> signatures;
     private final boolean orderedEditor;
+    private final boolean sourceMetadata;
+    private final Map<Integer,String> sourceSites = new LinkedHashMap<>();
+    private final String siteHolder;
     private long editorPropSlots;
     private Map<Integer, DevelopmentTextPlan.Entry> developmentText = Map.of();
 
     Lowerer development() { developmentText = DevelopmentTextPlan.slots(model); return this; }
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics) {
-        this(model, components, diagnostics, Map.of());
+        // Hook analysis preserves the pre-attribution Java shape and checkpoint signature.
+        this(model, components, diagnostics, Map.of(), false, false, Set.of());
     }
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics, Map<String, String> signatures) {
-        this(model, components, diagnostics, signatures, false);
+        this(model, components, diagnostics, signatures, false, true, Set.of());
+    }
+
+    Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,
+            Map<String, String> signatures, Set<String> sourceTypeNames) {
+        this(model, components, diagnostics, signatures, false, true, sourceTypeNames);
     }
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,
             Map<String, String> signatures, ComponentDependencies dependencies) {
-        this(model, components, diagnostics, signatures, false);
+        this(model, components, diagnostics, signatures, dependencies, Set.of());
+    }
+
+    Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,
+            Map<String, String> signatures, ComponentDependencies dependencies, Set<String> sourceTypeNames) {
+        this(model, components, diagnostics, signatures, false, true, sourceTypeNames);
         this.dependencies = dependencies;
     }
 
     static Lowerer editor(JavaModel model, List<ComponentMetadata> components) {
-        return new Lowerer(model, components, new ArrayList<>(), Map.of(), true);
+        return new Lowerer(model, components, new ArrayList<>(), Map.of(), true, false, Set.of());
     }
 
     private Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,
-                    Map<String, String> signatures, boolean orderedEditor) {
+                    Map<String, String> signatures, boolean orderedEditor, boolean sourceMetadata,
+                    Set<String> sourceTypeNames) {
         this.model = model; this.components = components; this.diagnostics = diagnostics;
         this.signatures = signatures;
         this.orderedEditor = orderedEditor;
+        this.sourceMetadata = sourceMetadata;
         this.source = model.parsed().source(); this.out = new MappedBuilder(source, orderedEditor);
+        String filename = source.path().getFileName().toString();
+        String base = filename.substring(0, filename.length() - 3) + "__JxSourceSites";
+        String selected = base;
+        var occupied = new HashSet<>(model.identifiers());
+        occupied.addAll(sourceTypeNames);
+        for (ComponentMetadata component : components) occupied.add(component.simpleName());
+        for (int suffix = 1; occupied.contains(selected); suffix++) {
+            if (suffix > 4096) throw new IllegalArgumentException("More than 4096 source-site holder name collisions");
+            selected = base + suffix;
+        }
+        this.siteHolder = selected;
     }
 
     GeneratedSource lower() {
@@ -57,7 +84,20 @@ final class Lowerer {
         String name = source.path().getFileName().toString();
         name = name.substring(0, name.length() - 3) + ".java";
         Path path = model.packageName().isEmpty() ? Path.of(name) : Path.of(model.packageName().replace('.', '/'), name);
-        return new GeneratedSource(source, path, out.text.toString(), new SourceMap(out.segments, source.content().length()), model.topLevelTypes());
+        var types = new ArrayList<>(model.topLevelTypes());
+        if (sourceMetadata && !sourceSites.isEmpty()) {
+            String owner = model.packageName().isEmpty() ? siteHolder : model.packageName() + "." + siteHolder;
+            if (types.contains(owner)) error("JX112", siteHolder + " is reserved for generated source-site metadata", new SourceSpan(0, 0));
+            int anchor = sourceSites.keySet().iterator().next();
+            out.synthetic("\nfinal class " + siteHolder + " {", anchor);
+            for (var site : sourceSites.entrySet()) {
+                out.synthetic("\n    @jx.spi.GeneratedSourceSite\n    static final jx.spi.SourceSite " + site.getValue()
+                        + " = new jx.spi.SourceSite(" + quote(owner) + ", " + quote(site.getValue()) + ");\n", site.getKey());
+            }
+            out.synthetic("}\n", anchor);
+            types.add(owner);
+        }
+        return new GeneratedSource(source, path, out.text.toString(), new SourceMap(out.segments, source.content().length()), types);
     }
 
     private void nodes(List<Node> nodes) {
@@ -116,8 +156,13 @@ final class Lowerer {
 
     private void element(Element element) {
         int anchor = element.nameSpan().start();
+        if (!orderedEditor) sourceSite(element); // Also validates count during the hook-analysis pass.
         if (element.name().isEmpty()) {
-            out.synthetic("jx.Views.fragment(", anchor);
+            if (!sourceMetadata) out.synthetic("jx.Views.fragment(", anchor);
+            else {
+                out.synthetic("jx.SourceViews.fragment(" + sourceSite(element), anchor);
+                if (!meaningfulChildren(element.children()).isEmpty()) out.synthetic(", ", anchor);
+            }
             children(element.children());
             out.synthetic(")", anchor);
             return;
@@ -135,7 +180,7 @@ final class Lowerer {
             component(element, attributes);
             return;
         }
-        out.synthetic("jx.Views.element(" + quote(element.name()) + ", jx.Attributes.create()", anchor);
+        out.synthetic(factory("element", element) + quote(element.name()) + ", jx.Attributes.create()", anchor);
         for (Attribute attribute : attributes.values()) {
             String name = canonicalAttribute(attribute.name());
             if (name.equals(MarkupParser.SPREAD)) {
@@ -182,7 +227,7 @@ final class Lowerer {
             else if (!alone) error("JX105", "A spread on a component must be its only property besides key"
                     + (component.classSpec() == null ? "" : " and class ref") + "; build the "
                     + component.simpleName() + ".Props value in Java", spread.nameSpan());
-            out.synthetic("jx.Views.component(" + element.name() + ".JX, ", anchor);
+            out.synthetic(factory("component", element) + element.name() + ".JX, ", anchor);
             value(spread);
             identityArguments(component, attributes.get("key"), attributes.get("ref"), anchor);
             out.synthetic(")", anchor);
@@ -200,7 +245,7 @@ final class Lowerer {
         if (!children.isEmpty() && attributes.containsKey("children"))
             error("JX101", "Children are specified both as a property and nested content", attributes.get("children").nameSpan());
         boolean nativeDefaults = component.classSpec() != null && component.classSpec().defaultProps();
-        out.synthetic((nativeDefaults ? "jx.Views.classPropsView(" : "jx.Views.component(") + element.name() + ".JX, ", anchor);
+        out.synthetic(factory(nativeDefaults ? "classPropsView" : "component", element) + element.name() + ".JX, ", anchor);
         if (nativeDefaults) {
             out.synthetic(element.name() + ".propsInput()",anchor);
             for (ComponentMetadata.Prop prop : component.props()) {
@@ -251,6 +296,25 @@ final class Lowerer {
         } else if (key != null) {
             out.synthetic(", ", key.nameSpan().start()); value(key);
         }
+    }
+
+    private String factory(String name, Element element) {
+        return !sourceMetadata ? "jx.Views." + name + "("
+                : "jx.SourceViews." + name + "(" + sourceSite(element) + ", ";
+    }
+
+    private String sourceSite(Element element) {
+        int anchor = element.span().start();
+        String existing = sourceSites.get(anchor);
+        if (existing == null) {
+            if (sourceSites.size() >= 4096) {
+                error("JX112", "A source file exceeds 4096 attributed markup sites", element.nameSpan());
+                return "null";
+            }
+            existing = "site" + sourceSites.size();
+            sourceSites.put(anchor, existing);
+        }
+        return siteHolder + "." + existing;
     }
 
     /** Native IDE injection edits require monotonically ordered authored slices. Build lowering

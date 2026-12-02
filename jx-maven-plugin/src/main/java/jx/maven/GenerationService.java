@@ -49,8 +49,12 @@ final class GenerationService {
         for (GeneratedSource source : generated) {
             Path output = safe(outputDirectory, source.relativePath());
             Path mapping = safe(metadataDirectory, mapping(source.relativePath()));
-            if (!previous.containsKey(source.relativePath()) && (Files.exists(output) || Files.exists(mapping)))
+            Path debug = safe(metadataDirectory, debug(source.relativePath()));
+            if (!previous.containsKey(source.relativePath()) && (Files.exists(output) || Files.exists(mapping) || Files.exists(debug)))
                 throw new IOException("Refusing to overwrite an unowned generated path: " + output);
+            if (Files.exists(debug) && (Files.size(debug) != 207
+                    || !Files.readString(debug).matches("jx-debug-v2\\n[0-9a-f]{64}\\n[0-9a-f]{64}\\n[0-9a-f]{64}\\n")))
+                throw new IOException("Refusing to overwrite invalid debug-source ownership: " + debug);
         }
 
         int written = 0, deleted = 0;
@@ -59,6 +63,7 @@ final class GenerationService {
             if (!current.containsKey(owned.getKey())) {
                 if (Files.deleteIfExists(output)) deleted++;
                 Files.deleteIfExists(safe(metadataDirectory, mapping(owned.getKey())));
+                Files.deleteIfExists(safe(metadataDirectory, debug(owned.getKey())));
                 deleteClasses(classDirectory, owned.getValue(), owned.getKey().getFileName().toString());
             }
         }
@@ -71,6 +76,8 @@ final class GenerationService {
             }
             String map = source.source().path().toUri() + "\n" + source.sourceMap().serialize();
             write(safe(metadataDirectory, mapping(source.relativePath())), map);
+            write(safe(metadataDirectory, debug(source.relativePath())), "jx-debug-v2\n"
+                    + hash(source.source().content()) + "\n" + hash(source.javaSource()) + "\n" + hash(map) + "\n");
         }
         StringBuilder ownership = new StringBuilder("jx-outputs-v1\n");
         for (var entry : current.entrySet()) ownership.append(entry.getKey().toString().replace('\\', '/')).append('\t')
@@ -134,6 +141,13 @@ final class GenerationService {
         return result;
     }
     private static Path mapping(Path java) { return Path.of(java.toString().substring(0, java.toString().length() - 5) + ".jxmap"); }
+    private static Path debug(Path java) { return Path.of(java.toString().substring(0, java.toString().length() - 5) + ".jxdebug"); }
+    static String hash(String value) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
     private static void validateType(String type) throws IOException {
         for (String segment : type.split("\\.", -1)) {
             if (segment.isEmpty() || !Character.isJavaIdentifierStart(segment.charAt(0))

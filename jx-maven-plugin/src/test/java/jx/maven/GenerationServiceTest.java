@@ -55,10 +55,13 @@ class GenerationServiceTest {
         assertFalse(Files.exists(project.resolve("target/classes/demo/Thing$Nested.class")));
         assertTrue(Files.exists(project.resolve("target/classes/demo/Thing$Handwritten.class")));
         assertFalse(Files.exists(project.resolve("target/jx/main/demo/Thing.jxmap")));
+        assertFalse(Files.exists(project.resolve("target/jx/main/demo/Thing.jxdebug")));
+        assertTrue(Files.exists(project.resolve("target/jx/main/demo/Renamed.jxdebug")));
         assertTrue(Files.exists(keepJava));
         assertTrue(Files.exists(keepClass));
         Files.delete(replacement);
         assertEquals(1, generate().deleted());
+        assertFalse(Files.exists(project.resolve("target/jx/main/demo/Renamed.jxdebug")));
         assertTrue(Files.exists(keepJava));
     }
 
@@ -101,6 +104,10 @@ class GenerationServiceTest {
         assertThrows(java.io.IOException.class, this::generate);
         assertEquals("handwritten", Files.readString(existing));
         Files.delete(existing);
+        Path unownedDebug = write("target/jx/main/Thing.jxdebug", "handwritten metadata");
+        assertThrows(java.io.IOException.class, this::generate);
+        assertEquals("handwritten metadata", Files.readString(unownedDebug));
+        Files.delete(unownedDebug);
         Path manifest = write("target/jx/main/outputs.tsv", "jx-outputs-v1\n../outside.java\tOutside\n");
         assertThrows(java.io.IOException.class, this::generate);
         Files.delete(manifest);

@@ -28,6 +28,11 @@ public interface ViewConstructionRuntime {
      * render or commit notification, and gives no mounted-state ownership. */
     void created(View view);
 
+    /** Receives a description with a compiler construction site. The site is non-null
+     * and belongs only to this construction, not its pre-evaluated children. Legacy
+     * providers retain their existing behavior through the default delegation. */
+    default void created(View view, SourceSite site) { created(view); }
+
     /** Replaces construction metadata with the original element's copy provenance.
      * Called after {@code created(copy)}. Both arguments are non-null, with the copy first.
      * {@code refReplaced} means an explicit native ref override was supplied, including

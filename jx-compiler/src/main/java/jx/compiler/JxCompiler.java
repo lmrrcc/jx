@@ -94,10 +94,13 @@ public final class JxCompiler {
             HookRules.check(source, components, diagnostics);
         }
         Map<String, String> signatures = HookSignatures.compute(generated, components);
+        var sourceTypeNames = models.stream().flatMap(model -> model.topLevelTypes().stream())
+                .map(name -> name.substring(name.lastIndexOf('.') + 1))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         ComponentDependencies resolved = dependencies;
         List<GeneratedSource> finalSources = models.stream()
                 .map(model -> {
-                    var lowerer = new Lowerer(model, components, new ArrayList<>(), signatures, resolved);
+                    var lowerer = new Lowerer(model, components, new ArrayList<>(), signatures, resolved, sourceTypeNames);
                     return (development ? lowerer.development() : lowerer).lower();
                 }).toList();
         return new Compilation(finalSources, components, diagnostics);

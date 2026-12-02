@@ -47,7 +47,7 @@ class JxCompilerTest {
                 .filter(c -> c.simpleName().equals("Counter")).findFirst().orElseThrow().props().stream().map(ComponentMetadata.Prop::name).toList());
         String app = compilation.generatedSources().getFirst().javaSource();
         assertTrue(app.contains("new Counter.Props(10, \"Second\")"));
-        assertTrue(app.contains("jx.Views.component(Counter.JX"));
+        assertTrue(app.contains("jx.SourceViews.component(App__JxSourceSites.site2, Counter.JX"));
         assertFalse(app.contains("Counter.render("));
         assertTrue(compilation.generatedSources().stream().allMatch(s -> s.relativePath().startsWith("demo")));
         assertEquals(List.of(), check(compilation));
@@ -139,7 +139,7 @@ class JxCompilerTest {
         assertTrue(compilation.successful(), compilation.diagnostics().toString());
         String all = String.join("\n", compilation.generatedSources().stream().map(GeneratedSource::javaSource).toList());
         assertTrue(all.contains("new Badge.Props(null, 0, true)"), all);
-        assertTrue(all.contains("jx.Views.component(Badge.JX, forwarded, \"k\")"), all);
+        assertTrue(all.contains("Badge.JX, forwarded, \"k\")"), all);
         assertTrue(all.contains(".attr(\"id\", \"first\").merge(shared).attr(\"title\", \"last\")"), all);
         assertTrue(all.contains("jx.ComponentType<Props<?>> JX"), all);
         assertTrue(all.contains("props -> Rows.render(props)"), all);
@@ -337,7 +337,9 @@ class JxCompilerTest {
             for (Compilation compilation : List.of(executable, editor)) {
                 GeneratedSource generated = compilation.generatedSources().stream()
                         .filter(value -> value.source().equals(app)).findFirst().orElseThrow();
-                assertTrue(generated.javaSource().contains("new Panel.Props(" + fixture.argument() + ")"),
+                String argument = compilation == executable ? fixture.argument().replace("jx.Views.fragment(",
+                        "jx.SourceViews.fragment(App__JxSourceSites.site1, ") : fixture.argument();
+                assertTrue(generated.javaSource().contains("new Panel.Props(" + argument + ")"),
                         fixture.markup() + "\n" + generated.javaSource());
                 assertEquals(List.of(), check(compilation), fixture.markup());
                 if (fixture.copiedExpression() != null) {
@@ -474,11 +476,17 @@ class JxCompilerTest {
                 "Hooks", "public final class Hooks { public static <T> State<T> useState(T value) { return null; } }",
                 "State", "public interface State<T> { T value(); void update(java.util.function.UnaryOperator<T> update); }"));
         signatures.put("OptionalProp", "@java.lang.annotation.Target(java.lang.annotation.ElementType.RECORD_COMPONENT) public @interface OptionalProp {}");
+        signatures.put("SourceViews", "public final class SourceViews { public static View element(jx.spi.SourceSite site, String tag, Attributes attrs, Object... children) { return null; } public static View fragment(jx.spi.SourceSite site, Object... children) { return null; } public static <P> View component(jx.spi.SourceSite site, ComponentType<P> type, P props) { return null; } public static <P> View component(jx.spi.SourceSite site, ComponentType<P> type, P props, String key) { return null; } }");
         for (var signature : signatures.entrySet()) {
             Path path = directory.resolve("signatures/jx/" + signature.getKey() + ".java");
             Files.createDirectories(path.getParent());
             Files.writeString(path, "package jx; " + signature.getValue());
             files.add(path);
+        }
+        for (var entry : Map.of("SourceSite", "public record SourceSite(String owner, String field) {}",
+                "GeneratedSourceSite", "public @interface GeneratedSourceSite {}").entrySet()) {
+            Path path = directory.resolve("signatures/jx/spi/" + entry.getKey() + ".java");
+            Files.createDirectories(path.getParent()); Files.writeString(path, "package jx.spi; " + entry.getValue()); files.add(path);
         }
         return compiler.check(compilation, files, List.of(), directory.resolve("classes"));
     }

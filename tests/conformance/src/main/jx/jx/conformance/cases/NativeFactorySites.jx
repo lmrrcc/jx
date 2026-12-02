@@ -1,0 +1,49 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.ComponentType;
+import jx.View;
+import jx.Views;
+import jx.react.React;
+import jx.conformance.OwnerSiteGenerator;
+import org.teavm.backend.javascript.spi.GeneratedBy;
+import org.teavm.jso.JSBody;
+import org.teavm.jso.JSBodyImport;
+import org.teavm.jso.JSObject;
+
+/** Explicit interop experiment, not automatic compiler-generated tag metadata. */
+@Component
+public final class NativeFactorySites {
+    public static View render() {
+        return <section data-testid="factory-probe">
+            {Views.component(COMPONENT, null)}
+        </section>;
+    }
+
+    private static final JSObject FIRST = firstSite(); // factory-first
+    private static final JSObject SECOND = secondSite(); // factory-second
+    private static final JSObject RETAINED = retainedSite(); // factory-retained
+    private static final ComponentType<Void> COMPONENT = React.binding("NativeFactorySites",
+            owner(React.exportComponent(DiagnosticOwner.JX,
+                    props -> new DiagnosticOwner.Props(id(props))), FIRST, SECOND, RETAINED),
+            ignored -> props());
+
+    @GeneratedBy(OwnerSiteGenerator.class)
+    private static native JSObject firstSite();
+    @GeneratedBy(OwnerSiteGenerator.class)
+    private static native JSObject secondSite();
+    @GeneratedBy(OwnerSiteGenerator.class)
+    private static native JSObject retainedSite();
+    @JSBody(params = {"child", "first", "second", "retained"}, script = """
+        function FactoryForwarder(props) { return props.content; }
+        return function NativeFactoryOwner() {
+            var saved = React.useMemo(function() { return retained(child, 'factory-retained'); }, []);
+            return React.createElement('main', null,
+                first(child, 'factory-first'), second(child, 'factory-second'),
+                React.createElement(FactoryForwarder, {content: saved}));
+        };
+        """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    private static native JSObject owner(JSObject child, JSObject first, JSObject second, JSObject retained);
+    @JSBody(params = "props", script = "return props.id;") private static native String id(JSObject props);
+    @JSBody(script = "return {};") private static native JSObject props();
+}

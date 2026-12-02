@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import jx.View;
+import jx.spi.SourceSite;
 import org.teavm.jso.JSBody;
 import org.teavm.jso.JSObject;
 
@@ -29,8 +30,13 @@ final class ReactCreations {
     }
 
     static void created(View view) {
+        created(view, null);
+    }
+
+    static void created(View view, SourceSite site) {
         if (view instanceof View.Text || view instanceof View.Empty) return;
-        slot(VALUES, view);
+        JSObject saved = slot(VALUES, view);
+        if (site != null) sourceFactory(saved, SourceFactories.get(site));
         if (current != null) {
             if (current.size() >= MAX_CREATED_PER_RENDER)
                 throw new IllegalStateException("A Java render exceeds 65536 View constructions");
@@ -84,6 +90,8 @@ final class ReactCreations {
             }
         } else {
             result = build.getAsInt();
+            JSObject factory = sourceFactory(saved);
+            if (factory != null) tree.sourceFactory(result, factory);
         }
         int retained = tree.retain(result, saved);
         tree.prepared(view, retained);
@@ -99,6 +107,10 @@ final class ReactCreations {
     private static native JSObject slot(JSObject cache, Object view);
     @JSBody(params = "slot", script = "return slot.ready;") private static native boolean ready(JSObject slot);
     @JSBody(params = "slot", script = "return slot.value;") private static native JSObject value(JSObject slot);
+    @JSBody(params = {"slot", "factory"}, script = "slot.factory = factory;")
+    private static native void sourceFactory(JSObject slot, JSObject factory);
+    @JSBody(params = "slot", script = "return slot.factory || null;")
+    private static native JSObject sourceFactory(JSObject slot);
     @JSBody(params = "slot", script = "return slot.source;") private static native Object source(JSObject slot);
     @JSBody(params = "slot", script = "return slot.refReplaced;") private static native boolean replacesRef(JSObject slot);
     @JSBody(params = {"slot", "source", "refReplaced"}, script = """
