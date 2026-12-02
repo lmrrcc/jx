@@ -1,8 +1,19 @@
 # GA implementation sequence
 
-Revision 14, 26 November 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 15, 2 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
+
+Current execution order follows the [approved fast-development plan](approved-fast-dev-plan.md):
+saved-source qualification, the canonical starter and Maven generator, Spring
+orchestration, editor integration and fresh-project onboarding, then remaining
+React parity and GA qualification. This supersedes the historical ordering below.
+The starter/development stack is merged through [PR98](https://github.com/lmrrcc/jx/pull/98)
+at `e43f97a`. The remaining implementation branches are being consolidated through
+one verified PR before their refs are retired; the
+[consolidation record](evidence/branch-consolidation.md) distinguishes current
+combined checks from older branch-local evidence. Broad parity and release gates
+remain open.
 
 Execution order confirmed by Luca on 24 November 2026: continue implementation
 through the complete React parity track and the G0 proofs, then deliver the
@@ -21,12 +32,13 @@ runtime parity and G0 order is unchanged. This supersedes the earlier request to
 block starter/autoreload on complete class-state preservation.
 
 Functional reload safety follow-up: [atomic checkpoint validation](evidence/functional-checkpoint-validation.md)
-is implemented locally on the published protocol with 104 JVM checks, three new
-Chrome cases and 29 existing hot regressions passing. Malformed hook/store input
-and overlong captured paths reject before pending-state changes or teardown;
-valid state still crosses independent TeaVM generations. Full Verify/publication
-remain pending. This is current-loop correctness, not HR-01–HR-10 completion or
-new advanced-class checkpoint qualification.
+is integrated with the current root ownership and typed class preflight guards.
+The combined focused Chrome checks reject 23 malformed envelopes atomically,
+restore 256 real hooks across independent TeaVM generations, and reject a 257th
+hook during rendering. Earlier path-limit probes are retained as historical
+evidence; current binding guards reject oversized identities sooner. The complete
+combined gate and Verify remain pending. This is checkpoint correctness, not
+HR-01–HR-10 completion or general advanced-class qualification.
 
 Plan amendment, 24 November 2026: add a React-style welcome example, a Maven
 generator for a complete Java/.jx and Spring application, and a persistent fast
@@ -194,7 +206,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: the 2 December integration proves 66/6,328 active pairs, including four functional hook witnesses; 6,262 remain open plus 575 deferred-feature pairs. Published parent has 62; required push gate and Verify for the four additions remain pending. [Evidence](evidence/functional-hook-interactions.md) |
+| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: the complete 2 December combined matrix passes 1,153 checks and proves 83/6,328 active pairs; 6,245 remain open plus 575 deferred-feature pairs. The combined push gate and Verify remain required. [Evidence](evidence/branch-consolidation.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -1187,8 +1199,8 @@ because it appears here.
 
 ### Welcome example and application creation
 
-Implementation checkpoint, 1 December 2026: ST-01–ST-03 and the local ST-04
-bootstrap are implemented on the starter branches. The canonical three-module
+Implementation checkpoint, 2 December 2026: ST-01–ST-03 and the local ST-04
+bootstrap are merged in PR98. The canonical three-module
 template, typed HTTP generator, POM-free atomic creation, checked wrappers and
 automatic locked npm setup have an [external consumer proof](evidence/generated-starter.md).
 The proof uses the installed candidate Maven cache. Platform qualification,
@@ -1204,31 +1216,31 @@ ST-06 candidate checkpoint, 2 December 2026: the new
 with initially absent Maven/npm caches, strict file-only candidate resolution,
 real development/API/edit recovery, an offline Maven rebuild and standalone JAR
 execution with only Java on PATH. It verifies 660 resolved artifacts and eight
-owned local outputs, and records cold/warm readiness. The 24-step push gate and
-Verify include `npm run test:fresh-starter`. Public Maven publication and the
+owned local outputs, and records cold/warm readiness. The accepted 24-step push
+gate and Verify include `npm run test:fresh-starter`; the consolidation adds Server
+Functions as the 25th check. Public Maven publication and the
 supported platform matrix remain open.
 
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
-| ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ⬜ planned |
-| ST-02 | 12; ST-01, M1-17–19, M2-01–07 | Independent contract/web/server template: real typed Spring greeting with loading/error/retry, one contract authority, root wrapper, own locked tools and assets inside the Boot JAR. Test from outside the framework checkout and run the JAR in an empty directory | ⬜ planned |
-| ST-03 | 12; ST-02 | Project-independent Maven `create` goal with bundled versioned templates, coordinate/package validation and deterministic atomic generation. Reject non-empty destinations and escaping paths; creation works without an existing POM | ⬜ planned |
-| ST-04 | 09/12; ST-03 | Tool/bootstrap preflight and reproducibility: generated wrappers for supported OSes, pinned npm lockfile, automatic locked setup, actionable missing JDK/Node/Maven errors. No ancestor checkout or undocumented global tools | ⬜ planned |
-| ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | ⬜ planned |
-| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | 🟡 candidate qualified locally: `test:fresh-starter` passes with empty caches, file-only resolution, API/hot edits, offline Maven rebuild, Java-only packaging and process cleanup; public release and platform matrix open |
+| ST-01 | 12; current browser runtime | Small functional React-style welcome screen with readable App.jx, static render/Hooks, counter, props, CSS and edit instructions. Browser test proves offline local hook state and compatible hot update retaining count/focus; compilation errors keep the old app. Canonical template assets must be reused by the generator; this browser example alone is not the full-stack starter | ✅ bounded starter merged in PR98: canonical functional App.jx, counter, CSS and retained state/focus/error recovery; see [starter proof](evidence/generated-starter.md) |
+| ST-02 | 12; ST-01, M1-17–19, M2-01–07 | Independent contract/web/server template: real typed Spring greeting with loading/error/retry, one contract authority, root wrapper, own locked tools and assets inside the Boot JAR. Test from outside the framework checkout and run the JAR in an empty directory | 🟡 public-greeting template merged in PR98: shared contract, generated client, external browser and standalone JAR pass; broader platform/distribution qualification remains open |
+| ST-03 | 12; ST-02 | Project-independent Maven `create` goal with bundled versioned templates, coordinate/package validation and deterministic atomic generation. Reject non-empty destinations and escaping paths; creation works without an existing POM | ✅ create goal merged in PR98: POM-free generation, validated coordinates and atomic destination checks, exercised by fresh external consumers |
+| ST-04 | 09/12; ST-03 | Tool/bootstrap preflight and reproducibility: generated wrappers for supported OSes, pinned npm lockfile, automatic locked setup, actionable missing JDK/Node/Maven errors. No ancestor checkout or undocumented global tools | 🟡 wrappers, pinned lockfile and automatic bootstrap merged in PR98; macOS/Linux gate evidence does not qualify every supported OS or public distribution |
+| ST-05 | 13; ST-02, HR-03; refines M2-09 | One root `jx:dev` invocation owns Spring and frontend readiness, one browser origin, ports, failure propagation and shutdown. API/asset errors retain correct responses; UI-only edits do not restart Spring. Public greeting and authenticated application profiles have separate claims | 🟡 public-greeting orchestration merged in PR98: one origin, separate backend restart, staged contract changes and shutdown; authenticated profile and platform scope remain open |
+| ST-06 | 09/12/13; ST-03–05, M1-30, candidate artifacts | Fresh external consumer follows at most three commands; real browser API call, hot update, packaged JAR and process cleanup all pass. Introduce the template integration check and record cold/warm onboarding times; publish quick-start instructions only for resolvable artifacts | 🟡 candidate rehearsal merged in PR98: empty caches, file-only resolution, API/hot edits, offline Maven rebuild, Java-only JAR and cleanup pass; public publication and platform matrix remain open |
 
 The [approved plan](approved-fast-dev-plan.md) puts ST/HR before final parity;
 advanced R-28-04 class preservation follows ST/HR and does not block them.
-ST-02 waits for the minimal
-shared-contract/Boot prerequisites rather than generating duplicated DTOs and
-handwritten wire codecs. ST-05 delivers the startup portion of M2-09; its later
+ST-02 uses the implemented shared-contract/Boot prerequisites and generated typed
+wire codecs. ST-05 delivers the startup portion of M2-09; its later
 session/CSRF qualification remains required, so neither parent task is closed by
 the public greeting demo alone.
 
 ### Fast compilation and editor buffers
 
-Implementation checkpoint, 1 December 2026: the saved-source CLI parts of
-HR-01–HR-06 are implemented on the fast-development branches, including the
+Implementation checkpoint, 2 December 2026: the saved-source CLI parts of
+HR-01–HR-06 are merged through PR98, including the
 Counter/Todo/100-component timing matrix, default record-codec generation,
 clean-Maven comparisons, bounded compiler caches and prompt SSE reconnection.
 See [the qualification evidence](evidence/hot-reload-qualification.md).
@@ -1237,27 +1249,27 @@ qualified. On 2 December, HR-07–HR-09 gained a shared bounded preview service,
 immutable multi-file Java/JX/CSS snapshots and revision-aware editor adapters.
 [Local editor evidence](evidence/editor-development.md) covers actual VS Code,
 IntelliJ and Swing documents plus the real React compiler/browser path. TurboJ's
-candidate is pushed in its PR #1 with a pinned public-source SDK bootstrap;
+adapter is merged in its PR #1 at `d1bc232`, with a pinned public-source SDK bootstrap;
 released distribution, unsaved latency/memory and broader platform qualification remain
-open. The row
-criteria remain the full acceptance scope; local evidence does not grant a
-merged/publication or general parity completion.
+open. The row criteria retain their full acceptance scope; these bounded results
+do not establish general editor parity or public artifact availability.
 
 | Task | GA / prerequisite | Change and acceptance | Status |
 | --- | --- | --- | --- |
-| HR-01 | 08/27; existing dev loop | Instrument edit-to-painted-frame stages; benchmark starter/current Counter, Todo and 100-component fixture with cold/warm separation, at least 30 edits per category, p50/p95/max and named machine. Establish evidence before choosing caches or adopting budgets | ⬜ planned |
-| HR-02 | 27; HR-01 | Classify CSS/compatible image changes and publish them without Java or TeaVM compilation/remount. HTML shell/bootstrap/entry/vendor changes use an explicit restart path. Detect add/delete/rename and preserve errors/last-good output; demonstrate latency against HR-01 | ⬜ planned |
-| HR-03 | 27; HR-01 | Persistent isolated development JVM with typed versioned session protocol, resolved Maven model/toolchain and bounded build queue. CLI proves repeated source-only edits without Maven subprocesses; configuration changes invalidate/restart explicitly. Record process/protocol ADR | ⬜ planned |
-| HR-04 | 27; HR-03 | Reuse JX analysis and warm javac/file-manager infrastructure with in-memory sources/bytecode where supported. API/constant/generic/processor changes invalidate dependants; add/delete/rename and error recovery agree with clean Maven diagnostics and behavior | ⬜ planned |
-| HR-05 | 27; HR-04 | TeaVM development caches on the pinned release; qualify cache/loader invalidation and async bridge behavior. Materialize files where required by supported APIs; retain explicit fallback and compare warm output behavior against clean builds | ⬜ planned |
-| HR-06 | 27; HR-05 | Persistent bundler context, vendor reuse and immediate generation notification with bounded reconnect fallback. Atomic newest-successful publication; compatible functional hook checkpoints, old app retained on compile errors and lazy-module retention boundaries. Native class remount is the default refresh contract; advanced class preservation remains separate | ⬜ planned |
-| HR-07 | 24; HR-06, M1-28 | IntelliJ saved/unsaved document snapshots through the service, revision-matched diagnostics and native Java editing retained. No compiler work on UI thread; test cancellation, multi-file changes, disposal, trust and stale-result rejection | ⬜ planned |
-| HR-08 | 25; HR-07 protocol | VS Code consumes the same service and buffer contract, with equivalent correctness and latency checks; no separate build implementation | ⬜ planned |
-| HR-09 | 26; HR-07 protocol, TurboJ project integration | TurboJ connects its native .jx editor to the same service. Preserve native Java analysis and prove versioned source changes; this connection alone does not close all GA-26 editing/debugging requirements | ⬜ planned |
-| HR-10 | 27/28; HR-06–08 | Initial latency and 100-update qualification: starter CSS p95 ≤200 ms, Java/.jx p95 ≤1 s, Todo/100 components ≤2 s as proposed targets; compatible functional hook state survives, no replay or cleanup regressions, bounded caches and retained generations. Assert ordinary Counter retention and compile-error recovery; qualify class remount separately, without crediting advanced class preservation. Record achieved budgets before enforcing them | ⬜ planned |
+| HR-01 | 08/27; existing dev loop | Instrument edit-to-painted-frame stages; benchmark starter/current Counter, Todo and 100-component fixture with cold/warm separation, at least 30 edits per category, p50/p95/max and named machine. Establish evidence before choosing caches or adopting budgets | 🟡 measured Counter/Todo/100-component Java and CSS matrix merged in PR98; cold/warm and stage timings recorded, broader editor/platform measurements remain open |
+| HR-02 | 27; HR-01 | Classify CSS/compatible image changes and publish them without Java or TeaVM compilation/remount. HTML shell/bootstrap/entry/vendor changes use an explicit restart path. Detect add/delete/rename and preserve errors/last-good output; demonstrate latency against HR-01 | 🟡 CSS/static-text/resource update paths and restart boundaries merged in PR98; measured CSS p95 meets the proposed local budget |
+| HR-03 | 27; HR-01 | Persistent isolated development JVM with typed versioned session protocol, resolved Maven model/toolchain and bounded build queue. CLI proves repeated source-only edits without Maven subprocesses; configuration changes invalidate/restart explicitly. Record process/protocol ADR | 🟡 persistent isolated worker and bounded versioned protocol merged in PR98; source-only saves avoid Maven, unsupported build configurations fall back explicitly |
+| HR-04 | 27; HR-03 | Reuse JX analysis and warm javac/file-manager infrastructure with in-memory sources/bytecode where supported. API/constant/generic/processor changes invalidate dependants; add/delete/rename and error recovery agree with clean Maven diagnostics and behavior | 🟡 reusable javac/JX state and six clean-Maven equivalence scenarios merged in PR98; arbitrary generators and broader build combinations remain outside fast mode |
+| HR-05 | 27; HR-04 | TeaVM development caches on the pinned release; qualify cache/loader invalidation and async bridge behavior. Materialize files where required by supported APIs; retain explicit fallback and compare warm output behavior against clean builds | 🟡 pinned TeaVM cache reuse, 257-generation rollover and deletion reset merged in PR98; indefinite retention and broader applications remain unqualified |
+| HR-06 | 27; HR-05 | Persistent bundler context, vendor reuse and immediate generation notification with bounded reconnect fallback. Atomic newest-successful publication; compatible functional hook checkpoints, old app retained on compile errors and lazy-module retention boundaries. Native class remount is the default refresh contract; advanced class preservation remains separate | 🟡 persistent bundling, generation notification, compatible functional state and last-good error recovery merged in PR98; broader retention/platform qualification remains open |
+| HR-07 | 24; HR-06, M1-28 | IntelliJ saved/unsaved document snapshots through the service, revision-matched diagnostics and native Java editing retained. No compiler work on UI thread; test cancellation, multi-file changes, disposal, trust and stale-result rejection | 🟡 shared revision-aware IntelliJ preview service merged in PR98; actual SDK document/lifecycle checks pass, unsaved latency/memory and broad native Java parity remain open |
+| HR-08 | 25; HR-07 protocol | VS Code consumes the same service and buffer contract, with equivalent correctness and latency checks; no separate build implementation | 🟡 equivalent VS Code service adapter merged in PR98 and installed VSIX exercised; broader unsaved-buffer qualification remains open |
+| HR-09 | 26; HR-07 protocol, TurboJ project integration | TurboJ connects its native .jx editor to the same service. Preserve native Java analysis and prove versioned source changes; this connection alone does not close all GA-26 editing/debugging requirements | 🟡 native Swing/document service adapter merged in TurboJ PR1 at d1bc232; semantic editing, released distribution and broader GA-26 qualification remain open |
+| HR-10 | 27/28; HR-06–08 | Initial latency and 100-update qualification: starter CSS p95 ≤200 ms, Java/.jx p95 ≤1 s, Todo/100 components ≤2 s as proposed targets; compatible functional hook state survives, no replay or cleanup regressions, bounded caches and retained generations. Assert ordinary Counter retention and compile-error recovery; qualify class remount separately, without crediting advanced class preservation. Record achieved budgets before enforcing them | 🟡 bounded 100-update/memory and clean-build checks merged in PR98; Todo/100-component Java and CSS budgets met locally, reliable starter/Counter Java p95 ≤1 s remains open |
 
-The targets above are unmeasured acceptance proposals, with methodology in the
-technical plan. HR work preserves the complete Maven Verify gate; it changes the
+The targets above have measured local results in the linked qualification record;
+the starter/Counter Java p95 remains above its one-second target in that run.
+HR work preserves the complete Maven Verify gate; it changes the
 interactive development loop. M1-28 includes the early editor measurement; M7-04
 extends qualification rather than deferring all latency work until beta.
 

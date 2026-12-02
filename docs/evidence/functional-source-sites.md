@@ -7,6 +7,14 @@ Source `9ab1344` builds on creator ownership `c6f3556` and the isolated experime
 R-29-04 remains partial: the qualification below does not include publication,
 dependency-JAR source metadata or hot-generation attribution.
 
+Integration update, 2 December 2026: the source factories now coexist with the
+retained hot-view binder. A compiler regression found and repaired accidental
+inclusion of generated diagnostic-holder names in hook fingerprints; analysis
+lowering again excludes source attribution, while final output retains it. The
+selected JVM/TeaVM reactor and the new fingerprint regression pass. Attribution
+through actual hot generations, final lazy-map publication and dependency-JAR
+metadata remain separate acceptance gaps.
+
 ## Implemented contract
 
 Build lowering gives each markup tag a distinct static `SourceSite` field in a

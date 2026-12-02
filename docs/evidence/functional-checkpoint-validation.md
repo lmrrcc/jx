@@ -4,6 +4,18 @@ Date: 26 November 2026. Base: published `main` at `248293a`.
 Fixture commits: `58ac16f`, `c6ba561`; implementation: `322b903`.
 Status: focused local qualification; full Verify and publication pending.
 
+Integration update, 2 December 2026: the shared validator is retained alongside
+the newer root ownership, typed class preflight and retained-view guards. The
+original path-length reproduction below is historical: the combined runtime
+rejects oversized binding identities earlier, during rendering. The current
+browser fixture therefore exercises the real hook-capacity boundary: 256 hooks
+capture and restore across independent TeaVM generations; 257 reject during
+rendering with `JX hot hook capacity exceeded`. The 23 malformed-envelope cases
+still prove rejection without changing pending data or readiness. These three
+focused cases pass on the combined source in 6.8 seconds; the complete push gate
+and Verify remain pending. This does not claim that an oversized identity reaches
+the capture stage in the current runtime.
+
 This fixes the existing Maven development loop's functional hook/store checkpoint
 boundary. It does not implement the persistent compiler or claim an HR milestone.
 Advanced class preservation remains the optional extension scheduled after ST/HR;

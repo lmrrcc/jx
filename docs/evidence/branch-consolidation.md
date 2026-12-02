@@ -43,11 +43,21 @@ renamed witnesses add no distinct feature-pair credit. Additional historical
 event-predicate and creator/copy mutation receipts are preserved in their evidence
 pages without attributing a fresh mutation run to this candidate.
 
-Combined verification is in progress. The selected JVM/TeaVM install passes,
-and both actual class-save workflows (Maven and persistent compiler) pass state
-preservation, rejection before teardown and recovery. Browser aggregate results,
-the complete push gate and CI must pass before this candidate reaches `main`.
-Earlier source-specific measurements do not qualify the new combined tree.
+Combined verification now includes a passing selected JVM/TeaVM install and both
+actual class-save workflows (Maven and persistent compiler), proving preservation,
+rejection before teardown and recovery. The complete Chrome matrix passes 1,153
+checks with 223 declared mode exclusions across 172 cases in 11.5 minutes. All 83
+registered feature pairs have passing witnesses in every declared mode; 6,245 of
+the 6,328 active pairs still lack complete evidence. The recorded tables add three
+cases and otherwise retain their outcomes; existing appended rows are sorted.
+
+An earlier matrix run hit hydration timeouts during severe host contention and
+was interrupted. The same unchanged hydration controls passed after load dropped;
+the successful complete run uses the configured assertions, timeouts and two
+workers. No timeout or assertion was relaxed. The complete 25-step push gate and
+CI are required before this candidate reaches `main`; their eventual PR result
+is authoritative for acceptance. Older branch-specific results do not qualify the
+new combined tree by themselves.
 
 This consolidation does not close full React parity, general hidden-class
 preservation, public artifact publication, cross-platform support or production
