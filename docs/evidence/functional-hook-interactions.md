@@ -4,6 +4,14 @@ R-27-FUNCTIONAL-HOOKS, source `8d98bcc` on published main `99bb84c`,
 26 November 2026. Focused and complete local qualification pass; selected-main
 integration and publication remain pending.
 
+Integration rechecked on 2 December 2026 with the fast-development/editor stack:
+the selected Maven package passed, and the complete browser matrix matched the
+recorded golden results and all four new interaction witnesses. The combined
+tree retains 66/6,328 witnessed pairs; integration introduces no extra credit.
+Logs: `/private/tmp/jx-consolidated-hooks-package.log` and
+`/private/tmp/jx-consolidated-hooks-browser.log`. The required push/CI gates remain
+separate from this focused integration evidence.
+
 Three ordinary `@Component` classes with static render methods author the Java
 consumer. A parent provides a numeric context and unrelated props; its worker
 owns reducer state, a callback, a memoized immutable derived value and two effects.

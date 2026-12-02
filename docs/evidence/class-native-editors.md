@@ -107,6 +107,21 @@ restricted-workspace behavior. Neither package alone proves those operations.
 
 ## Remaining work
 
+On 2 December 2026 the five retained editor commits (native classes, field
+insertion, method gutters, JX inheritors and incremental hierarchy maintenance)
+were integrated with the shared development service. The installed VSIX suite
+passed native functional/class editing, structural rename, unsaved preview,
+real Maven development tasks and restricted-workspace checks. The initial SDK
+run could not resolve newly built core classes: the test library directory had
+not been refreshed and indexed before the first native query. The shared test
+setup now refreshes the actual reactor output, waits for native indexing and
+asserts that the compiled `jx.ClassComponent` is resolvable. All nine class
+tests then passed, followed by all 153 SDK tests and `buildPlugin verifyPlugin`
+in 2 minutes 45 seconds. This correction changes test initialization, not Java
+resolution or the supported authoring contract. The integration logs are
+`/private/tmp/jx-consolidated-intellij-3.log` and
+`/private/tmp/jx-consolidated-vscode-test.log`.
+
 - Automatic injected Java gutter collection remains disabled. The subsequent
   [method gutter follow-up](native-java-gutters.md) restores authored method
   override/implementation navigation with native Java queries and actions.

@@ -10,7 +10,6 @@ import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiJavaFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.LightProjectDescriptor;
-import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,9 +33,7 @@ public final class JxClassEditingTest extends LightJavaCodeInsightFixtureTestCas
                         server.getState() == com.intellij.platform.lsp.api.LspServerState.Initializing
                         || server.getState() == com.intellij.platform.lsp.api.LspServerState.Running), 10);
         Path repository = Path.of(System.getProperty("jx.repositoryRoot"));
-        Path core = repository.resolve("jx-core/target/classes");
-        assertTrue(Files.isRegularFile(core.resolve("jx/NullableState.class")));
-        PsiTestUtil.addLibrary(getTestRootDisposable(), getModule(), "jx-core", core.getParent().toString(), core.getFileName().toString());
+        JxTestLibraries.core(getTestRootDisposable(), getModule());
         source = Files.readString(repository.resolve("tooling/test-fixtures/classes/EditorClass.jx"));
     }
     @Override protected void tearDown() throws Exception {
@@ -67,8 +64,10 @@ public final class JxClassEditingTest extends LightJavaCodeInsightFixtureTestCas
         int end = source.lastIndexOf('}');
         String late = source.substring(0, end) + "public String suffix() { return new String(\"late\"); }\n" + source.substring(end);
         configure(late, "String suffix");
-        assertTrue("The native host daemon must also handle authored methods after expanded markup",
-                myFixture.doHighlighting(HighlightSeverity.ERROR).isEmpty());
+        var errors = myFixture.doHighlighting(HighlightSeverity.ERROR);
+        assertTrue("The native host daemon must also handle authored methods after expanded markup: "
+                        + errors.stream().map(info -> info.getDescription()).toList(),
+                errors.isEmpty());
     }
 
     public void testIncompleteClassMarkupRetainsStateAndTypedEventCompletion() {
@@ -161,7 +160,9 @@ public final class JxClassEditingTest extends LightJavaCodeInsightFixtureTestCas
         PsiElement injected=InjectedLanguageManager.getInstance(getProject()).findInjectedElementAt(authored,at);
         assertNotNull(injected);
         var reference=injected.getContainingFile().findReferenceAt(injected.getTextOffset());
-        assertNotNull(reference); assertTrue(reference.resolve() instanceof PsiMethod);
+        assertNotNull(reference);
+        assertTrue("Native method resolution for " + occurrence + ": " + reference.resolve(),
+                reference.resolve() instanceof PsiMethod);
         var method=(PsiMethod)reference.resolve(); assertEquals(name,method.getName());
         assertEquals(owner,method.getContainingClass().getQualifiedName());
     }

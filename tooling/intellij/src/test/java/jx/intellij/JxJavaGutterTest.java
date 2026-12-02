@@ -8,7 +8,6 @@ import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.psi.PsiFile;
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.PlatformTestUtil;
-import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import java.nio.file.Path;
 
@@ -26,8 +25,7 @@ public final class JxJavaGutterTest extends LightJavaCodeInsightFixtureTestCase 
                 () -> servers.getServersForProvider(JxLspSupportProvider.class).stream().noneMatch(server ->
                         server.getState() == com.intellij.platform.lsp.api.LspServerState.Initializing
                                 || server.getState() == com.intellij.platform.lsp.api.LspServerState.Running), 10);
-        Path core = Path.of(System.getProperty("jx.repositoryRoot")).resolve("jx-core/target/classes");
-        PsiTestUtil.addLibrary(getTestRootDisposable(), getModule(), "jx-core", core.getParent().toString(), core.getFileName().toString());
+        JxTestLibraries.core(getTestRootDisposable(), getModule());
     }
     @Override protected void tearDown() throws Exception {
         try { com.intellij.ide.impl.TrustedProjects.setTrusted(getProject(), trusted); }
