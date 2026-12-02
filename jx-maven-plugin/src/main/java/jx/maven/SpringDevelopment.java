@@ -83,6 +83,7 @@ final class SpringDevelopment {
             var acceptedServer = DevelopmentSnapshot.read(serverSources);
             // A source change during cold build is handled through the coordinated path below.
             boolean coordinationPending = !bootSources.equals(DevelopmentSnapshot.read(allSources));
+            String attemptedFrontend = "";
             DevelopmentSnapshot attempted = coordinationPending ? new DevelopmentSnapshot(Map.of()) : DevelopmentSnapshot.read(allSources);
             DevelopmentSnapshot observed = DevelopmentSnapshot.read(allSources);
             long changed = System.nanoTime();
@@ -96,17 +97,21 @@ final class SpringDevelopment {
                 try { now = DevelopmentSnapshot.read(allSources); }
                 catch (NoSuchFileException saving) { continue; }
                 if (!now.equals(observed)) { observed = now; changed = System.nanoTime(); }
-                if (observed.equals(attempted) || System.nanoTime() - changed < 100_000_000L) continue;
+                String currentFrontend = coordinationPending ? frontend.request(DevSessionProtocol.Action.SNAPSHOT).revision() : "";
+                if (observed.equals(attempted) && currentFrontend.equals(attemptedFrontend)
+                        || System.nanoTime() - changed < 100_000_000L) continue;
                 var nextContract = DevelopmentSnapshot.read(contractSources);
                 var nextServer = DevelopmentSnapshot.read(serverSources);
                 boolean coordinated = coordinationPending || !nextContract.equals(acceptedContract);
                 attempted = observed;
+                attemptedFrontend = currentFrontend;
                 if (!coordinated && nextServer.equals(acceptedServer)) continue;
                 long started = System.nanoTime();
                 try {
                     if (coordinated) {
                         coordinationPending = true;
                         frontend.request(DevSessionProtocol.Action.PAUSE);
+                        attemptedFrontend = frontend.request(DevSessionProtocol.Action.SNAPSHOT).revision();
                     }
                     if (!build(coordinated ? project : server, coordinated ? "install" : "package")) {
                         log.error("Development build failed; previous browser and backend remain available. Save a fix to retry.");

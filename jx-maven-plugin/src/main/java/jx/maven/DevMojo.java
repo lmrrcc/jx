@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import jx.development.PreviewSession;
+import jx.development.PreviewProtocol;
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -39,6 +41,8 @@ public final class DevMojo extends AbstractMojo {
     @Parameter(defaultValue = "${plugin.artifacts}", readonly = true, required = true)
     private List<org.apache.maven.artifact.Artifact> pluginArtifacts;
     private volatile FastDevelopment fast;
+    private PreviewSession preview;
+    private Path module;
 
     @Parameter(defaultValue = "4173", property = "jx.port")
     private int port;
@@ -86,10 +90,15 @@ public final class DevMojo extends AbstractMojo {
         if (buildTimeoutSeconds < 10 || buildTimeoutSeconds > 1800)
             throw new MojoExecutionException("jx.buildTimeoutSeconds must be between 10 and 1800");
         Path basedir = project.getBasedir().toPath().toAbsolutePath().normalize();
+        try { basedir = basedir.toRealPath(); }
+        catch (IOException failure) { throw new MojoExecutionException("Cannot resolve development module", failure); }
+        module = basedir;
         List<Path> watched = new ArrayList<>(List.of(basedir.resolve("src"), basedir.resolve("browser"),
                 basedir.resolve("public"), basedir.resolve("pom.xml")));
         if (watchDirectories != null) watchDirectories.forEach(file -> watched.add(file.toPath()));
-        Path web = webDirectory.toPath().toAbsolutePath().normalize();
+        Path configuredBase = project.getBasedir().toPath().toAbsolutePath().normalize();
+        Path configuredWeb = webDirectory.toPath().toAbsolutePath().normalize();
+        Path web = configuredWeb.startsWith(configuredBase) ? basedir.resolve(configuredBase.relativize(configuredWeb)) : configuredWeb;
         watched.add(web);
         for (MavenProject parent = project.getParent(); parent != null; parent = parent.getParent())
             if (parent.getFile() != null) watched.add(parent.getFile().toPath());
@@ -108,7 +117,9 @@ public final class DevMojo extends AbstractMojo {
         boolean workerAttempted = false;
         DevControl control = controlled ? new DevControl(System.in, System.out, owner) : null;
         try (control;
+             PreviewSession editor = !"maven".equals(devMode) && unsupported == null ? new PreviewSession(basedir) : null;
              DevServer server = new DevServer(browserDirectory.toPath(), port, status, apiOrigin, apiSessionCookie)) {
+            preview = editor;
             Path wrapper = mavenExecutable == null ? findWrapper(basedir) : mavenExecutable.toPath().toAbsolutePath();
             getLog().info("JX development server: http://127.0.0.1:" + server.port() + " (Ctrl+C stops the server and build)");
             DevelopmentSnapshot observed = DevelopmentSnapshot.read(watched);
@@ -120,12 +131,18 @@ public final class DevMojo extends AbstractMojo {
                 workerAttempted = true;
                 startFast(observed, watched, web);
             }
+            if (editor != null) {
+                if (fast == null) { editor.close(); preview = null; }
+                else editor.completed(editor.snapshot(), observed.revision(), true, List.of(), "");
+            }
             DevelopmentSnapshot built = observed;
             DevelopmentSnapshot successful = status.get().state().equals("ready") ? observed : new DevelopmentSnapshot(java.util.Map.of());
             long lastChange = System.nanoTime();
             long pollMillis = 2;
             boolean paused = false;
             DevelopmentSnapshot prepared = null;
+            DevelopmentInputs preparedInputs = null;
+            PreviewSession.Snapshot observedPreview = previewSnapshot(), builtPreview = observedPreview;
             if (control != null) {
                 if (fast == null || !status.get().state().equals("ready")) throw new IOException("Frontend startup failed");
                 control.reply(reply(0, DevSessionProtocol.Phase.READY, observed, "", server, status));
@@ -135,9 +152,13 @@ public final class DevMojo extends AbstractMojo {
                 if (command != null) {
                     try {
                         DevSessionProtocol.Phase phase;
+                        DevelopmentSnapshot reported = successful;
                         switch (command.action()) {
+                            case SNAPSHOT -> { reported = observe(watched, previewSnapshot()); phase = DevSessionProtocol.Phase.SNAPSHOT; }
                             case PAUSE -> {
                                 paused = true; prepared = null;
+                                preparedInputs = null;
+                                if (preview != null) preview.phase(PreviewProtocol.Phase.PAUSED);
                                 if (fast != null) { fast.close(); fast = null; }
                                 phase = DevSessionProtocol.Phase.PAUSED;
                             }
@@ -145,36 +166,46 @@ public final class DevMojo extends AbstractMojo {
                                 if (!paused) throw new IOException("Pause the frontend before preparing a contract generation");
                                 if (fast != null) { fast.close(); fast = null; }
                                 prepared = null;
-                                var requested = DevelopmentSnapshot.read(watched);
+                                var inputs = DevelopmentInputs.read(module, watched, preview);
+                                var requested = inputs.snapshot();
                                 fast = new FastDevelopment(project, pluginArtifacts, browserDirectory.toPath().toAbsolutePath(), web);
-                                var result = fast.build(requested.revision(), buildTimeoutSeconds);
-                                if (!result.success()) throw new IOException(String.join("\n", result.diagnostics()));
-                                if (superseded(requested, watched)) throw new IOException("Prepared frontend was superseded; retry latest sources");
+                                var result = fast.build(inputs, buildTimeoutSeconds);
+                                if (!result.success()) {
+                                    if (preview != null && !changed(inputs, watched))
+                                        preview.completed(inputs.preview(), requested.revision(), false, result.problems(), detail(result));
+                                    throw new IOException(String.join("\n", result.diagnostics()));
+                                }
+                                if (changed(inputs, watched)) throw new IOException("Prepared frontend was superseded; retry latest sources");
                                 prepared = requested;
+                                preparedInputs = inputs;
+                                reported = requested;
                                 phase = DevSessionProtocol.Phase.PREPARED;
                             }
                             case COMMIT -> {
-                                if (!paused || prepared == null || fast == null) throw new IOException("No prepared frontend generation");
-                                if (superseded(prepared, watched)) throw new IOException("Prepared frontend was superseded; retry latest sources");
-                                fast.publishFiles(); server.publish();
+                                if (!paused || prepared == null || preparedInputs == null || fast == null) throw new IOException("No prepared frontend generation");
+                                if (changed(preparedInputs, watched)) throw new IOException("Prepared frontend was superseded; retry latest sources");
+                                try (var assets = preparedInputs.web(web, metadata())) { fast.publishFiles(assets.path()); server.publish(); }
                                 status.updateAndGet(old -> new DevServer.Status(old.version() + 1, "ready", old.resources() + 1,
                                         old.reload() + (server.reloadRequired() ? 1 : 0)));
                                 observed = prepared; built = prepared; successful = prepared;
-                                textUpdates.accept(textUpdates.read(prepared));
-                                prepared = null; paused = false;
+                                reported = prepared;
+                                textUpdates.accept(textUpdates.read(prepared, preparedInputs.jx()));
+                                observedPreview = preparedInputs.preview(); builtPreview = observedPreview;
+                                if (preview != null) preview.completed(observedPreview, prepared.revision(), true, List.of(), "");
+                                prepared = null; preparedInputs = null; paused = false;
                                 server.signal();
                                 phase = DevSessionProtocol.Phase.COMMITTED;
                             }
                             case RESUME -> {
                                 if (!paused) throw new IOException("Frontend is not paused");
                                 if (fast != null) { fast.close(); fast = null; }
-                                startFast(DevelopmentSnapshot.read(watched), watched, web);
+                                startFast(observe(watched, previewSnapshot()), watched, web);
                                 built = new DevelopmentSnapshot(java.util.Map.of()); prepared = null; paused = false;
                                 phase = DevSessionProtocol.Phase.RESUMED;
                             }
                             default -> throw new IOException("Unsupported development command");
                         }
-                        control.reply(reply(command.id(), phase, prepared == null ? successful : prepared, "", server, status));
+                        control.reply(reply(command.id(), phase, reported, "", server, status));
                     } catch (Exception failure) {
                         if (failure instanceof InterruptedException) { Thread.currentThread().interrupt(); throw (InterruptedException) failure; }
                         String message = failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage();
@@ -187,15 +218,23 @@ public final class DevMojo extends AbstractMojo {
                 Thread.sleep(pollMillis);
                 long scanStarted = System.nanoTime();
                 DevelopmentSnapshot current;
-                try { current = DevelopmentSnapshot.read(watched); }
+                var currentPreview = previewSnapshot();
+                try { current = observe(watched, currentPreview); }
                 catch (java.nio.file.NoSuchFileException transientSave) { continue; }
                 // Small modules get low latency; expensive scans back off to avoid a busy watcher.
                 long scanNanos = System.nanoTime() - scanStarted;
                 pollMillis = Math.max(2, Math.min(1000, scanNanos * 9 / 1_000_000));
-                if (!current.equals(observed)) { observed = current; lastChange = System.nanoTime(); }
-                if ((!observed.equals(built) || status.get().state().equals("building")) && System.nanoTime() - lastChange >= 2_000_000L) {
+                if (!current.equals(observed) || !currentPreview.equals(observedPreview)) {
+                    observed = current; observedPreview = currentPreview; lastChange = System.nanoTime();
+                }
+                if ((!observed.equals(built) || !observedPreview.equals(builtPreview) || status.get().state().equals("building"))
+                        && System.nanoTime() - lastChange >= 2_000_000L) {
                     long textStarted = System.nanoTime();
-                    var text = textUpdates.read(observed);
+                    DevelopmentInputs inputs;
+                    try { inputs = DevelopmentInputs.read(module, watched, preview); }
+                    catch (java.nio.file.NoSuchFileException saving) { continue; }
+                    if (!inputs.snapshot().equals(observed) || !inputs.preview().equals(observedPreview)) continue;
+                    var text = textUpdates.read(observed, inputs.jx());
                     long textPrepared = System.nanoTime();
                     // Text, like CSS, updates the running generation and consumes no dependency bytecode.
                     // All watched Java/POM/tool configuration must match its checked source baseline.
@@ -203,10 +242,13 @@ public final class DevMojo extends AbstractMojo {
                     boolean textOnly = fast != null && textUpdates.compatible(text);
                     long textChecked = System.nanoTime();
                     if (!textOnly && System.nanoTime() - lastChange < 50_000_000L) continue;
+                    if (changed(inputs, watched)) { built = successful; continue; }
                     built = observed;
+                    builtPreview = observedPreview;
                     DevelopmentSnapshot.Change change = observed.changeFrom(successful, web);
+                    boolean compiled = false;
                     if (textOnly) {
-                        if (superseded(observed, watched)) { built = successful; continue; }
+                        if (changed(inputs, watched)) { built = successful; continue; }
                         server.publishText(text.plan());
                         status.updateAndGet(old -> old.state("ready"));
                         getLog().info("Published JX text without compilation, revision " + observed.revision()
@@ -214,26 +256,34 @@ public final class DevMojo extends AbstractMojo {
                                 + " matchMs=" + (textChecked - textPrepared) / 1_000_000
                                 + " publishMs=" + (System.nanoTime() - textChecked) / 1_000_000);
                     } else if (change != DevelopmentSnapshot.Change.JAVA) {
-                        try {
-                            server.publishResources(web, change == DevelopmentSnapshot.Change.RELOAD);
+                        try (var assets = inputs.web(web, metadata())) {
+                            if (changed(inputs, watched)) { built = successful; continue; }
+                            server.publishResources(assets.path(), change == DevelopmentSnapshot.Change.RELOAD);
                             status.updateAndGet(old -> new DevServer.Status(old.version(), "ready", old.resources() + 1,
                                     old.reload() + (change == DevelopmentSnapshot.Change.RELOAD ? 1 : 0)));
                             getLog().info("Published JX resources without compilation, revision " + observed.revision());
                         } catch (IOException failure) {
                             status.updateAndGet(old -> old.state("failed"));
                             getLog().error("Resource update failed; previous assets retained: " + failure.getMessage());
+                            if (preview != null && !changed(inputs, watched)) {
+                                String message = String.valueOf(failure.getMessage());
+                                preview.completed(inputs.preview(), observed.revision(), false, List.of(),
+                                        message.substring(0, Math.min(4096, message.length())));
+                            }
                         }
                     } else if (fast != null) {
+                        compiled = true;
                         long buildStarted = System.nanoTime();
                         long publishNanos = 0;
                         status.updateAndGet(old -> old.state("building")); server.signal();
+                        if (preview != null) preview.phase(PreviewProtocol.Phase.BUILDING);
                         try {
-                            var result = fast.build(observed.revision(), buildTimeoutSeconds);
-                            if (superseded(observed, watched)) {
+                            var result = fast.build(inputs, buildTimeoutSeconds);
+                            if (changed(inputs, watched)) {
                                 getLog().info("Discarded superseded JX build revision " + observed.revision());
                             } else if (result.success()) {
                                 long publishStarted = System.nanoTime();
-                                fast.publishFiles(); server.publish();
+                                try (var assets = inputs.web(web, metadata())) { fast.publishFiles(assets.path()); server.publish(); }
                                 status.updateAndGet(old -> new DevServer.Status(old.version() + 1, "ready", old.resources() + 1,
                                         old.reload() + (server.reloadRequired() ? 1 : 0)));
                                 publishNanos = System.nanoTime() - publishStarted;
@@ -241,6 +291,9 @@ public final class DevMojo extends AbstractMojo {
                                 result.diagnostics().forEach(getLog()::error);
                                 status.updateAndGet(old -> old.state("failed"));
                             }
+                            if (preview != null && !changed(inputs, watched))
+                                preview.completed(inputs.preview(), observed.revision(), result.success(), result.problems(),
+                                        result.success() ? "" : detail(result));
                             getLog().info("JX fast timing revision=" + observed.revision() + " javaMs=" + result.javaMs()
                                     + " teaVmMs=" + result.teaVmMs() + " bundleMs=" + result.bundleMs()
                                     + " version=" + status.get().version() + " scanMs=" + scanNanos / 1_000_000
@@ -248,7 +301,7 @@ public final class DevMojo extends AbstractMojo {
                                     + " publishMs=" + publishNanos / 1_000_000);
                         } catch (Exception failure) {
                             fast.close(); fast = null;
-                            if ("fast".equals(devMode)) throw new MojoExecutionException("Fast development failed; restart jx:dev", failure);
+                            if ("fast".equals(devMode) || preview != null) throw new MojoExecutionException("Fast development failed; restart jx:dev", failure);
                             getLog().warn("JX auto fallback to Maven: " + failure.getMessage());
                             build(wrapper, status, server, observed, watched);
                         }
@@ -260,7 +313,11 @@ public final class DevMojo extends AbstractMojo {
                         }
                     }
                     server.signal();
-                    if (status.get().state().equals("ready")) { successful = observed; textUpdates.accept(text); }
+                    if (status.get().state().equals("ready")) {
+                        successful = observed; textUpdates.accept(text);
+                        if (!compiled && preview != null && !changed(inputs, watched))
+                            preview.completed(inputs.preview(), observed.revision(), true, List.of(), "");
+                    }
                 }
             }
         } catch (InterruptedException ex) {
@@ -286,7 +343,7 @@ public final class DevMojo extends AbstractMojo {
     private void startFast(DevelopmentSnapshot observed, List<Path> watched, Path web) throws MojoExecutionException {
         try {
             fast = new FastDevelopment(project, pluginArtifacts, browserDirectory.toPath().toAbsolutePath(), web);
-            var warmed = fast.build(observed.revision(), buildTimeoutSeconds);
+            var warmed = fast.build(DevelopmentInputs.read(module, watched, preview), buildTimeoutSeconds);
             if (!warmed.success() && !superseded(observed, watched)) throw new IOException(String.join("\n", warmed.diagnostics()));
             getLog().info("JX fast development ready: persistent javac, TeaVM and esbuild; no Maven per source save");
         } catch (Exception failure) {
@@ -294,6 +351,23 @@ public final class DevMojo extends AbstractMojo {
             if ("fast".equals(devMode)) throw new MojoExecutionException("Cannot start fast development", failure);
             getLog().warn("JX auto fallback to Maven: " + failure.getMessage());
         }
+    }
+
+    private Path metadata() { return Path.of(project.getBuild().getDirectory(), "jx"); }
+    private static String detail(DevProtocol.Result result) {
+        String value = String.join("\n", result.diagnostics());
+        return value.substring(0, Math.min(4096, value.length()));
+    }
+    private PreviewSession.Snapshot previewSnapshot() {
+        return preview == null ? new PreviewSession.Snapshot("", 0, List.of()) : preview.snapshot();
+    }
+    private DevelopmentSnapshot observe(List<Path> watched, PreviewSession.Snapshot snapshot) throws IOException {
+        return DevelopmentInputs.observe(module, watched, snapshot);
+    }
+    private boolean changed(DevelopmentInputs inputs, List<Path> watched) throws IOException {
+        if (preview != null && !preview.current(inputs.preview())) return true;
+        try { return !inputs.snapshot().equals(observe(watched, previewSnapshot())); }
+        catch (java.nio.file.NoSuchFileException saving) { return true; }
     }
 
     private void build(Path wrapper, AtomicReference<DevServer.Status> status, DevServer server,

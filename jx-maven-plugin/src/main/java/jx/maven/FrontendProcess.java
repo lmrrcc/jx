@@ -55,6 +55,7 @@ final class FrontendProcess implements AutoCloseable {
             case PREPARE -> DevSessionProtocol.Phase.PREPARED;
             case COMMIT -> DevSessionProtocol.Phase.COMMITTED;
             case RESUME -> DevSessionProtocol.Phase.RESUMED;
+            case SNAPSHOT -> DevSessionProtocol.Phase.SNAPSHOT;
         };
         if (reply.phase() != expected) throw new IOException("Unexpected frontend phase " + reply.phase());
         return reply;

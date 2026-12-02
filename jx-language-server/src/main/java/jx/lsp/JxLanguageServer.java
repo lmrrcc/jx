@@ -56,6 +56,7 @@ public final class JxLanguageServer implements LanguageServer, TextDocumentServi
     private Future<?> diagnosticsTask;
     private long epoch;
     private volatile boolean closed;
+    private final jx.development.PreviewGateway preview = new jx.development.PreviewGateway();
 
     public JxLanguageServer() { this(() -> {}); }
     public JxLanguageServer(Runnable exitAction) {
@@ -98,6 +99,46 @@ public final class JxLanguageServer implements LanguageServer, TextDocumentServi
     @Override public void exit() { close(); exitAction.run(); }
     @Override public TextDocumentService getTextDocumentService() { return this; }
     @Override public WorkspaceService getWorkspaceService() { return this; }
+
+    public record DevelopmentProjectParams(String sourceUri) {}
+    public record DevelopmentProjectResult(String moduleUri, String launchModuleUri) {}
+    @org.eclipse.lsp4j.jsonrpc.services.JsonRequest("jx/devProject")
+    public CompletableFuture<DevelopmentProjectResult> devProject(DevelopmentProjectParams params) {
+        try {
+            Path source = filePath(params.sourceUri());
+            var project = jx.development.DevelopmentProject.discover(source);
+            previewWorkspace(project.module());
+            previewWorkspace(project.launchModule());
+            return CompletableFuture.completedFuture(new DevelopmentProjectResult(
+                    project.module().toUri().toString(), project.launchModule().toUri().toString()));
+        } catch (IOException | RuntimeException failure) { return CompletableFuture.failedFuture(failure); }
+    }
+
+    private void previewWorkspace(Path module) throws IOException {
+        synchronized (lock) {
+            if (closed) throw new IOException("Language server is shut down");
+            for (Path root : roots) if (module.startsWith(root.toRealPath())) return;
+            throw new IOException("Preview module must belong to an initialized workspace");
+        }
+    }
+
+    /** LSP extension enums use explicit names: LSP4J's standard enum adapter
+     * otherwise encodes them as numeric LSP enumeration values. */
+    public record EditorPreviewParams(String moduleUri, String action, List<jx.development.PreviewProtocol.Buffer> buffers) {}
+    public record EditorPreviewResult(long acceptedRevision, long completedRevision, String sourceRevision,
+                                      String phase, List<jx.development.PreviewProtocol.Problem> problems, String message) {}
+    /** Explicit editor action only; analysis/open notifications never attach or execute application code. */
+    @org.eclipse.lsp4j.jsonrpc.services.JsonRequest("jx/devPreview")
+    public CompletableFuture<EditorPreviewResult> devPreview(EditorPreviewParams params) {
+        try {
+            Path module = filePath(params.moduleUri()).toRealPath();
+            previewWorkspace(module);
+            return preview.request(new jx.development.PreviewGateway.Request(params.moduleUri(),
+                    jx.development.PreviewProtocol.Action.valueOf(params.action()), params.buffers()))
+                    .thenApply(result -> new EditorPreviewResult(result.acceptedRevision(), result.completedRevision(),
+                            result.sourceRevision(), result.phase().name(), result.problems(), result.message()));
+        } catch (IOException | RuntimeException failure) { return CompletableFuture.failedFuture(failure); }
+    }
 
     /** Project current unsaved sources for the native Java engine used by an editor adapter. */
     @org.eclipse.lsp4j.jsonrpc.services.JsonRequest("jx/editorProjection")
@@ -450,5 +491,6 @@ public final class JxLanguageServer implements LanguageServer, TextDocumentServi
         // Running javac must finish its current call; checkpoints then suppress work/publication.
         // Queued request futures are cancelled above, so callers never wait for abandoned work.
         analysisExecutor.shutdown();
+        preview.close();
     }
 }

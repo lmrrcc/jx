@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import { readFile, realpath, stat } from 'node:fs/promises';
+import { LanguageClient } from 'vscode-languageclient/node';
 
 const DEV_GOAL = 'dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev';
 
@@ -44,7 +45,7 @@ export class DevelopmentTasks implements vscode.Disposable {
   private closed = false;
   private stopEpoch = 0;
 
-  constructor(private readonly log: vscode.LogOutputChannel) {
+  constructor(private readonly log: vscode.LogOutputChannel, private readonly client?: () => LanguageClient | undefined) {
     this.editorChanged = vscode.window.onDidChangeActiveTextEditor(editor => {
       if (editor?.document.uri.scheme === 'file') this.lastResource = editor.document.uri;
     });
@@ -197,11 +198,19 @@ export class DevelopmentTasks implements vscode.Disposable {
     }
     if (!folder || !start) return undefined;
     if (folder.uri.scheme !== 'file') throw new Error('JX Maven commands require a filesystem workspace.');
-    const directory = await ancestorWith(start, 'pom.xml');
+    let directory = await ancestorWith(start, 'pom.xml');
     if (!directory) throw new Error('No pom.xml was found for the active file. Open a .jx file in its Maven application module.');
     if (development) {
+      const client = this.client?.();
+      if (client?.isRunning()) {
+        const project = await client.sendRequest<{ launchModuleUri: string }>('jx/devProject', {
+          sourceUri: (active ?? vscode.Uri.file(directory)).toString()
+        });
+        directory = vscode.Uri.parse(project.launchModuleUri).fsPath;
+      }
       const pom = await readFile(path.join(directory, 'pom.xml'), 'utf8');
-      if (/<packaging>\s*pom\s*<\/packaging>/.test(pom.replace(/<!--[\s\S]*?-->/g, '')))
+      const clean = pom.replace(/<!--[\s\S]*?-->/g, '');
+      if (/<packaging>\s*pom\s*<\/packaging>/.test(clean) && !/<jx.webModule>/.test(clean))
         throw new Error('Open a .jx file in the application module before starting JX development; the selected POM is an aggregator.');
     }
     const wrapperName = process.platform === 'win32' ? 'mvnw.cmd' : 'mvnw';

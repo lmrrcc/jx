@@ -206,6 +206,8 @@ public final class CheckBaseline {
             new Copy("junit.jupiter", "jx-compiler/pom.xml", "<artifactId>junit-jupiter</artifactId><version>" + V + "<"),
             new Copy("junit.jupiter", "jx-elm/pom.xml", "<artifactId>junit-jupiter</artifactId><version>" + V + "<"),
             new Copy("junit.jupiter", "jx-language-server/pom.xml", "<artifactId>junit-jupiter</artifactId><version>" + V + "<"),
+            new Copy("junit.jupiter", "jx-development/pom.xml", "<artifactId>junit-jupiter</artifactId><version>" + V + "<"),
+            new Copy("gson", "jx-development/pom.xml", "<artifactId>gson</artifactId><version>" + V + "<"),
             new Copy("junit.jupiter", "jx-maven-plugin/pom.xml", "<artifactId>junit-jupiter</artifactId><version>" + V + "<"),
             new Copy("junit.jupiter", "examples/todo-app/pom.xml", "<artifactId>junit-jupiter</artifactId><version>" + V + "<"),
             new Copy("redhat-java", "tooling/vscode/PrepareJavaBridge.java", "(?i)redhat[. ]java[- ]" + V),

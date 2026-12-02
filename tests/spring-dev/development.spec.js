@@ -13,6 +13,14 @@ async function edit(relative, from, to) {
 }
 
 test('one Spring origin owns fast frontend updates, isolated backend restarts and coordinated contracts', async ({ page, request }) => {
+  await page.addInitScript(() => {
+    globalThis.springHotVersion = 0;
+    window.addEventListener('jx:hot-update', event => { globalThis.springHotVersion = event.detail.version; });
+  });
+  const browserCommitted = async () => {
+    const published = await (await request.get('/__jx_dev/version')).json();
+    await expect.poll(() => page.evaluate(() => globalThis.springHotVersion), { timeout: 30_000 }).toBe(published.version);
+  };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const pid = async () => (await (await request.get('/__jx_dev/backend')).json()).pid;
@@ -96,10 +104,52 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')),
     { timeout: 120_000 }).toContain('contract generation committed');
   expect(await pid()).not.toBe(beforeContract);
+  await browserCommitted();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Draft preserved');
   const stale = await request.post('/api/greeting-v2', { headers: { 'X-JX-Schema': oldSchema }, data: { name: 'Stale' } });
   expect(stale.status()).toBe(409);
   await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Welcome, Draft preserved!');
+  // Maven sees valid saved sources, but PREPARE must compile the editor snapshot.
+  // Repairing only that buffer must retry the coordinated contract transaction.
+  const descriptor = JSON.parse(await read('web/target/jx/editor-session.json'));
+  let owner = '', revision = 0;
+  const preview = async (action, buffers = []) => {
+    const response = await fetch(descriptor.endpoint, { method: 'POST',
+      headers: { Authorization: 'Bearer ' + descriptor.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ protocol: 1, action, owner, revision, buffers }), signal: AbortSignal.timeout(5000) });
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  owner = (await preview('CLAIM')).owner;
+  let renewalFailure;
+  const renewal = setInterval(() => preview('STATUS').catch(error => { renewalFailure = error; }), 5000);
+  try {
+    revision++;
+    await preview('REPLACE', [{ path: apiDemo.substring(4), version: 1, text: validApiDemo + '\ninvalid Java source\n' }]);
+    const editorPid = await pid();
+    const editorOffset = (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).length;
+    await edit(backendTest, 'origin + "/api/greeting-v2"', 'origin + "/api/greeting-v3"');
+    await edit('contract/src/main/java/' + pkg + '/contract/GreetingApi.java', '"/api/greeting-v2"', '"/api/greeting-v3"');
+    await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(editorOffset),
+      { timeout: 120_000 }).toContain('Development update failed; previous generation retained');
+    expect(await pid()).toBe(editorPid);
+    expect(await read(apiDemo)).toBe(validApiDemo);
+    await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Welcome, Draft preserved!');
+    revision++;
+    await preview('REPLACE', [{ path: apiDemo.substring(4), version: 2, text: validApiDemo + '\n// unsaved repair\n' }]);
+    await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(editorOffset),
+      { timeout: 120_000 }).toContain('contract generation committed');
+    expect(await pid()).not.toBe(editorPid);
+    await browserCommitted();
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Draft preserved');
+    const greeting = page.waitForResponse(response => response.url().endsWith('/api/greeting-v3') && response.status() === 200);
+    await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
+    await greeting;
+    await expect(page.getByRole('status')).toHaveText('Welcome, Draft preserved!');
+    expect(await read(apiDemo)).toBe(validApiDemo);
+    expect(renewalFailure).toBeUndefined();
+  } finally { clearInterval(renewal); await preview('RELEASE'); }
   expect(errors).toEqual([]);
 });

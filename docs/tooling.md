@@ -29,6 +29,28 @@ java tooling/vscode/VerifyPackages.java
 When rebuilding only IntelliJ, use `java tooling/vscode/VerifyPackages.java --intellij-only`
 to verify its bundled compiler and language server without checking an older VSIX.
 
+## Unsaved browser previews
+
+Start the development server, then explicitly choose **Preview Unsaved JX
+Changes** (VS Code prefixes the command with **JX:**; IntelliJ places it in
+**Tools**). Java, JX and CSS changes in the selected frontend module are sent as
+one versioned snapshot. Files remain unsaved. Errors retain the last good browser
+view; compatible React hook state survives successful updates. **Stop Unsaved JX
+Preview** restores current saved files. One editor may own a module at a time;
+closing an editor releases ownership or lets its 30-second lease expire.
+
+Preview requires a trusted local workspace and the persistent fast development
+service. Save contract, backend, configuration, rename and delete changes. Start
+Development still saves documents before launching Maven. In generated full-stack
+projects, selecting a web source launches the declared root coordinator, so the
+frontend and Spring backend share the same origin and lifecycle.
+
+IntelliJ, VS Code and the TurboJ integration use the same Java development SDK;
+there is no editor-specific compiler. Native Java editing remains active. Preview
+diagnostics appear only while the editor's document versions match the completed
+snapshot. See the [protocol decision](decisions/0013-shared-editor-preview.md) and
+[executed qualification](evidence/editor-development.md) for limits and evidence.
+
 ## Java editing matrix
 
 | Operation in `.jx` | IntelliJ IDEA 2026.1.3 | VS Code 1.138 / Red Hat Java 1.58 |
@@ -86,7 +108,7 @@ folder or as absolute paths.
   `package`.
 - **JX: Start Development Server** saves files, finds the nearest `pom.xml` for
   the active `.jx` file, and runs an ancestor Maven Wrapper with `-f` pointing to
-  that module. `jx.devArguments` defaults to
+  that module or its declared Spring coordinator. `jx.devArguments` defaults to
   `dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev`; add options such as `-Djx.port=4174`.
   The command suppresses duplicate starts for the same module and shows its task
   terminal. **JX: Stop Development Server** stops the selected development task.
@@ -215,7 +237,7 @@ concurrent projects share the immutable file. The process working directory is
 stable, while project roots are supplied through LSP initialization.
 
 **Tools → Start JX Development Server** saves documents and chooses the active
-file's Maven module and ancestor wrapper. The Run console provides clickable
+file's Maven module (or declared Spring coordinator) and ancestor wrapper. The Run console provides clickable
 URLs and Stop/Rerun controls. Starting again focuses the existing process;
 **Tools → Stop JX Development Server** and project disposal stop owned processes.
 Version 0.3.2 also provides a green Run gutter icon beside the class matching a

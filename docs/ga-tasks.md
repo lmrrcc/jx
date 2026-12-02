@@ -1051,7 +1051,12 @@ Counter/Todo/100-component timing matrix, default record-codec generation,
 clean-Maven comparisons, bounded compiler caches and prompt SSE reconnection.
 See [the qualification evidence](evidence/hot-reload-qualification.md).
 HR-10 remains partial: the starter/Counter one-second Java p95 is not reliably
-qualified, and HR-07–HR-09 editor-buffer integration is still planned. The row
+qualified. On 2 December, HR-07–HR-09 gained a shared bounded preview service,
+immutable multi-file Java/JX/CSS snapshots and revision-aware editor adapters.
+[Local editor evidence](evidence/editor-development.md) covers actual VS Code,
+IntelliJ and Swing documents plus the real React compiler/browser path. TurboJ
+distribution, unsaved latency/memory and broader platform qualification remain
+open. The row
 criteria remain the full acceptance scope; local evidence does not grant a
 merged/publication or general parity completion.
 

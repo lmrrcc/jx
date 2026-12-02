@@ -300,6 +300,32 @@ class LanguageServerTest {
     public interface EditorServer extends LanguageServer {
         @org.eclipse.lsp4j.jsonrpc.services.JsonRequest("jx/editorProjection")
         CompletableFuture<EditorProjectionResult> editorProjection(EditorProjectionParams params);
+        @org.eclipse.lsp4j.jsonrpc.services.JsonRequest("jx/devPreview")
+        CompletableFuture<com.google.gson.JsonObject> devPreview(JxLanguageServer.EditorPreviewParams params);
+    }
+
+    @Test void editorPreviewWireUsesNamedPhasesAndExplicitWorkspaceScopedOwnership() throws Exception {
+        try (var development = new jx.development.PreviewSession(directory); var protocol = new Session()) {
+            development.phase(jx.development.PreviewProtocol.Phase.READY);
+            var init = new InitializeParams();
+            init.setWorkspaceFolders(List.of(new WorkspaceFolder(directory.toUri().toString(), "fixture")));
+            protocol.remote.initialize(init).get(5, TimeUnit.SECONDS);
+            String module = directory.toUri().toString();
+            var claim = protocol.remote.devPreview(new JxLanguageServer.EditorPreviewParams(module, "CLAIM", List.of())).get(5, TimeUnit.SECONDS);
+            assertEquals("BUILDING", claim.get("phase").getAsString());
+            assertFalse(claim.has("owner")); assertFalse(claim.has("token"));
+            var buffers = List.of(new jx.development.PreviewProtocol.Buffer("src/main/jx/App.jx", 1, "class App {}"));
+            var accepted = protocol.remote.devPreview(new JxLanguageServer.EditorPreviewParams(module, "REPLACE", buffers)).get(5, TimeUnit.SECONDS);
+            assertEquals(1, accepted.get("acceptedRevision").getAsLong());
+            development.completed(development.snapshot(), "a".repeat(64), true, List.of(), "");
+            var status = protocol.remote.devPreview(new JxLanguageServer.EditorPreviewParams(module, "STATUS", List.of())).get(5, TimeUnit.SECONDS);
+            assertEquals("READY", status.get("phase").getAsString());
+            assertEquals(1, status.get("completedRevision").getAsLong());
+            assertThrows(java.util.concurrent.ExecutionException.class, () -> protocol.remote.devPreview(
+                    new JxLanguageServer.EditorPreviewParams(directory.getParent().toUri().toString(), "CLAIM", List.of())).get(5, TimeUnit.SECONDS));
+            protocol.remote.devPreview(new JxLanguageServer.EditorPreviewParams(module, "RELEASE", List.of())).get(5, TimeUnit.SECONDS);
+            assertTrue(development.snapshot().owner().isEmpty());
+        }
     }
 
     static final class Session implements AutoCloseable {

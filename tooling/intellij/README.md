@@ -72,3 +72,12 @@ The editor starts it only through an explicit action; opening `.jx` files does
 not run project build scripts. Start requires a file within the project's content
 roots. One server is allowed per IntelliJ project, and process launch runs off the
 UI thread. Runtime failures remain visible in the Run console.
+
+**Tools → Preview Unsaved JX Changes** explicitly attaches to the running fast
+development session. It sends dirty Java, JX and CSS documents in the selected
+frontend module without saving. Preview diagnostics are revision-matched and
+native Java services remain active. **Stop Unsaved JX Preview** restores saved
+sources; another editor cannot own the same module simultaneously. Save contract,
+backend, configuration and rename/delete changes. A web source in a generated
+Spring project selects its root development coordinator. See
+[shared preview limits](../../docs/tooling.md#unsaved-browser-previews).

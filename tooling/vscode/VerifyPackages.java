@@ -18,6 +18,7 @@ public final class VerifyPackages {
         boolean intellijOnly = args.length == 1;
         Path server = Path.of("jx-language-server/target/jx-language-server-0.1.0-SNAPSHOT.jar");
         Path compiler = Path.of("jx-compiler/target/jx-compiler-0.1.0-SNAPSHOT.jar");
+        Path development = Path.of("jx-development/target/jx-development-0.1.0-SNAPSHOT.jar");
         Path bridge = Path.of("tooling/vscode/server/jx-java-bridge.jar");
         byte[] expected = Files.readAllBytes(server);
         Path vscode = Path.of("tooling/vscode/jx-language-0.2.0.vsix");
@@ -32,13 +33,16 @@ public final class VerifyPackages {
             }
         }
         Path intellij = Path.of("tooling/intellij/build/distributions/jx-intellij-0.3.2.zip");
-        int found = 0, compilers = 0;
+        int found = 0, compilers = 0, services = 0;
         try (var zip = new ZipFile(intellij.toFile())) {
             for (var entry : zip.stream().filter(item -> item.getName().endsWith(".jar")).toList()) {
                 byte[] contents;
                 try (var input = zip.getInputStream(entry)) { contents = bounded(input); }
                 if (entry.getName().endsWith("/" + compiler.getFileName())) {
                     equal(Files.readAllBytes(compiler), contents, "IntelliJ compiler"); compilers++;
+                }
+                if (entry.getName().endsWith("/" + development.getFileName())) {
+                    equal(Files.readAllBytes(development), contents, "IntelliJ development service"); services++;
                 }
                 try (var jar = new JarInputStream(new ByteArrayInputStream(contents))) {
                     for (var resource = jar.getNextJarEntry(); resource != null; resource = jar.getNextJarEntry()) {
@@ -51,6 +55,7 @@ public final class VerifyPackages {
         }
         if (found != 1) throw new IOException("Expected exactly one bundled IntelliJ server; found " + found);
         if (compilers != 1) throw new IOException("Expected exactly one bundled IntelliJ compiler; found " + compilers);
+        if (services != 1) throw new IOException("Expected exactly one bundled IntelliJ development service; found " + services);
         System.out.println(intellijOnly
                 ? "PASS: IntelliJ package bundles the current language server and compiler byte-for-byte."
                 : "PASS: editor packages bundle the current language server, compiler and Java bridge byte-for-byte.");

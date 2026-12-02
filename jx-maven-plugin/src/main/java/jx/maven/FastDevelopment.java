@@ -15,6 +15,7 @@ final class FastDevelopment implements AutoCloseable {
     private final Path metadata;
     private final Path web;
     private final Path site;
+    private final Path module;
     private final List<Path> configurationFiles;
     private final String fingerprint;
     private final Channel java;
@@ -127,6 +128,7 @@ final class FastDevelopment implements AutoCloseable {
 
     FastDevelopment(MavenProject project, List<Artifact> pluginArtifacts, Path site, Path web) throws Exception {
         this.site = site; this.web = web;
+        module = project.getBasedir().toPath().toRealPath();
         metadata = Path.of(project.getBuild().getDirectory(), "jx", "dev-browser").toAbsolutePath();
         owned = Files.createTempDirectory(metadata, "fast-");
         try {
@@ -140,7 +142,7 @@ final class FastDevelopment implements AutoCloseable {
         fingerprint = DevelopmentSnapshot.read(configurationFiles).revision();
         var teavm = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("teavm-maven-plugin")).findFirst().orElseThrow();
         String main = ((Xpp3Dom) teavm.getConfiguration()).getChild("mainClass").getValue();
-        var config = new DevProtocol.Config(fingerprint, project.getBasedir().getAbsolutePath(), owned.toString(), metadata.toString(), main,
+        var config = new DevProtocol.Config(fingerprint, module.toString(), owned.toString(), metadata.toString(), main,
                 dependencies.stream().map(Path::toString).toList(), contractTypes(project), apiTypes(project));
         Path file = owned.resolve("configuration.json"); Files.writeString(file, DevProtocol.JSON.toJson(config));
         // Reuse the already-qualified bootstrap and renderer, changing only the compiled module path.
@@ -172,17 +174,22 @@ final class FastDevelopment implements AutoCloseable {
 
     boolean configurationChanged() throws IOException { return !fingerprint.equals(DevelopmentSnapshot.read(configurationFiles).revision()); }
 
-    DevProtocol.Result build(String revision, int timeoutSeconds) throws Exception {
+    DevProtocol.Result build(DevelopmentInputs inputs, int timeoutSeconds) throws Exception {
         if (configurationChanged()) throw new IOException("Fast development configuration changed; restart jx:dev to resolve it again");
+        String revision = inputs.snapshot().revision();
+        Files.writeString(owned.resolve("sources.json"), DevProtocol.JSON.toJson(inputs.wire(module)));
         var request = new DevProtocol.Request(revision, fingerprint);
         var compiled = java.request(request, timeoutSeconds);
         if (!compiled.success()) return compiled;
         var bundled = node.request(request, timeoutSeconds);
-        return new DevProtocol.Result(revision, fingerprint, bundled.success(), bundled.diagnostics(), compiled.javaMs(), compiled.teaVmMs(), bundled.bundleMs());
+        return new DevProtocol.Result(revision, fingerprint, bundled.success(), bundled.diagnostics(), compiled.javaMs(), compiled.teaVmMs(), bundled.bundleMs(), compiled.problems());
     }
 
     void publishFiles() throws IOException {
-        BrowserMojo.copyAssets(web, site, metadata.resolve("assets.txt"));
+        publishFiles(web);
+    }
+    void publishFiles(Path webInputs) throws IOException {
+        BrowserMojo.copyAssets(webInputs, site, metadata.resolve("assets.txt"));
         for (String name : List.of("application.js", "application.js.map"))
             Files.copy(metadata.resolve("bundle").resolve(name), site.resolve(name), StandardCopyOption.REPLACE_EXISTING);
     }

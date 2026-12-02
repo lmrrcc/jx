@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { LanguageClient, LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
 import { DevelopmentTasks } from './development';
 import { JavaEditing } from './javaEditing';
+import { UnsavedPreview } from './preview';
 
 const execute = promisify(execFile);
 let client: LanguageClient | undefined;
@@ -14,6 +15,7 @@ let watcher: vscode.FileSystemWatcher;
 let pending: Promise<void> = Promise.resolve();
 let development: DevelopmentTasks | undefined;
 let javaEditing: JavaEditing | undefined;
+let preview: UnsavedPreview | undefined;
 const javaExecutables = new Map<string, string>();
 
 async function start(context: vscode.ExtensionContext): Promise<void> {
@@ -51,6 +53,7 @@ async function start(context: vscode.ExtensionContext): Promise<void> {
 
 function restart(context: vscode.ExtensionContext): Promise<void> {
   pending = pending.catch(() => undefined).then(async () => {
+    await preview?.stop();
     if (client) { await client.dispose(); client = undefined; }
     await start(context);
   });
@@ -89,10 +92,11 @@ async function createComponent(): Promise<void> {
 
 export async function activate(context: vscode.ExtensionContext): Promise<{ isRunning(): boolean }> {
   output = vscode.window.createOutputChannel('JX Language Server', { log: true });
-  development = new DevelopmentTasks(output);
+  development = new DevelopmentTasks(output, () => client);
   javaEditing = new JavaEditing(() => client, output);
+  preview = new UnsavedPreview(() => client, output);
   watcher = vscode.workspace.createFileSystemWatcher('**/*.{jx,java}');
-  context.subscriptions.push(output, watcher, development, javaEditing);
+  context.subscriptions.push(output, watcher, development, javaEditing, preview);
   const command = (id: string, action: () => Promise<unknown> | void) =>
     vscode.commands.registerCommand(id, async () => { try { await action(); } catch (failure) { report(failure); } });
   context.subscriptions.push(
@@ -102,6 +106,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ isRu
     command('jx.build', () => development?.build()),
     command('jx.dev', () => development?.start()),
     command('jx.stopDev', () => development?.stop()),
+    command('jx.preview', () => preview?.start()),
+    command('jx.stopPreview', () => preview?.stop()),
     command('jx.goToDefinition', () => javaEditing?.goToDefinition()),
     vscode.workspace.onDidGrantWorkspaceTrust(() => { void restart(context).catch(report); }),
     vscode.workspace.onDidChangeConfiguration(event => {
@@ -113,7 +119,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ isRu
 }
 
 export async function deactivate(): Promise<void> {
-  const shutdown = await Promise.allSettled([javaEditing?.shutdown(), development?.shutdown()]);
+  const shutdown = await Promise.allSettled([preview?.shutdown(), javaEditing?.shutdown(), development?.shutdown()]);
   await pending.catch(() => undefined);
   if (client) { await client.dispose(); client = undefined; }
   const failures = shutdown.filter((result): result is PromiseRejectedResult => result.status === 'rejected');

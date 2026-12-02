@@ -18,8 +18,11 @@ final class DevProtocol {
         }
     }
     record Result(String revision, String configuration, boolean success, List<String> diagnostics,
-                  long javaMs, long teaVmMs, long bundleMs) {
-        Result { diagnostics = List.copyOf(diagnostics); }
+                  long javaMs, long teaVmMs, long bundleMs, List<jx.development.PreviewProtocol.Problem> problems) {
+        Result {
+            diagnostics = List.copyOf(diagnostics);
+            problems = problems == null ? List.of() : List.copyOf(problems);
+        }
     }
     static String line(Reader input) throws IOException {
         StringBuilder line = new StringBuilder();

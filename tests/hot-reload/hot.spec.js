@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compiledHotRuntimeVersion } from '../../jx-maven-plugin/src/main/resources/jx-hot-protocol.js';
 import { qualifyHotReload, browserMemory } from './qualification.js';
+import { qualifyEditorPreview } from './editor-preview.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const counterPort = Number(process.env.HOT_COUNTER_PORT || 4673);
@@ -535,3 +536,4 @@ test('real Todo .jx save keeps unsaved form/focus, URL and typed Elm model witho
 });
 
 qualifyHotReload({ development, root, port: counterPort });
+qualifyEditorPreview({ development, port: counterPort });

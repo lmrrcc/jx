@@ -7,8 +7,8 @@ import java.util.Objects;
 final class DevSessionProtocol {
     static final int VERSION = 1;
     static final String PREFIX = "JX_SESSION ";
-    enum Action { PAUSE, PREPARE, COMMIT, RESUME }
-    enum Phase { READY, PAUSED, PREPARED, COMMITTED, RESUMED, ERROR }
+    enum Action { PAUSE, PREPARE, COMMIT, RESUME, SNAPSHOT }
+    enum Phase { READY, PAUSED, PREPARED, COMMITTED, RESUMED, SNAPSHOT, ERROR }
     record Request(int protocol, long id, Action action) {
         Request {
             if (protocol != VERSION || id < 1) throw new IllegalArgumentException("Invalid development control version/id");

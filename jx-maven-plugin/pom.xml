@@ -4,6 +4,7 @@
   <parent><groupId>dev.jx</groupId><artifactId>jx-parent</artifactId><version>0.1.0-SNAPSHOT</version></parent>
   <artifactId>jx-maven-plugin</artifactId><packaging>maven-plugin</packaging><name>JX Maven integration</name>
   <dependencies>
+    <dependency><groupId>dev.jx</groupId><artifactId>jx-development</artifactId><version>${project.version}</version></dependency>
     <dependency><groupId>org.teavm</groupId><artifactId>teavm-tooling</artifactId><version>${teavm.version}</version></dependency>
     <dependency><groupId>com.google.code.gson</groupId><artifactId>gson</artifactId><version>2.15.0</version></dependency>
     <dependency><groupId>dev.jx</groupId><artifactId>jx-compiler</artifactId><version>${project.version}</version></dependency>

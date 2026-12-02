@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { readFile, realpath } from 'node:fs/promises';
 import { verifyHighlighting } from './highlighting';
 import { verifyJavaEditing } from './javaEditing';
+import { verifyUnsavedPreview } from './preview';
 
 async function eventually(check: () => boolean | Promise<boolean>, message: string, timeout = 20_000): Promise<void> {
   const until = Date.now() + timeout;
@@ -29,6 +30,7 @@ export async function run(): Promise<void> {
     try {
       await vscode.commands.executeCommand('jx.dev');
       await vscode.commands.executeCommand('jx.build');
+      await vscode.commands.executeCommand('jx.preview');
       await vscode.commands.executeCommand('jx.stopDev');
       assert.equal(started, 0, 'Restricted workspaces must not execute Maven tasks');
       assert.equal(vscode.tasks.taskExecutions.filter(task => task.task.definition.type === 'jx').length, 0);
@@ -40,6 +42,7 @@ export async function run(): Promise<void> {
     'Opening the extension must not implicitly run the project');
   const root = vscode.workspace.workspaceFolders?.[0];
   assert.ok(root);
+  await verifyUnsavedPreview(extension.extensionPath, root.uri);
   const uri = vscode.Uri.joinPath(root.uri, 'src/main/jx/Test.jx');
   const document = await vscode.workspace.openTextDocument(uri);
   await vscode.window.showTextDocument(document);

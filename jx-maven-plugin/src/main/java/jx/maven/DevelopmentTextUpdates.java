@@ -14,14 +14,15 @@ final class DevelopmentTextUpdates {
     DevelopmentTextUpdates(Path root) { this.root = root.toAbsolutePath().normalize(); }
 
     Candidate read(DevelopmentSnapshot snapshot) throws IOException {
-        try {
-            var sources = GenerationService.readSources(root);
-            var expected = snapshot.files().keySet().stream().filter(this::source).collect(java.util.stream.Collectors.toSet());
-            if (!expected.equals(sources.stream().map(s -> s.path()).collect(java.util.stream.Collectors.toSet()))) return null;
-            for (var file : sources) if (!Objects.equals(snapshot.files().get(file.path()),
-                    DevelopmentSnapshot.hash(file.content().getBytes(StandardCharsets.UTF_8)))) return null;
-            return DevelopmentTextPlan.analyze(sources).map(plan -> new Candidate(snapshot, plan)).orElse(null);
-        } catch (NoSuchFileException atomicSave) { return null; }
+        try { return read(snapshot, GenerationService.readSources(root)); }
+        catch (NoSuchFileException atomicSave) { return null; }
+    }
+    Candidate read(DevelopmentSnapshot snapshot, List<jx.compiler.SourceFile> sources) throws IOException {
+        var expected = snapshot.files().keySet().stream().filter(this::source).collect(java.util.stream.Collectors.toSet());
+        if (!expected.equals(sources.stream().map(s -> s.path()).collect(java.util.stream.Collectors.toSet()))) return null;
+        for (var file : sources) if (!Objects.equals(snapshot.files().get(file.path()),
+                DevelopmentSnapshot.hash(file.content().getBytes(StandardCharsets.UTF_8)))) return null;
+        return DevelopmentTextPlan.analyze(sources).map(plan -> new Candidate(snapshot, plan)).orElse(null);
     }
     boolean compatible(Candidate next) {
         if (accepted == null || next == null || !accepted.plan().structure().equals(next.plan().structure())) return false;

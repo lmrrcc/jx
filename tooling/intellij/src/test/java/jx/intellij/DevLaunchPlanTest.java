@@ -8,14 +8,15 @@ import junit.framework.TestCase;
 
 public final class DevLaunchPlanTest extends TestCase {
     private Path root;
-    @Override protected void setUp() throws Exception { root = Files.createTempDirectory("jx-module-selection-"); }
+    @Override protected void setUp() throws Exception { root = Files.createTempDirectory("jx-module-selection-").toRealPath(); }
     @Override protected void tearDown() throws Exception {
         try (var paths = Files.walk(root)) {
             for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(path);
         }
     }
     private Path source(String relative) throws Exception {
-        Path file = root.resolve(relative); Files.createDirectories(file.getParent()); Files.writeString(file, ""); return file;
+        Path file = root.resolve(relative); Files.createDirectories(file.getParent());
+        Files.writeString(file, relative.endsWith("pom.xml") ? "<project/>" : ""); return file;
     }
     private void wrapper() throws Exception {
         source("pom.xml"); source("mvnw").toFile().setExecutable(true); source("mvnw.cmd");

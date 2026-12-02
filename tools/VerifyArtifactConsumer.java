@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 public final class VerifyArtifactConsumer {
     private static final String VERSION = "0.1.0-SNAPSHOT";
     private static final String REPOSITORY_ID = "jx-proof-file";
-    private static final List<String> MODULES = List.of("jx-core", "jx-react", "jx-compiler", "jx-maven-plugin");
+    private static final List<String> MODULES = List.of("jx-core", "jx-http", "jx-react", "jx-compiler", "jx-development", "jx-maven-plugin");
     private static final int MAX_FILES = 20_000;
     private static final long MAX_FILE_BYTES = 128L * 1024 * 1024;
     private static final long MAX_REPOSITORY_BYTES = 2L * 1024 * 1024 * 1024;
@@ -216,7 +216,7 @@ public final class VerifyArtifactConsumer {
             String jar = proof.resolve("maven-local/dev/jx/" + module + "/" + VERSION + "/" + module + "-" + VERSION + ".jar").toString();
             if (!log.contains(jar)) throw new IOException("TeaVM did not report the independent " + module + " JAR");
         }
-        if (artifacts.stream().filter(artifact -> artifact.path().startsWith(Path.of("dev/jx"))).count() != 9)
+        if (artifacts.stream().filter(artifact -> artifact.path().startsWith(Path.of("dev/jx"))).count() != 1 + 2L * MODULES.size())
             throw new IOException("Unexpected JX artifact inventory");
     }
 

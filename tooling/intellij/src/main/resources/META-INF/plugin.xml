@@ -37,8 +37,17 @@
         <platform.lsp.serverSupportProvider implementation="jx.intellij.JxLspSupportProvider"/>
         <applicationConfigurable id="jx.settings" displayName="JX" parentId="language" instance="jx.intellij.JxConfigurable"/>
         <notificationGroup id="JX Development" displayType="BALLOON" isLogByDefault="true"/>
+        <annotator language="JX" implementationClass="jx.intellij.JxPreviewAnnotator"/>
+        <annotator language="JAVA" implementationClass="jx.intellij.JxPreviewAnnotator"/>
+        <annotator language="CSS" implementationClass="jx.intellij.JxPreviewAnnotator"/>
     </extensions>
     <actions>
+        <action id="JX.PreviewUnsavedChanges" class="jx.intellij.UnsavedPreviewAction" text="Preview Unsaved JX Changes" description="Attach unsaved frontend buffers to the running development service">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="JX.StopUnsavedPreview" class="jx.intellij.StopUnsavedPreviewAction" text="Stop Unsaved JX Preview" description="Restore saved frontend sources">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
         <action id="JX.StartDevelopmentServer" class="jx.intellij.StartDevelopmentAction" text="Start JX Development Server" description="Run the active .jx file's Maven module with automatic browser updates">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>

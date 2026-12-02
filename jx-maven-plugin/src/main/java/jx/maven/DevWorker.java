@@ -37,13 +37,25 @@ public final class DevWorker {
                 if (!request.configuration().equals(config.fingerprint())) throw new IOException("Configuration fingerprint changed");
                 long started = System.nanoTime(), checked = started, translated = started;
                 var errors = new ArrayList<String>();
+                var problems = new ArrayList<jx.development.PreviewProtocol.Problem>();
                 try {
                     clear(stage); Files.createDirectories(stage);
-                    var compilation = compiler.compileDevelopment(GenerationService.readSources(Path.of(config.root(), "src/main/jx")), dependencies);
-                    var ordinary = new ArrayList<>(javaSources(Path.of(config.root(), "src/main/java")));
-                    ordinary.addAll(contractSources);
-                    var diagnostics = compiler.check(compilation, ordinary, dependencies, stage, manager);
+                    Path inputFile = owned.resolve("sources.json");
+                    if (Files.size(inputFile) > 128L * 1_048_576) throw new IOException("Private source frame exceeds limit");
+                    var inputs = DevProtocol.JSON.fromJson(Files.readString(inputFile), DevelopmentInputs.Wire.class);
+                    if (!request.revision().equals(inputs.revision())) throw new IOException("Private source revision does not match the request");
+                    var markup = DevelopmentInputs.sources(Path.of(config.root()), inputs.jx(), "src/main/jx/", ".jx");
+                    var ordinary = new ArrayList<>(DevelopmentInputs.sources(Path.of(config.root()), inputs.java(), "src/main/java/", ".java"));
+                    for (Path path : contractSources) ordinary.add(new SourceFile(path, Files.readString(path)));
+                    var compilation = compiler.compileDevelopment(markup, dependencies);
+                    var diagnostics = compiler.checkSnapshots(compilation, ordinary, dependencies, stage, manager);
                     diagnostics.stream().filter(d -> d.severity() == Diagnostic.Severity.ERROR).limit(100).forEach(d -> errors.add(bounded(d.toString())));
+                    diagnostics.stream().limit(100).forEach(d -> {
+                        Path source = d.source().toAbsolutePath().normalize(), root = Path.of(config.root());
+                        if (source.startsWith(root)) problems.add(new jx.development.PreviewProtocol.Problem(
+                                root.relativize(source).toString().replace('\\', '/'), d.span().start(), d.span().end(),
+                                d.severity().name(), d.code(), bounded(d.message())));
+                    });
                     checked = System.nanoTime();
                     if (errors.isEmpty()) {
                         var changes = synchronizeClasses(stage, classes);
@@ -58,7 +70,7 @@ public final class DevWorker {
                 }
                 if (!errors.isEmpty()) transpiler.invalidate();
                 output.println(DevProtocol.JSON.toJson(new DevProtocol.Result(request.revision(), request.configuration(), errors.isEmpty(),
-                        errors, millis(checked - started), millis(translated - checked), 0)));
+                        errors, millis(checked - started), millis(translated - checked), 0, problems)));
                 output.flush();
             }
         }

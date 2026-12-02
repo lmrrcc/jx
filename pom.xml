@@ -20,6 +20,7 @@
     <module>jx-bom</module>
     <module>jx-spring-boot-starter</module>
     <module>jx-compiler</module>
+    <module>jx-development</module>
     <module>jx-maven-plugin</module>
     <module>jx-language-server</module>
     <module>proof/react-bridge</module>
