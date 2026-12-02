@@ -69,7 +69,7 @@ class ClassCheckpointPresenceTest {
         assertFalse(type().nullableState());
     }
 
-    @Test void explicitCodecDoesNotRelaxStateSchemaOrAdmitPure() {
+    @Test void explicitCodecDoesNotRelaxStateSchemaOrChangePureMetadata() {
         var strict = type().withStateCheckpoint("presence:1", CODEC);
         assertThrows(NullPointerException.class, () -> strict.validateState(CODEC.decode("null")));
         assertThrows(NullPointerException.class, () -> strict.validateState(new Model(null)));
@@ -81,6 +81,8 @@ class ClassCheckpointPresenceTest {
             public View render() { return null; }
         }
         var pure = ClassComponentType.pure("PurePresence", PROPS, MODEL, PurePeer::new, Set.of()).withNullableState();
-        assertThrows(IllegalArgumentException.class, () -> pure.withStateCheckpoint("presence:1", CODEC));
+        var configured = pure.withStateCheckpoint("presence:1", CODEC);
+        assertTrue(configured.pure()); assertTrue(configured.nullableState());
+        assertSame(CODEC, configured.checkpoint().codec());
     }
 }

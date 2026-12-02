@@ -43,6 +43,13 @@ final class FastDevelopment implements AutoCloseable {
             } else if (id.equals("teavm-maven-plugin")) {
                 var config = (Xpp3Dom) plugin.getConfiguration();
                 if (config == null || config.getChild("mainClass") == null) return "TeaVM mainClass is required";
+                String applicationMain = project.getProperties().getProperty("jx.browserMainClass");
+                if (applicationMain != null && (!javax.lang.model.SourceVersion.isName(applicationMain)
+                        || applicationMain.equals(BrowserBootstrap.ENTRY)
+                        || !BrowserBootstrap.ENTRY.equals(config.getChild("mainClass").getValue())))
+                    return "class checkpoint bootstrap requires a valid application main and the generated TeaVM entry";
+                if (applicationMain == null && BrowserBootstrap.ENTRY.equals(config.getChild("mainClass").getValue()))
+                    return "generated TeaVM entry requires jx.browserMainClass";
                 if (config.getChild("targetType") == null || !"JAVASCRIPT".equals(config.getChild("targetType").getValue())) return "requires TeaVM JavaScript target";
                 if (config.getChild("jsModuleType") == null || !"ES2015".equals(config.getChild("jsModuleType").getValue())) return "requires ES2015 TeaVM modules";
                 if (config.getChild("targetFileName") == null || !"application.js".equals(config.getChild("targetFileName").getValue())) return "custom TeaVM output file";
@@ -143,6 +150,7 @@ final class FastDevelopment implements AutoCloseable {
         var teavm = project.getBuildPlugins().stream().filter(p -> p.getArtifactId().equals("teavm-maven-plugin")).findFirst().orElseThrow();
         String main = ((Xpp3Dom) teavm.getConfiguration()).getChild("mainClass").getValue();
         var config = new DevProtocol.Config(fingerprint, module.toString(), owned.toString(), metadata.toString(), main,
+                project.getProperties().getProperty("jx.browserMainClass"),
                 dependencies.stream().map(Path::toString).toList(), contractTypes(project), apiTypes(project));
         Path file = owned.resolve("configuration.json"); Files.writeString(file, DevProtocol.JSON.toJson(config));
         // Reuse the already-qualified bootstrap and renderer, changing only the compiled module path.

@@ -6,9 +6,18 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** Stable identity and checked schemas of a Java-authored React class. Declare once. This
- * explicit descriptor API also underlies compiler-generated native class markup. */
+/** Stable identity and checked schemas of a Java-authored React class. Declare once. The
+ * with-methods copy configuration into distinct identities; setDefaultProps explicitly
+ * updates type-wide defaults on this identity. This descriptor also underlies native markup. */
 public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
+    /** Renderer adapter for the public native class defaultProps property. One host belongs
+     * to a descriptor's lifetime, never to a mounted instance. On failure it must leave the
+     * native property unchanged. It must not invoke application components or schedule work. */
+    @FunctionalInterface
+    public interface DefaultsHost<P> {
+        /** Assigns the complete immutable input, or removes defaults when null. */
+        void set(ClassProps<P> defaults);
+    }
     /** Opt-in portable state for development replacement. The signature identifies compatible
      * class state semantics; the codec validates and reconstructs fresh-generation values. */
     public record Checkpoint<S>(String signature, StateCodec<S> codec) {
@@ -87,7 +96,8 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     private final ContextPolicy<P,S,C> contextUpdate;
     private final boolean nullableState;
     private final Checkpoint<S> checkpoint;
-    private final ClassProps<P> defaultProps;
+    private ClassProps<P> defaultProps;
+    private DefaultsHost<P> defaultsHost;
     private final LegacyPolicies<P,S,C> legacy;
     private ClassComponentType(String name, ClassSchema<P> props, ClassSchema<S> state,
             BiFunction<P,ContextAccess,C> factory, Context<?> context, boolean pure, Set<Lifecycle> lifecycles) {
@@ -167,8 +177,9 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      *
      * <p>Use {@link Views#classPropsView(ClassComponentType, ClassProps)} for input that
      * intentionally omits required fields. The original descriptor remains unchanged;
-     * factory, context, lifecycle, derivation settings are retained. This
-     * immutable contract does not expose native defaultProps mutation or reassignment.
+     * factory, context, lifecycle, derivation and checkpoint settings are retained. This
+     * copy captures the current defaults; later changes to either descriptor are independent.
+     * Use {@link #setDefaultProps(ClassProps)} to update defaults on an existing identity.
      */
     public ClassComponentType<P,S,C> withDefaultProps(ClassProps<P> defaults) {
         return new ClassComponentType<>(name, props, state, factory, context, pure, lifecycles,
@@ -176,6 +187,40 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     }
     /** Native default-property input, or null when no defaults are declared. */
     public ClassProps<P> defaultProps() { return defaultProps; }
+    /** Replaces this class identity's defaults without remounting or scheduling a render,
+     * corresponding to assigning React's public static {@code defaultProps} property.
+     * Null removes the defaults. The immutable value must belong to this exact props schema.
+     * Missing/undefined inputs receive the current defaults when React resolves them;
+     * already resolved element properties and explicit null values remain unchanged.
+     *
+     * <p>Use the renderer thread, outside rendering and pure update functions. This is
+     * type-wide configuration, not per-instance or per-request state. Once a renderer has
+     * bound the native type, its assignment completes before this Java snapshot changes.
+     * An invalid schema or failed native assignment leaves the previous snapshot intact.
+     * Before binding, the next renderer receives the current defaults during initialization.
+     * This method invokes no component factory, lifecycle callback or state update.
+     * @throws IllegalArgumentException if defaults belong to another props schema
+     */
+    public void setDefaultProps(ClassProps<P> defaults) {
+        if (defaults != null && defaults.schema() != props)
+            throw new IllegalArgumentException("Default props belong to another class schema");
+        if (defaultsHost != null) defaultsHost.set(defaults);
+        defaultProps = defaults;
+    }
+    /** Renderer entry point: binds one type-lifetime native-property adapter. Binding first
+     * publishes the current defaults and succeeds only if that publication succeeds. The
+     * same host may be bound again; replacing it is an error. A derived descriptor starts
+     * unbound with a snapshot of this descriptor's defaults. No mounted instance or resource
+     * is owned by this binding; it is collected with the descriptor and native constructor.
+     * All binding and updates must occur on the same renderer thread.
+     */
+    public void bindDefaultsHost(DefaultsHost<P> host) {
+        Objects.requireNonNull(host, "host");
+        if (defaultsHost == host) return;
+        if (defaultsHost != null) throw new IllegalStateException("Class defaults already have a renderer host");
+        host.set(defaultProps);
+        defaultsHost = host;
+    }
     /** Returns a distinct descriptor permitting null aggregate state. Declare the result
      * once to keep native component identity stable. Props and the state schema itself
      * remain non-null contracts; non-null state objects still validate every declared field.
@@ -200,7 +245,7 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
     public void validateState(S value) {
         if (value != null || !nullableState) state.validate(value);
     }
-    /** Returns an immutable descriptor opting into conservative development state checkpoints.
+    /** Returns a distinct descriptor opting into conservative development state checkpoints.
      * Declare the result once. Production rendering is unchanged. Only an actual native class
      * commit callback, or the exact committed connected owner attempt for a props-only skipped
      * update, can publish state. Pending updates or unmatched render candidates make capture
@@ -210,7 +255,12 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      * prevent replacement until this owner is removed. Restored owners must commit in the initial
      * tree; missing or delayed owners fail readiness and cannot restore into a later insertion.
      * This is not complete class hot reload.
-     * Pure classes remain unqualified and are rejected when configuring the descriptor.
+     * Native Pure classes retain their shallow comparison. Checkpointing does not add a
+     * custom should-update policy or changing framework prop to their default comparison.
+     * A declared custom Pure policy keeps native dispatch and React's development warning.
+     * State and values reachable from it must remain immutable: the codec encodes declared
+     * state values, not identity or mutable ambient state. A default Pure bailout with
+     * unchanged shallow fields therefore retains the same committed payload.
      * For nullable aggregate state and optional fields, the explicit codec must preserve
      * null, absence, own undefined and each present value independently. Every decoded
      * non-null state still validates against this descriptor's exact state schema; a null
@@ -218,15 +268,16 @@ public final class ClassComponentType<P,S,C extends ClassComponent<P,S,?>> {
      *
      * <p>Only the codec's string payload crosses generations. Constructors, ordinary instance
      * fields, refs, effects and pending callbacks restart; resources must not be encoded. A
-     * schema/signature change resets this class deliberately. Use the browser rendering thread.
-     * The current loader invokes the new decoder after disposing the old root. A decoder
-     * exception or schema-invalid result fails readiness rather than silently resetting;
-     * this API does not preflight candidate codecs or arbitrary startup code before teardown.
-     * @throws IllegalArgumentException if this descriptor is Pure or checkpoint metadata is invalid
+     * schema/signature change requires a deliberate fresh-page reset when candidate preflight
+     * cannot match the old identity. Use the browser rendering thread. The development loader
+     * requires a {@link ClassCheckpointRegistry} export for captured class state and validates
+     * candidate codecs before disposing the old root; missing identity or invalid state rejects
+     * the replacement. Normal restoration decodes again in the new runtime. This descriptor
+     * alone neither exports a registry nor validates arbitrary application startup code.
+     * @throws IllegalArgumentException if checkpoint metadata is invalid
      */
     public ClassComponentType<P,S,C> withStateCheckpoint(String signature, StateCodec<S> codec) {
-        if (pure) throw new IllegalArgumentException("Pure class checkpoints are not qualified");
-        return new ClassComponentType<>(name, props, state, factory, context, false, lifecycles,
+        return new ClassComponentType<>(name, props, state, factory, context, pure, lifecycles,
                 derivedState, derivedError, contextUpdate, nullableState, new Checkpoint<>(signature, codec), defaultProps, legacy);
     }
     /** Renderer metadata, or null when this descriptor has not opted in. */

@@ -7,7 +7,7 @@ import java.util.List;
 /** Private, bounded JSON-lines protocol. No application values cross this boundary. */
 final class DevProtocol {
     static final Gson JSON = new Gson();
-    record Config(String fingerprint, String root, String owned, String metadata, String mainClass,
+    record Config(String fingerprint, String root, String owned, String metadata, String mainClass, String browserMainClass,
                   List<String> classpath, List<String> contractTypes, List<String> apiTypes) {
         Config { classpath = List.copyOf(classpath); contractTypes = List.copyOf(contractTypes); apiTypes = List.copyOf(apiTypes); }
     }

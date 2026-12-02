@@ -12,8 +12,8 @@ import java.lang.annotation.Target;
  * lifecycle inputs. Manual descriptors use {@link ClassComponentType#withNullableState()}.
  * Portable checkpoints require an explicit {@link StateCodec} that preserves null
  * and each {@link Presence} case; this marker does not supply or infer a codec.
- * Existing conservative commit/owner checks still apply to checkpoint capture;
- * Pure class checkpoints remain separately unqualified and rejected.
+ * Existing conservative commit/owner checks still apply to checkpoint capture,
+ * including native Pure classes and candidate codec preflight.
  * This source marker has no runtime reflection or inference from constructor bodies. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.SOURCE)

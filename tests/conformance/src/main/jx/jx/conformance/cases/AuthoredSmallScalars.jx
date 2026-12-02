@@ -1,0 +1,51 @@
+package jx.conformance.cases;
+
+import jx.*;
+import jx.conformance.Bench;
+
+@Component
+public final class AuthoredSmallScalars extends PureComponent<AuthoredSmallScalars.Props, AuthoredSmallScalars.Model, Void> {
+    public record Props(String id, byte tiny, short small, char letter, Byte boxedTiny, Short boxedSmall, Character boxedLetter) {}
+    public record Model(byte tiny, short small, char letter, Byte boxedTiny, Short boxedSmall, Character boxedLetter) {}
+    public AuthoredSmallScalars(Props props) {
+        super(props, new Model(props.tiny(), props.small(), props.letter(), props.boxedTiny(), props.boxedSmall(), props.boxedLetter()));
+    }
+    private static String summary(Model value) {
+        return value.tiny() + ":" + value.small() + ":" + (int) value.letter() + ":" + value.boxedTiny()
+                + ":" + value.boxedSmall() + ":" + (value.boxedLetter() == null ? "null" : Integer.toString(value.boxedLetter()));
+    }
+    public void operate(String operation) {
+        Runnable done = () -> Bench.log("callback:" + operation + ":" + summary(state()));
+        switch (operation) {
+            case "same" -> {
+                Model value = state();
+                setState(statePatch().withTiny(value.tiny()).withSmall(value.small()).withLetter(value.letter())
+                        .withBoxedTiny(value.boxedTiny()).withBoxedSmall(value.boxedSmall()).withBoxedLetter(value.boxedLetter()).build(), done);
+            }
+            case "minimum" -> setState(statePatch().withTiny(Byte.MIN_VALUE).withSmall(Short.MIN_VALUE).withLetter((char) 0)
+                    .withBoxedTiny(Byte.MIN_VALUE).withBoxedSmall(Short.MIN_VALUE).withBoxedLetter((char) 0).build(), done);
+            case "maximum" -> setState(statePatch().withTiny(Byte.MAX_VALUE).withSmall(Short.MAX_VALUE).withLetter(Character.MAX_VALUE)
+                    .withBoxedTiny(Byte.MAX_VALUE).withBoxedSmall(Short.MAX_VALUE).withBoxedLetter(Character.MAX_VALUE).build(), done);
+            case "nulls" -> setState(statePatch().withBoxedTiny(null).withBoxedSmall(null).withBoxedLetter(null).build(), done);
+            case "surrogate" -> setState(statePatch().withLetter('\ud800').withBoxedLetter('\udfff').build(), done);
+            case "queued" -> {
+                setState((pending, props) -> statePatch().withTiny((byte) (pending.tiny() + 1)).build());
+                setState((pending, props) -> statePatch().withTiny((byte) (pending.tiny() + 1)).build(), done);
+            }
+            default -> throw new IllegalArgumentException("Unknown small scalar operation");
+        }
+    }
+    @Override protected void componentDidUpdate(Props previous, Model previousState, Void snapshot) { Bench.log("commit"); }
+    @Override public View render() {
+        Bench.log("render");
+        return <section>
+            <output data-testid="small-scalars">{summary(state())}</output>
+            <button onClick={event -> operate("same")}>same values</button>
+            <button onClick={event -> operate("minimum")}>minimum</button>
+            <button onClick={event -> operate("maximum")}>maximum</button>
+            <button onClick={event -> operate("nulls")}>nulls</button>
+            <button onClick={event -> operate("surrogate")}>surrogate</button>
+            <button onClick={event -> operate("queued")}>queued</button>
+        </section>;
+    }
+}

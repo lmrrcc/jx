@@ -155,3 +155,16 @@ unknown-case	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 use-id	pass	pass	pass	pass	pass	pass	pass	pass
 use-promise	pass	pass	n/a	n/a	pass	pass	pass	pass
 view-transition	pass	pass	pass	pass	pass	pass	pass	pass
+class-live-defaults	pass	pass	pass	pass	pass	pass	pass	pass
+class-null-config	pass	pass	pass	pass	pass	pass	pass	pass
+class-small-scalars	pass	pass	pass	pass	pass	pass	pass	pass
+combined-portal-suspense	pass	pass	pass	pass	pass	pass	pass	pass
+component-clones	pass	pass	pass	pass	pass	pass	pass	pass
+event-dispatch	pass	pass	pass	pass	pass	pass	pass	pass
+event-files	pass	pass	pass	pass	pass	pass	pass	pass
+event-target-identity	pass	pass	pass	pass	pass	pass	pass	pass
+form-files	pass	pass	pass	pass	pass	pass	pass	pass
+memoized-portal	pass	pass	pass	pass	pass	pass	pass	pass
+view-transition-errors	pass	pass	pass	pass	pass	pass	pass	pass
+view-transition-lifecycle	pass	pass	pass	pass	pass	pass	pass	pass
+view-transition-shared	pass	pass	pass	pass	pass	pass	pass	pass

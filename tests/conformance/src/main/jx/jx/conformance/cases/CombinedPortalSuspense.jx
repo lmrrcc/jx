@@ -1,0 +1,76 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.DomRef;
+import jx.Hooks;
+import jx.Promise;
+import jx.Ref;
+import jx.State;
+import jx.TransitionState;
+import jx.View;
+import jx.react.React;
+
+/** Explicitly gated data: no network or timer decides when a suspended render can commit. */
+@Component
+public final class CombinedPortalSuspense {
+    public static final class Gate {
+        private final String label;
+        private Promise.Resolver<String> resolver;
+        private final Promise<String> value;
+
+        private Gate(String label) {
+            this.label = label;
+            value = Promise.create(next -> resolver = next);
+        }
+
+        Promise<String> value() { return value; }
+        void finish() { resolver.resolve(label); }
+    }
+
+    public static View render() {
+        State<Boolean> opened = Hooks.useState(false);
+        State<Gate> gate = Hooks.useState(null);
+        Ref<Gate> current = Hooks.useRef(null);
+        DomRef input = Hooks.useDomRef();
+        State<String> reference = Hooks.useState("uninspected");
+        TransitionState transition = Hooks.useTransition();
+        Hooks.useEffect(() -> () -> {
+            if (current.current() != null) current.current().finish();
+        }, Dependencies.of(current));
+        return (
+            <main>
+                <button onClick={event -> opened.set(true)}>Open suspended portal</button>
+                <button onClick={event -> {
+                    opened.set(false);
+                    gate.set(null);
+                }}>Close suspended portal</button>
+                <button onClick={event -> {
+                    Gate next = next(current, "urgent");
+                    gate.set(next);
+                }}>Load urgent portal data</button>
+                <button onClick={event -> {
+                    Gate next = next(current, "transition");
+                    transition.start(() -> gate.set(next));
+                }}>Load transition portal data</button>
+                <button onClick={event -> {
+                    if (current.current() != null) current.current().finish();
+                }}>Resolve portal data</button>
+                <button onClick={event -> reference.set(input.current() == null ? "cleared" : "attached")}>Inspect suspended portal ref</button>
+                <p data-testid="suspended-portal-ref">{reference.value()}</p>
+                <p data-testid="suspended-portal-pending">{transition.pending() ? "pending" : "idle"}</p>
+                {opened.value() ? React.suspense(
+                    <p data-testid="suspended-portal-fallback">Loading portal data</p>,
+                    React.portal(React.documentBody(), <SuspendedPortalPanel gate={gate.value()} input={input} />)) : null}
+            </main>
+        );
+    }
+
+    private static Gate next(Ref<Gate> current, String label) {
+        // The fixture retains at most one pending gate, and settles superseded work.
+        if (current.current() != null) current.current().finish();
+        Gate next = new Gate(label);
+        current.set(next);
+        return next;
+    }
+}

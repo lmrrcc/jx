@@ -5,7 +5,6 @@ import java.util.Set;
 import jx.ClassComponent;
 import jx.ClassComponentType;
 import jx.ClassSchema;
-import jx.PureComponent;
 import jx.StateCodec;
 import jx.View;
 import org.teavm.jso.JSBody;
@@ -29,10 +28,6 @@ final class ClassCheckpointAdmissionProbe {
         NullablePeer(Model props) { super(props, null); }
         @Override public View render() { return null; }
     }
-    private static final class PurePeer extends PureComponent<Model,Model,Void> {
-        PurePeer(Model props) { super(props, props); }
-        @Override public View render() { return null; }
-    }
     static void install() { install(ClassCheckpointAdmissionProbe::attempt); }
     private static String attempt(String operation) {
         var ordinary = ClassComponentType.normal("Admission", MODEL, MODEL, NullablePeer::new, Set.of());
@@ -40,8 +35,7 @@ final class ClassCheckpointAdmissionProbe {
             switch (operation) {
                 case "strict-null" -> ordinary.withStateCheckpoint("admission", CODEC).validateState(null);
                 case "invalid-metadata" -> ordinary.withStateCheckpoint("", CODEC);
-                case "pure-state" -> ClassComponentType.pure("PureAdmission", MODEL, MODEL,
-                        PurePeer::new, Set.of()).withNullableState().withStateCheckpoint("pure-admission", CODEC);
+                case "null-props" -> ordinary.withStateCheckpoint("admission", CODEC).create(null);
                 default -> throw new IllegalArgumentException("Unknown admission operation");
             }
             return "accepted";

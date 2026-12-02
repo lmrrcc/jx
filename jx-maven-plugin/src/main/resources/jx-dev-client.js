@@ -91,7 +91,7 @@
     scrollTo(previous.scrollX, previous.scrollY);
   }
 
-  async function boot(main, next = initial) {
+  async function boot(main, next = initial, preflightClasses) {
     if (applying) throw new Error('A JX update is already being applied');
     applying = true;
     hot.initialized = true;
@@ -101,6 +101,14 @@
     try {
       hot.notices = [];
       if (!failedUpdate && typeof hot.capture === 'function') checkpoint = hot.capture();
+      if (checkpoint?.classes !== undefined) {
+        if (!Array.isArray(checkpoint.classes)) throw new Error('Invalid class checkpoint list');
+        if (checkpoint.classes.length) {
+          if (typeof preflightClasses !== 'function') throw new Error('Missing candidate class checkpoint registry');
+          if (preflightClasses(checkpoint) !== undefined)
+            throw new Error('Candidate class checkpoint preflight must complete synchronously');
+        }
+      }
       if (typeof hot.dispose === 'function') { teardownStarted = true; hot.dispose(); }
       if (checkpoint != null && typeof hot.restore === 'function') hot.restore(checkpoint);
       resetText(next);
@@ -144,7 +152,7 @@
       if (typeof module?.main !== 'function') throw new Error('Development bundle does not export main; restart the JX dev goal');
       if (module.hotRuntimeVersion !== hot.version) throw new Error('Incompatible JX hot runtime; load a fresh development page');
     } finally { hot.defer = false; }
-    await boot(module.main, next);
+    await boot(module.main, next, module.preflightClasses);
     await styles(next);
     version = next.version; session = next.session;
   }

@@ -4,6 +4,11 @@ Investigated on 25 November 2026 with React/React DOM 19.3.1, TeaVM 0.16.0,
 Java 25 and Chrome. The R-29 implementation/evidence commit is `3eed5a0`.
 This is an open compatibility limit, not an accepted reduction of the GA goal.
 
+26 November update: [native materialization](native-element-materialization.md)
+now retains direct functional/class parent names through deep DOM descriptions.
+The original failure below remains the reproduction. Forwarded creator ownership,
+authored source locations and final publication qualification are still open.
+
 ## Reproduction and supported behavior
 
 The first `runtime-utilities` case expected a parent name from a Java component's

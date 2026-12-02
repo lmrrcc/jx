@@ -88,11 +88,13 @@ initializer, without relying on the position of the generated `JX` field.
 Keys retain their existing nullable `String` contract. Class refs expose the Java
 peer after commit and clear on unmount; use a checked decoder when constructing one.
 
-The generated schema supports `int`, `long`, `float`, `double`, `boolean`, their
+The generated schema supports `byte`, `short`, `char`, `int`, `long`, `float`, `double`, `boolean`, their
 boxed forms, `String`, and reifiable named/array reference types. References are
 nullable and preserve identity. Primitive fields reject null; the runtime's exact
-JavaScript-number policy still applies to `long`. Scalar `byte`/`short`/`char`,
-general parameterized fields, generic classes/records and indirect component inheritance
+JavaScript-number policy still applies to `long`. Small integer ranges are checked
+before native decoding; `char` maps to exactly one UTF-16 code unit. See the
+[small scalar contract and qualification](evidence/class-small-scalars.md).
+General parameterized fields, generic classes/records and indirect component inheritance
 are outside this slice. Primitive arrays remain reference values. The explicit
 state-only Presence form below is a separate supported schema shape.
 
@@ -374,8 +376,21 @@ separate `forwardRef`. A ref object may also be created outside a component with
 `jx.Children` is the typed counterpart of React's `Children` for a `View children`
 prop: `count`, `toList`, `map`, `forEach` and `only`. `Views.cloneElement(element,
 extra, children...)` copies a DOM element view with attributes merged over it and,
-when given, new children; a component view is rebuilt from a new Props record
-instead. `Views.isValidElement(value)` is React's `isValidElement`.
+when given, new children. `Views.isValidElement(value)` is React's `isValidElement`.
+
+For programmatic component copies, `Views.componentView(descriptor, props)` keeps
+the Java props type. `Views.cloneElement(original, props -> replacement)` creates
+a new description with the same descriptor and key; a null updater keeps the
+original props object. Children and functional refs are fields of that props
+value, so retain or replace them explicitly in the replacement constructor.
+`cloneElementWithKey` additionally accepts a non-null replacement key (null keeps
+the old key). Class descriptions have a four-argument `cloneElement` overload
+whose final argument explicitly replaces the class ref, with null removing it.
+Only React's subsequent commit attaches or detaches refs. Use the typed Java
+factory inside `.jx` when these operations need the props type; a description
+already widened to `View` has no dynamically recoverable generic schema.
+The [component-copy evidence](evidence/component-clones.md) tracks qualification
+and the remaining inferred-markup/opaque-element scope.
 
 As in React, every child written in markup keeps one position among its siblings.
 A null or boolean child renders nothing but holds its place (`View.Empty`), and a
@@ -467,10 +482,61 @@ are typed. Event strings are rejected. A handler receives one `jx.Event`, whose
 accessors cover every event family: type and targets, modifier keys, keyboard,
 mouse and pointer, wheel, touch lists, composition text, clipboard and drag data,
 animation and transition names. An accessor that does not apply to the event
-returns an empty value and never throws; read values inside the handler. Capture
+returns an empty value; file snapshots additionally enforce an explicit count
+budget. Read values inside the handler. Capture
 handlers use React's names, such as `onClickCapture`. Other attribute values must be scalar or
 an explicitly supported typed value. These runtime checks do not constitute a
 complete static HTML attribute schema.
+
+`Event.bubbles()`, `cancelable()`, `eventPhase()` and `isTrusted()` expose React's
+dispatch metadata. `isDefaultPrevented()` and `isPropagationStopped()` query
+React's own dispatch object; stopping propagation does not cancel a default
+action. React records a `preventDefault()` call even for a noncancelable native
+event, so a true predicate alone does not prove that the browser canceled its
+action. Read these values inside the handler. Browser provenance is informational,
+not server authorization. Existing custom adapters inherit `isDefaultPrevented()`
+from their `defaultPrevented()` implementation; the other new methods throw
+`UnsupportedOperationException` until the adapter implements them.
+The [functional Java consumer](../tests/conformance/src/main/jx/jx/conformance/cases/EventDispatch.jx)
+and [differential evidence](evidence/event-dispatch.md) cover native capture/bubble
+ordering, synthetic versus trusted dispatch, and independent subsequent events.
+
+The built-in adapter returns the same Java `EventTarget` for the same native DOM
+node within one TeaVM generation. For example, `event.target() == event.currentTarget()`
+can distinguish a direct event from one received by its ancestor. An element
+replaced under the same HTML id has a different identity. Retaining a target
+reference also retains that node; release it with its owner and do not transfer it
+through hot checkpoints. [The target identity regression](evidence/event-target-identity.md)
+also covers capture/bubble and related focus targets.
+
+### Files selected, dropped or pasted
+
+Capture file membership while the handler is running:
+
+```java
+List<FormData.File> selected = event.target().files(8);
+List<FormData.File> transferred = event.transferFiles(8);
+```
+
+Each method returns an immutable ordered snapshot, without loading file bytes.
+A negative count budget or a selection exceeding it throws
+`IllegalArgumentException`; the selection is never silently truncated. Empty or
+unrelated browser sources return an empty list. A form control named `files`
+does not turn its parent form into a file input. Browser protected-transfer rules
+still apply; capture from the drop or paste handler, not from a later event.
+
+The snapshot survives input/transfer-list changes. Its `FormData.File` handles
+share the same native identity cache as form submissions and belong to the current
+TeaVM generation. Read bytes explicitly with `file.readBytes(maxBytes)`; retain
+only the handles the application needs, and do not place them in portable hot
+checkpoints. Names and MIME types remain untrusted metadata. Existing custom
+`Event`/`EventTarget` adapters remain source-compatible; the new default methods
+throw `UnsupportedOperationException` until those adapters implement file support.
+
+The [Java-only consumer](../tests/conformance/src/main/jx/jx/conformance/cases/EventFiles.jx)
+and its [ownership helper](../tests/conformance/src/main/java/jx/conformance/FileEventSession.java)
+show deferred reads and stale-result/disposal guards. Qualification and remaining
+limits are recorded in [the evidence](evidence/event-file-snapshots.md).
 
 ## Hooks and source diagnostics
 
@@ -647,8 +713,9 @@ or a memo. A failed promise reaches the nearest `React.boundary`.
 ### Form actions
 
 A form's `action` and a submit button's `formAction` take a function in place of a
-URL. It receives the submitted fields as `FormData` (`get`, `getAll`, `has`; file
-fields are not offered), runs inside a transition, and React resets the form's
+URL. It receives the submitted fields as `FormData` (`get`, `getAll`, `has` for
+text, plus `getValue`, `getAllValues` and `entries` for typed text/file values),
+runs inside a transition, and React resets the form's
 uncontrolled fields afterwards:
 
 ```java

@@ -1,6 +1,7 @@
 package jx.react;
 
 import jx.*;
+import jx.spi.ViewConstruction;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -18,7 +19,7 @@ public final class React {
     // The react-server condition omits client class components. Initialize this
     // adapter only when a client boundary is actually composed, not for every view.
     private static final class ErrorBoundaryType {
-        private static final JSObject TYPE = boundaryType();
+        private static final JSObject TYPE = boundaryType(NativeTree.MATERIALIZE, HotReload.enabled());
     }
     private React() {}
     /** The version exported by the loaded {@code react} runtime, not a JX build constant. */
@@ -44,19 +45,37 @@ public final class React {
             imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom"))
     private static native Object batchedNative(Batch action);
     @JSFunctor interface Render extends JSObject { JSObject render(JSObject props); }
+    @JSFunctor interface ScopedRender extends JSObject { JSObject render(JSObject props, JSObject root); }
     @JSFunctor interface Handler extends JSObject { void handle(JSObject event); }
-    @JSFunctor interface FailureView extends JSObject { JSObject render(JSObject error); }
+    @JSFunctor interface FailureView extends JSObject { JSObject render(JSObject error, JSObject root); }
     @JSFunctor interface Detach extends JSObject { void run(); }
     @JSFunctor interface Attach extends JSObject { Detach attach(JSObject node); }
     @JSFunctor interface Compare extends JSObject { boolean same(Object previous, Object next); }
     static { Async.installRuntime(AsyncBridge.INSTANCE); }
     /** Framework wrappers keep Java children until their final reconciliation key is known. */
-    private record NativeDescription(Function<String, JSObject> build) implements View.ElementExtension {}
+    @FunctionalInterface private interface Description { int build(NativeTree tree, String path); }
+    private record NativeDescription(Description build) implements View.ElementExtension {
+        private NativeDescription(Description build) {
+            this.build = Objects.requireNonNull(build);
+            ViewConstruction.created(this);
+        }
+    }
     private record NativeElement(JSObject element) implements View.ElementExtension {
+        private NativeElement(JSObject element) {
+            this.element = Objects.requireNonNull(element);
+            ViewConstruction.created(this);
+        }
         @Override public String key() { return nativeKey(element); }
     }
-    private record NativePortal(JSObject element) implements View.Extension {
-        @Override public String key() { return nativeKey(element); }
+    private record NativePortal(View child, JSObject target, String path,
+            NativeTree.PortalSlot slot) implements View.Extension {
+        private NativePortal(View child, JSObject target, String path, NativeTree.PortalSlot slot) {
+            this.child = Objects.requireNonNull(child);
+            this.target = Objects.requireNonNull(target);
+            this.path = Objects.requireNonNull(path);
+            this.slot = Objects.requireNonNull(slot);
+            ViewConstruction.created(this);
+        }
     }
     /** Borrowed React node, including a deferred Flight child. It is not necessarily an element. */
     private record NativeChild(JSObject value) implements View.Extension {}
@@ -64,12 +83,19 @@ public final class React {
      * Like React itself, this does not catch event callbacks or asynchronous work. */
     public static View boundary(View child, Function<Throwable, View> fallback) {
         Objects.requireNonNull(fallback);
-        return new NativeDescription(path -> boundary(ErrorBoundaryType.TYPE,
-                element(child, path + "/content", path + "/content"), error -> {
-            Throwable javaError = JSExceptions.getJavaException(error);
-            return element(fallback.apply(javaError == null ? new IllegalStateException(errorMessage(error)) : javaError),
-                    path + "/fallback", path + "/fallback");
-        }));
+        return new NativeDescription((tree, path) -> {
+            String owner = HotReload.bindingOwner();
+            return tree.element(ErrorBoundaryType.TYPE, boundaryProps((error, root) -> {
+                Throwable javaError = JSExceptions.getJavaException(error);
+                // A native class invokes this callback later. Enter only a conversion
+                // scope; hooks/commits belong to the returned child components.
+                JSObject frame = HotReload.begin(owner + "/" + path + "/fallback", "", false, root);
+                try {
+                    return ReactCreations.render(() -> fallback.apply(javaError == null
+                            ? new IllegalStateException(errorMessage(error)) : javaError));
+                } finally { HotReload.end(frame); }
+            }), prepare(tree, child, path + "/content", path + "/content", null));
+        });
     }
     /** One commit measured by {@link #profiler}: React's {@code onRender} arguments. {@code phase}
      * is {@code mount}, {@code update} or {@code nested-update}; times are milliseconds. */
@@ -80,24 +106,26 @@ public final class React {
     public static View profiler(String id, Consumer<Profile> onRender, Object... children) {
         Objects.requireNonNull(id); Objects.requireNonNull(onRender);
         View child = Views.fragment(children);
-        return new NativeDescription(path -> profiler(id, (name, phase, actual, base, start, commit) ->
-                onRender.accept(new Profile(name, phase, actual, base, start, commit)),
-                element(child, path + "/profiler", path + "/profiler")));
+        return new NativeDescription((tree, path) -> tree.element(reactType("Profiler"),
+                profilerProps(id, (name, phase, actual, base, start, commit) ->
+                    onRender.accept(new Profile(name, phase, actual, base, start, commit))),
+                prepare(tree, child, path + "/profiler", path + "/profiler", null)));
     }
     /** React's {@code StrictMode} around part of a tree: development checks, including repeated
      * effect setup and cleanup, apply to the children only. */
     public static View strictMode(Object... children) {
         View child = Views.fragment(children);
-        return new NativeDescription(path -> strict(element(child, path + "/strict", path + "/strict")));
+        return new NativeDescription((tree, path) -> tree.element(reactType("StrictMode"), null,
+                prepare(tree, child, path + "/strict", path + "/strict", null)));
     }
     /** React's {@code Suspense}: shows {@code fallback} while a descendant is suspended, for
      * example in {@link Hooks#use(Promise)}, and the children once they can render. {@code fallback}
      * may be null to show nothing. */
     public static View suspense(View fallback, Object... children) {
         View child = Views.fragment(children);
-        return new NativeDescription(path -> suspenseNative(
-                element(fallback, path + "/fallback", path + "/fallback"),
-                element(child, path + "/content", path + "/content")));
+        return new NativeDescription((tree, path) -> tree.suspense(reactType("Suspense"), null,
+                prepare(tree, fallback, path + "/fallback", path + "/fallback", null),
+                prepare(tree, child, path + "/content", path + "/content", null)));
     }
     /** The JX promise that settles like a JavaScript promise or thenable, for browser APIs such as
      * {@code fetch}. A rejection that is not a Java exception becomes an {@link IllegalStateException}
@@ -155,8 +183,9 @@ public final class React {
      * the effects again. */
     public static View activity(boolean visible, Object... children) {
         View child = Views.fragment(children);
-        return new NativeDescription(path -> activityNative(visible ? "visible" : "hidden",
-                element(child, path + "/activity", path + "/activity")));
+        return new NativeDescription((tree, path) -> tree.element(reactType("Activity"),
+                activityProps(visible ? "visible" : "hidden"),
+                prepare(tree, child, path + "/activity", path + "/activity", null)));
     }
     /** Names and CSS classes of a {@link #viewTransition(ViewTransitionOptions, Object...)}; React's
      * {@code name}, {@code default}, {@code enter}, {@code exit}, {@code update} and {@code share}
@@ -169,12 +198,12 @@ public final class React {
      * animates between the old and the new picture. Browsers without view transitions apply the
      * update without animation. */
     public static View viewTransition(Object... children) { return viewTransition(new ViewTransitionOptions(null, null, null, null, null, null), children); }
-    /** As {@link #viewTransition(Object...)}, with a name and animation classes. The event
-     * callbacks of React's component are not offered. */
+    /** As {@link #viewTransition(Object...)}, with a name and literal animation classes.
+     * This source-compatible convenience predates the full typed options overload. */
     public static View viewTransition(ViewTransitionOptions options, Object... children) {
         Objects.requireNonNull(options);
         View child = Views.fragment(children);
-        return new NativeDescription(path -> {
+        return new NativeDescription((tree, path) -> {
             JSObject props = object();
             if (options.name() != null) set(props, "name", Interop.text(options.name()));
             if (options.defaultClass() != null) set(props, "default", Interop.text(options.defaultClass()));
@@ -182,8 +211,17 @@ public final class React {
             if (options.exit() != null) set(props, "exit", Interop.text(options.exit()));
             if (options.update() != null) set(props, "update", Interop.text(options.update()));
             if (options.share() != null) set(props, "share", Interop.text(options.share()));
-            return viewTransitionNative(props, element(child, path + "/transition", path + "/transition"));
+            return tree.element(reactType("ViewTransition"), props,
+                    prepare(tree, child, path + "/transition", path + "/transition", null));
         });
+    }
+    /** React's complete public ViewTransition options/callback surface. The separately
+     * documented animation handles expose a time-based subset of Web Animations. */
+    public static View viewTransition(ViewTransitions.Options options, Object... children) {
+        Objects.requireNonNull(options);
+        View child = Views.fragment(children);
+        return new NativeDescription((tree, path) -> tree.element(reactType("ViewTransition"), ViewTransitionBridge.props(options),
+                prepare(tree, child, path + "/transition", path + "/transition", null)));
     }
     /** React's {@code addTransitionType}: labels the running transition, so that CSS and view
      * transition classes can tell for example forward from backward navigation. Call it inside a
@@ -207,7 +245,8 @@ public final class React {
     public static View portal(DomElement target, Object... children) {
         if (!(Objects.requireNonNull(target) instanceof BrowserElement browser))
             throw new IllegalArgumentException("A portal target must be a DOM element of this renderer");
-        return new NativePortal(portal(element(Views.fragment(children)), browser.element));
+        return new NativePortal(Views.fragment(children), browser.element, HotReload.viewPath(),
+                new NativeTree.PortalSlot());
     }
     /** The document's body element, the usual target of a portal. */
     public static DomElement documentBody() { return new BrowserElement(body()); }
@@ -243,12 +282,18 @@ public final class React {
         Objects.requireNonNull(nativeComponent); Objects.requireNonNull(props);
         return new ComponentType<>(name, value -> new NativeElement(external(nativeComponent, Objects.requireNonNull(props.apply(value)))));
     }
-    /** Export once for use in an ordinary React tree. The decoder validates the foreign props schema. */
+    /** Export once for use in an ordinary React tree. The decoder validates the foreign props schema.
+     * In development, a mounted export has a caller-owned React lifetime and no qualified JX hot
+     * path. Checkpoint capture/replacement is refused until every such instance truly unmounts;
+     * Activity hiding is not unmounting. Ordinary React hooks and production rendering are unchanged. */
     public static <P> JSObject exportComponent(ComponentType<P> component, Function<JSObject, P> decode) {
         Objects.requireNonNull(component); Objects.requireNonNull(decode);
         Hooks.installRuntime(ReactHooks.INSTANCE);
-        Render render = props -> element(component.render(decode.apply(props)));
-        return nativeFunction(render);
+        Render render = props -> {
+            HotReload.exportedOwner();
+            return ReactCreations.render(() -> component.render(decode.apply(props)));
+        };
+        return nativeFunction(render, NativeTree.MATERIALIZE, component.name());
     }
     public static <P> Root mount(String elementId, ComponentType<P> component, P props) {
         return mount(elementId, component, props, false);
@@ -333,7 +378,10 @@ public final class React {
     }
     private static <P> Root mount(String elementId, ComponentType<P> component, P props, boolean strict, RootOptions options, boolean hydrate, ReactFormState formState) {
         Hooks.installRuntime(ReactHooks.INSTANCE);
-        JSObject child = component(new View.ComponentView<>(component, props, null), HotReload.rootPath(Objects.requireNonNull(elementId), component.name()), true);
+        NativeTree prepared = new NativeTree();
+        JSObject child = NativeTree.materialize(prepared.finish(component(prepared,
+                new View.ComponentView<>(component, props, null),
+                HotReload.rootPath(Objects.requireNonNull(elementId), component.name()), true, null)));
         JSObject token = HotReload.rootToken(elementId);
         JSObject tree = HotReload.ownedTree(strict ? strict(child) : child, token);
         // hydrateRoot takes the tree at creation; createRoot renders it afterwards.
@@ -354,53 +402,83 @@ public final class React {
     }
     /** Convert a view to an opaque native React element for framework-maintained interop bindings. */
     public static JSObject element(View view) {
+        return NativeTree.materialize(prepare(view));
+    }
+    /** Prepare only: the native component must materialize the result after Java unwinds. */
+    static JSObject prepare(View view) {
         String path = HotReload.viewPath();
-        return element(view, path, path);
+        return prepare(view, path, path);
     }
     /** Framework-only borrowed element from an already decoded Flight value. The adapter
      * checks React.isValidElement; no Java object is recovered from the native payload. */
     static View borrowedElement(JSObject element) { return new NativeElement(element); }
     static View borrowedChild(JSObject value) { return new NativeChild(value); }
-    private static JSObject element(View view, String position, String container) {
-        return element(view, position, container, null);
+    static JSObject prepare(View view, String position, String container) {
+        NativeTree tree = new NativeTree();
+        return tree.finish(prepare(tree, view, position, container, null));
     }
-    private static JSObject element(View view, String position, String container, String replacementKey) {
-        if (view == null) return null;
+    static int prepare(NativeTree tree, View view, String position, String container, String replacementKey) {
+        if (view == null) return tree.value(null);
+        if (HotReload.enabled() && !ReactCreations.neutral()) {
+            if (HotReload.bindingRoot() != null)
+                return HotViewBindings.prepare(tree, view, position, container, replacementKey);
+            return prepareDescription(tree, view, position, container, replacementKey);
+        }
+        if (replacementKey != null)
+            return withKey(tree, prepare(tree, view, position, container, null), replacementKey);
+        return ReactCreations.prepare(tree, view, () -> prepareDescription(tree, view, position, container, null));
+    }
+    static int prepareDescription(NativeTree tree, View view, String position, String container, String replacementKey) {
         String key = replacementKey == null ? Views.key(view) : replacementKey;
         // A keyed wrapper owns the same descendant checkpoint paths after reordering.
         // This is metadata only: never introduce an extra native Fragment boundary.
         String keyedPosition = key == null ? position : HotReload.keyedPosition(container, key);
         return switch (view) {
-            case View.Keyed keyed -> element(keyed.element(), position, container, replacementKey == null ? keyed.key() : replacementKey);
-            case View.Element element -> withKey(nativeElement(element.tag(), attributes(element.attributes()), children(element.children(), keyedPosition + "/element")), replacementKey);
-            case View.Text text -> nativeText(text.value());
-            case View.Fragment fragment -> withKey(fragment(children(fragment.children(), keyedPosition + "/fragment")), replacementKey);
-            case View.ComponentView<?> component -> component(component, HotReload.childPath(component.component().name(), key, position, container), false, key);
-            case View.ClassComponentView<?,?,?> component -> ReactClasses.element(component,
-                    HotReload.childPath(component.component().name(), key, position, container), key);
-            case View.ClassPropsView<?,?,?> component -> ReactClasses.element(component,
-                    HotReload.childPath(component.component().name(), key, position, container), key);
-            case View.Provider<?> provider -> withKey(provider(provider, keyedPosition), replacementKey);
-            case View.Empty empty -> null;
+            case View.Keyed keyed -> prepare(tree, keyed.element(), position, container, replacementKey == null ? keyed.key() : replacementKey);
+            case View.Element element -> withKey(tree, tree.element(org.teavm.jso.core.JSString.valueOf(element.tag()),
+                    attributes(element.attributes()), children(tree, element.children(), keyedPosition + "/element")), replacementKey);
+            case View.Text text -> tree.element(reactType("Fragment"), null,
+                    tree.value(org.teavm.jso.core.JSString.valueOf(text.value())));
+            case View.Fragment fragment -> withKey(tree, tree.element(reactType("Fragment"), null,
+                    children(tree, fragment.children(), keyedPosition + "/fragment")), replacementKey);
+            case View.ComponentView<?> component -> component(tree, component, childPath(component.component().name(), key, position, container), false, key);
+            case View.ClassComponentView<?,?,?> component -> ReactClasses.prepare(tree, component,
+                    childPath(component.component().name(), key, position, container), key);
+            case View.ClassPropsView<?,?,?> component -> ReactClasses.prepare(tree, component,
+                    childPath(component.component().name(), key, position, container), key);
+            case View.Provider<?> provider -> withKey(tree, provider(tree, provider, keyedPosition), replacementKey);
+            case View.Empty empty -> tree.value(null);
             // A real array, so React gives the collection one position and matches its items by key.
-            case View.Items items -> array(children(items.children(), position + "/items"), items.staticChildren());
+            case View.Items items -> tree.array(children(tree, items.children(), position + "/items"), items.staticChildren());
             case View.Extension extension -> {
-                if (extension instanceof jx.internal.DevelopmentText text) yield developmentText(text.id(), text.fallback());
-                if (extension instanceof NativeDescription description) yield withKey(description.build().apply(keyedPosition), replacementKey);
-                if (extension instanceof NativeElement nativeElement) yield withKey(nativeElement.element(), replacementKey);
-                if (extension instanceof NativePortal nativePortal) yield nativePortal.element();
-                if (extension instanceof NativeChild nativeChild) yield nativeChild.value();
+                if (extension instanceof jx.internal.DevelopmentText text) yield developmentText(tree, text.id(), text.fallback());
+                if (extension instanceof NativeChild nativeChild) yield tree.value(nativeChild.value());
+                if (extension instanceof NativeDescription description) yield withKey(tree, description.build().build(tree, keyedPosition), replacementKey);
+                if (extension instanceof NativeElement nativeElement) yield withKey(tree, tree.value(nativeElement.element()), replacementKey);
+                if (extension instanceof NativePortal portal) {
+                    if (HotReload.enabled() && !ReactCreations.neutral() && HotReload.bindingRoot() != null)
+                        yield tree.portal(prepare(tree, portal.child(), position + "/portal", position + "/portal", null),
+                                portal.target(), new NativeTree.PortalSlot());
+                    JSObject retained = portal.slot().value();
+                    if (retained != null) yield tree.value(retained);
+                    yield tree.portal(prepare(tree, portal.child(), portal.path(), portal.path(), null),
+                            portal.target(), portal.slot());
+                }
                 throw new IllegalArgumentException("Unsupported React view extension: " + extension.getClass().getName());
             }
         };
     }
-    private static Object[] children(List<View> views, String container) {
-        Object[] children = new Object[views.size()];
+    static boolean opaqueElement(View view) { return view instanceof NativeElement; }
+    private static String childPath(String name, String key, String position, String container) {
+        return ReactCreations.neutral() ? "" : HotReload.childPath(name, key, position, container);
+    }
+    private static int[] children(NativeTree tree, List<View> views, String container) {
+        int[] children = new int[views.size()];
         for (int i = 0; i < children.length; i++) {
             // Text stays a plain string child: title, style, option and textarea accept nothing else.
-            children[i] = views.get(i) instanceof View.Empty ? null : views.get(i) instanceof View.Text text
-                    ? org.teavm.jso.core.JSString.valueOf(text.value())
-                    : element(views.get(i), container + "/" + i, container);
+            children[i] = views.get(i) instanceof View.Empty ? tree.value(null) : views.get(i) instanceof View.Text text
+                    ? tree.value(org.teavm.jso.core.JSString.valueOf(text.value()))
+                    : prepare(tree, views.get(i), container + "/" + i, container, null);
         }
         return children;
     }
@@ -426,28 +504,39 @@ public final class React {
         }
         return result;
     }
-    @JSBody(params = {"id", "fallback"}, script = "var hot = globalThis.__JX_HOT__; return hot && hot.text ? React.createElement(hot.text.component, {id: id, fallback: fallback}) : fallback;",
-            imports = @JSBodyImport(alias = "React", fromModule = "react"))
-    private static native JSObject developmentText(String id, String fallback);
-
-    private static <P> JSObject component(View.ComponentView<P> view, String path, boolean root) {
-        return component(view, path, root, view.key());
+    private static int developmentText(NativeTree tree, String id, String fallback) {
+        JSObject component = developmentTextType();
+        return component == null ? tree.value(org.teavm.jso.core.JSString.valueOf(fallback))
+                : tree.element(component, developmentTextProps(id, fallback));
     }
-    private static <P> JSObject component(View.ComponentView<P> view, String path, boolean root, String key) {
+    @JSBody(script = "var hot = globalThis.__JX_HOT__; return hot && hot.text ? hot.text.component : null;")
+    private static native JSObject developmentTextType();
+    @JSBody(params = {"id", "fallback"}, script = "return {id: id, fallback: fallback};")
+    private static native JSObject developmentTextProps(String id, String fallback);
+
+    private static <P> int component(NativeTree tree, View.ComponentView<P> view, String path, boolean root, String key) {
         ComponentType<P> descriptor = view.component();
-        Render render = props -> {
-            JSObject frame = HotReload.begin(readPath(props), descriptor.stateSignature(), readRoot(props));
+        ScopedRender render = (props, rootToken) -> {
+            JSObject frame = HotReload.begin(readPath(props), descriptor.stateSignature(), readRoot(props), rootToken);
             try {
-                JSObject result = element(descriptor.render(Interop.value(readProps(props))));
+                JSObject result = ReactCreations.render(() -> descriptor.render(Interop.value(readProps(props))));
                 HotReload.commit(frame);
                 return result;
             } finally { HotReload.end(frame); }
         };
         var propsEqual = descriptor.propsEqual();
         Compare compare = propsEqual == null ? null : (previous, next) -> propsEqual.test(Interop.value(previous), Interop.value(next));
-        return nativeComponent(function(COMPONENTS, descriptor, render, compare, descriptor.name()), view.props(), key, path, root);
+        return tree.element(function(COMPONENTS, descriptor, render, compare, descriptor.name(), NativeTree.MATERIALIZE, HotReload.enabled()),
+                componentProps(view.props(), key, path, root));
     }
-    private static <T> JSObject provider(View.Provider<T> provider, String path) { return provider(context(provider.context()), provider.value(), Interop.scalar(provider.value()), children(provider.children(), path + "/provider")); }
+    private static <T> int provider(NativeTree tree, View.Provider<T> provider, String path) {
+        return tree.element(providerType(context(provider.context())),
+                providerProps(provider.value(), Interop.scalar(provider.value())),
+                children(tree, provider.children(), path + "/provider"));
+    }
+    static int withKey(NativeTree tree, int element, String key) {
+        return key == null ? element : tree.copy(element, keyProps(key));
+    }
     static JSObject context(Context<?> context) { return cachedContext(CONTEXTS, context, context.defaultValue()); }
 
     private static final class BrowserElement implements DomElement {
@@ -464,16 +553,39 @@ public final class React {
     }
 
     private static final class BrowserTarget implements EventTarget {
+        // Native nodes are weak keys; neither the cache nor a rebuilt TeaVM
+        // generation owns the application's DOM lifetime.
+        private static final JSObject TARGETS = weakMap();
         private final JSObject element;
         BrowserTarget(JSObject element) { this.element = element; }
+        static BrowserTarget of(JSObject element) {
+            Object existing = lookup(TARGETS, element);
+            if (existing instanceof BrowserTarget target) return target;
+            if (existing != null) throw new IllegalStateException("Invalid native event target mapping");
+            BrowserTarget target = new BrowserTarget(element);
+            remember(TARGETS, element, target);
+            return target;
+        }
         @Override public String tagName() { return text(element, "tagName"); }
         @Override public String id() { return text(element, "id"); }
         @Override public String value() { return text(element, "value"); }
         @Override public boolean checked() { return flag(element, "checked"); }
+        @Override public List<FormData.File> files(int maxFiles) { return FileSnapshots.capture(selectedFiles(element), maxFiles); }
         @Override public String attribute(String name) { return attribute(element, name); }
         @Override public double currentTime() { return number(element, "currentTime"); }
         @Override public boolean paused() { return flag(element, "paused"); }
         @JSBody(params = {"element", "name"}, script = "var value = element.getAttribute ? element.getAttribute(name) : null; return value == null ? '' : String(value);") private static native String attribute(JSObject element, String name);
+        @JSBody(params = "element", script = """
+            // A form can expose a named control as form.files. Only the input's native
+            // getter denotes a selection; its brand check also accepts other realms.
+            try { return Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files').get.call(element); }
+            catch (error) { if (error instanceof TypeError) return null; throw error; }
+            """)
+        private static native JSObject selectedFiles(JSObject element);
+        @JSBody(params = {"cache", "element"}, script = "return cache.get(element) || null;")
+        private static native Object lookup(JSObject cache, JSObject element);
+        @JSBody(params = {"cache", "element", "target"}, script = "cache.set(element, target);")
+        private static native void remember(JSObject cache, JSObject element, Object target);
     }
 
     private static final class BrowserEvent implements Event {
@@ -484,6 +596,10 @@ public final class React {
         @Override public EventTarget currentTarget() { return target("currentTarget"); }
         @Override public EventTarget relatedTarget() { return target("relatedTarget"); }
         @Override public double timeStamp() { return number(event, "timeStamp"); }
+        @Override public boolean bubbles() { return flag(event, "bubbles"); }
+        @Override public boolean cancelable() { return flag(event, "cancelable"); }
+        @Override public int eventPhase() { return (int) number(event, "eventPhase"); }
+        @Override public boolean isTrusted() { return flag(event, "isTrusted"); }
         @Override public String targetValue() { return targetValue(event); }
         @Override public boolean targetChecked() { return targetChecked(event); }
         @Override public boolean shiftKey() { return flag(event, "shiftKey"); }
@@ -512,15 +628,18 @@ public final class React {
         @Override public String data() { return text(event, "data"); }
         @Override public String transferData(String format) { return transferData(event, java.util.Objects.requireNonNull(format)); }
         @Override public void setTransferData(String format, String value) { setTransferData(event, java.util.Objects.requireNonNull(format), java.util.Objects.requireNonNull(value)); }
+        @Override public List<FormData.File> transferFiles(int maxFiles) { return FileSnapshots.capture(transferFiles(event), maxFiles); }
         @Override public String animationName() { return text(event, "animationName"); }
         @Override public String propertyName() { return text(event, "propertyName"); }
         @Override public double elapsedTime() { return number(event, "elapsedTime"); }
         @Override public void preventDefault() { preventDefault(event); }
         @Override public void stopPropagation() { stopPropagation(event); }
         @Override public boolean defaultPrevented() { return flag(event, "defaultPrevented"); }
+        @Override public boolean isDefaultPrevented() { return isDefaultPrevented(event); }
+        @Override public boolean isPropagationStopped() { return isPropagationStopped(event); }
         private EventTarget target(String name) {
             JSObject element = member(event, name);
-            return element == null ? null : new BrowserTarget(element);
+            return element == null ? null : BrowserTarget.of(element);
         }
         private java.util.List<Touch> touches(String name) {
             int count = touchCount(event, name);
@@ -538,8 +657,12 @@ public final class React {
         @JSBody(params = {"event", "name", "index", "field"}, script = "var value = event[name][index][field]; return typeof value === 'number' ? value : 0;") private static native double touchNumber(JSObject event, String name, int index, String field);
         @JSBody(params = {"event", "format"}, script = "var transfer = event.clipboardData || event.dataTransfer; return transfer ? String(transfer.getData(format) || '') : '';") private static native String transferData(JSObject event, String format);
         @JSBody(params = {"event", "format", "value"}, script = "var transfer = event.clipboardData || event.dataTransfer; if (transfer) transfer.setData(format, value);") private static native void setTransferData(JSObject event, String format, String value);
+        @JSBody(params = "event", script = "var transfer = event.clipboardData || event.dataTransfer; return transfer && transfer.files != null ? transfer.files : null;")
+        private static native JSObject transferFiles(JSObject event);
         @JSBody(params = "event", script = "event.preventDefault();") private static native void preventDefault(JSObject event);
         @JSBody(params = "event", script = "event.stopPropagation();") private static native void stopPropagation(JSObject event);
+        @JSBody(params = "event", script = "return event.isDefaultPrevented();") private static native boolean isDefaultPrevented(JSObject event);
+        @JSBody(params = "event", script = "return event.isPropagationStopped();") private static native boolean isPropagationStopped(JSObject event);
     }
     @JSBody(params = {"object", "name"}, script = "var value = object[name]; return value == null ? '' : String(value);") private static native String text(JSObject object, String name);
     @JSBody(params = {"object", "name"}, script = "var value = object[name]; return typeof value === 'number' && isFinite(value) ? value : 0;") private static native double number(JSObject object, String name);
@@ -547,38 +670,34 @@ public final class React {
     @JSBody(script = "return new WeakMap();") private static native JSObject weakMap();
     // One function per ref object or callback, so React re-attaches only when the ref itself changes.
     @JSBody(params = {"cache", "ref", "attach"}, script = "var fn = cache.get(ref); if (!fn) { fn = function(node) { var cleanup = attach(node); return cleanup === null ? undefined : cleanup; }; cache.set(ref, fn); } return fn;") private static native JSObject refFunction(JSObject cache, Object ref, Attach attach);
-    @JSBody(params = "render", script = "return render;") private static native JSObject nativeFunction(Render render);
-    @JSBody(script = "function Boundary(props) { React.Component.call(this, props); this.state = {error: null}; } Boundary.prototype = Object.create(React.Component.prototype); Boundary.prototype.constructor = Boundary; Boundary.getDerivedStateFromError = function(error) { return {error: error}; }; Boundary.prototype.render = function() { return this.state.error === null ? this.props.children : this.props.fallback(this.state.error); }; return Boundary;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject boundaryType();
-    @JSBody(params = {"type", "child", "fallback"}, script = "return React.createElement(type, {fallback: fallback}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject boundary(JSObject type, JSObject child, FailureView fallback);
-    @JSBody(params = {"id", "onRender", "child"}, script = "return React.createElement(React.Profiler, {id: id, onRender: function(id, phase, actual, base, start, commit) { onRender(id, phase, actual, base, start, commit); }}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject profiler(String id, OnRender onRender, JSObject child);
-    @JSBody(params = {"child", "target"}, script = "return ReactDOM.createPortal(child, target);", imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom")) private static native JSObject portal(JSObject child, JSObject target);
+    @JSBody(params = {"render", "materialize", "name"}, script = "var fn = function(props) { return materialize(render(props)); }; Object.defineProperty(fn, 'name', {value: name, configurable: true}); fn.displayName = name; return fn;")
+    private static native JSObject nativeFunction(Render render, JSObject materialize, String name);
+    @JSBody(params = {"materialize", "hot"}, script = "function Boundary(props) { React.Component.call(this, props); this.state = {error: null}; } Boundary.prototype = Object.create(React.Component.prototype); Boundary.prototype.constructor = Boundary; if (hot) Boundary.contextType = globalThis.__JX_HOT__.classRootContext; Boundary.getDerivedStateFromError = function(error) { return {error: error}; }; Boundary.prototype.render = function() { return this.state.error === null ? this.props.children : materialize(this.props.fallback(this.state.error, hot ? this.context : null)); }; return Boundary;", imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    private static native JSObject boundaryType(JSObject materialize, boolean hot);
+    @JSBody(params = "fallback", script = "return {fallback: fallback};") private static native JSObject boundaryProps(FailureView fallback);
+    @JSBody(params = {"id", "onRender"}, script = "return {id: id, onRender: function(id, phase, actual, base, start, commit) { onRender(id, phase, actual, base, start, commit); }};") private static native JSObject profilerProps(String id, OnRender onRender);
     @JSBody(params = "action", script = "React.startTransition(function() { action(); });", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void startTransitionNative(Detach action);
     @JSBody(script = "return document.body;") private static native JSObject body();
     @JSBody(params = "action", script = "ReactDOM.flushSync(function() { action(); });", imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom")) private static native void flushSyncNative(Detach action);
     @JSBody(params = "error", script = "return String(error && error.message || error);") private static native String errorMessage(JSObject error);
     @JSBody(params = {"type", "props"}, script = "return React.createElement(type, props);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject external(JSObject type, JSObject props);
     @JSBody(script = "return {};") private static native JSObject object();
-    // Authored fixed siblings use React's ordinary variadic element API for key validation.
-    // Only its children array is returned; the temporary description is never rendered.
-    // A dynamic collection does not take this path and retains React's missing-key checks.
-    @JSBody(params = {"items", "fixed"}, script = "var values = Array.prototype.slice.call(items); return fixed && values.length > 1 ? React.createElement.apply(null, [React.Fragment, null].concat(values)).props.children : values;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject array(Object[] items, boolean fixed);
     @JSBody(params = {"object", "name", "value"}, script = "object[name] = value;") private static native void set(JSObject object, String name, JSObject value);
     @JSBody(params = {"object", "name", "value"}, script = "object[name] = value;") private static native void setNative(JSObject object, String name, JSObject value);
     @JSBody(params = {"object", "name", "handler"}, script = "object[name] = handler;") private static native void setHandler(JSObject object, String name, Handler handler);
     // A memoized descriptor becomes React.memo. The comparison also requires the same hot-reload
     // position, which is part of the native props but not of the component's own props.
-    @JSBody(params = {"cache", "descriptor", "render", "compare", "name"}, script = "var fn = cache.get(descriptor); if (!fn) { fn = render; fn.displayName = name; if (compare) fn = React.memo(fn, function(previous, next) { return previous.jxPath === next.jxPath && previous.jxRoot === next.jxRoot && compare(previous.value, next.value); }); cache.set(descriptor, fn); } return fn;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject function(JSObject cache, Object descriptor, Render render, Compare compare, String name);
+    @JSBody(params = {"cache", "descriptor", "render", "compare", "name", "materialize", "hot"}, script = "var fn = cache.get(descriptor); if (!fn) { fn = function(props) { var root = hot ? React.useContext(globalThis.__JX_HOT__.classRootContext) : null; return materialize(render(props, root)); }; Object.defineProperty(fn, 'name', {value: name, configurable: true}); fn.displayName = name; if (compare) fn = React.memo(fn, function(previous, next) { return previous.jxPath === next.jxPath && previous.jxRoot === next.jxRoot && compare(previous.value, next.value); }); cache.set(descriptor, fn); } return fn;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject function(JSObject cache, Object descriptor, ScopedRender render, Compare compare, String name, JSObject materialize, boolean hot);
     @JSBody(params = {"cache", "descriptor", "value"}, script = "var context = cache.get(descriptor); if (!context) { context = React.createContext(value); context.jxProvider = function(props) { var stable = React.useMemo(function() { return props.value; }, [props.identity]); return React.createElement(context.Provider, {value: stable}, props.children); }; cache.set(descriptor, context); } return context;", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject cachedContext(JSObject cache, Object descriptor, Object value);
-    @JSBody(params = {"component", "props", "key", "path", "root"}, script = "var values = {value: props, jxPath: path, jxRoot: root}; if (key !== null) values.key = key; return React.createElement(component, values);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject nativeComponent(JSObject component, Object props, String key, String path, boolean root);
+    @JSBody(params = {"props", "key", "path", "root"}, script = "var values = {value: props, jxPath: path, jxRoot: root}; if (key !== null) values.key = key; return values;") private static native JSObject componentProps(Object props, String key, String path, boolean root);
     @JSBody(params = "props", script = "return props.value;") private static native Object readProps(JSObject props);
     @JSBody(params = "props", script = "return props.jxPath;") private static native String readPath(JSObject props);
     @JSBody(params = "props", script = "return !!props.jxRoot;") private static native boolean readRoot(JSObject props);
-    @JSBody(params = {"tag", "props", "children"}, script = "return React.createElement.apply(null, [tag, props].concat(children));", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject nativeElement(String tag, JSObject props, Object[] children);
-    @JSBody(params = "text", script = "return React.createElement(React.Fragment, null, text);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject nativeText(String text);
-    @JSBody(params = "children", script = "return React.createElement.apply(null, [React.Fragment, null].concat(children));", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject fragment(Object[] children);
-    @JSBody(params = {"element", "key"}, script = "return key === null ? element : React.cloneElement(element, {key: key});", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject withKey(JSObject element, String key);
+    @JSBody(params = "name", script = "return React[name];", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject reactType(String name);
+    @JSBody(params = "key", script = "return {key: key};") private static native JSObject keyProps(String key);
     @JSBody(params = "element", script = "return element.key == null ? null : String(element.key);") private static native String nativeKey(JSObject element);
-    @JSBody(params = {"context", "value", "identity", "children"}, script = "return React.createElement.apply(null, [context.jxProvider, {value: value, identity: identity}].concat(children));", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject provider(JSObject context, Object value, JSObject identity, Object[] children);
+    @JSBody(params = "context", script = "return context.jxProvider;") private static native JSObject providerType(JSObject context);
+    @JSBody(params = {"value", "identity"}, script = "return {value: value, identity: identity};") private static native JSObject providerProps(Object value, JSObject identity);
     @JSBody(params = "error", script = "var cause = error && error.cause; return cause && typeof cause === 'object' ? cause : null;") private static native JSObject errorCause(JSObject error);
     @JSBody(params = {"elementId", "tree", "prefix", "caught", "uncaught", "recoverable", "formState"}, script = "var element = document.getElementById(elementId); if (!element) throw new Error('Missing React root: ' + elementId);"
             + " var stack = function(info) { return info && info.componentStack ? String(info.componentStack) : ''; };"
@@ -591,9 +710,7 @@ public final class React {
             + " if (uncaught || hotFail || (hot && hot.enabled)) options.onUncaughtError = function(error, info) { if (hotFail) hotFail(error); if (uncaught) uncaught(error, stack(info)); else if (typeof reportError === 'function') reportError(error); else console.error(error); };"
             + " return tree === null ? ReactDOM.createRoot(element, options) : ReactDOM.hydrateRoot(element, tree, options);", imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom/client"))
     private static native JSObject createRoot(String elementId, JSObject tree, String prefix, ErrorReport caught, ErrorReport uncaught, ErrorReport recoverable, JSObject formState);
-    @JSBody(params = {"fallback", "child"}, script = "return React.createElement(React.Suspense, {fallback: fallback}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject suspenseNative(JSObject fallback, JSObject child);
-    @JSBody(params = {"mode", "child"}, script = "return React.createElement(React.Activity, {mode: mode}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject activityNative(String mode, JSObject child);
-    @JSBody(params = {"props", "child"}, script = "return React.createElement(React.ViewTransition, props, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject viewTransitionNative(JSObject props, JSObject child);
+    @JSBody(params = "mode", script = "return {mode: mode};") private static native JSObject activityProps(String mode);
     @JSBody(params = "type", script = "React.addTransitionType(type);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native void addTransitionTypeNative(String type);
     @JSBody(params = "form", script = "ReactDOM.requestFormReset(form);", imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom")) private static native void requestFormResetNative(JSObject form);
     @JSFunctor interface PromiseAction extends JSObject { JSObject run(); }

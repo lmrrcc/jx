@@ -189,7 +189,7 @@ hot state remains separate work.
 props, state and third `nextContext` argument to a typed callback. The callback
 also receives the current Java peer, whose `props()`, `state()` and constructor
 context reader still expose the current instance values during this decision.
-Declare the returned immutable descriptor once to preserve component identity.
+Declare the returned descriptor once to preserve component identity.
 The context must be the same `Context<T>` instance declared by that descriptor;
 the pending value may be null.
 
@@ -225,7 +225,7 @@ For typed pending context, compose `withContextWillReceiveProps(context, variant
 callback)` or `withContextWillUpdate(context, variant, callback)`, choosing
 `LegacyVariant.DEPRECATED` or `UNSAFE`. The context must be the exact instance
 declared by the descriptor. A policy replaces only the selected peer callback;
-the other spelling and all descriptor settings survive. Keep the immutable
+the other spelling and all descriptor settings survive. Keep the returned
 descriptor stable across renders. Current props, state and context remain on
 the peer while callback arguments describe pending values.
 
@@ -243,10 +243,33 @@ separate [compiler evidence](evidence/class-legacy-lifecycles.md#direct-jx-autho
 including composition with defaults. Neither slice adds a checkpoint guarantee
 or establishes native IDE qualification.
 
+### Updating defaults on a class identity
+
+`descriptor.setDefaultProps(input)` updates the public native constructor defaults
+while keeping the descriptor and mounted class identities. Passing null removes
+defaults; a null property inside `ClassProps` remains an explicit property value.
+The call itself schedules no render. Use it on the renderer thread outside render
+and pure updater functions. This is type-wide configuration and must not contain
+per-request or per-user state in a shared server module.
+
+`withDefaultProps` and the other descriptor modifiers still produce new identities,
+copying the current defaults. Their subsequent mutations are independent. Existing
+element props are not rewritten: React decides whether unresolved inputs need the
+current defaults when it processes a later update. Its public constructor property
+is assigned before the Java metadata snapshot changes. An invalid schema, locked
+property or foreign accessor is rejected without changing that Java snapshot or
+invoking a foreign setter. The renderer does not retain mounted instances through
+the type's defaults adapter.
+
+This runtime slice and its compiling Java consumer are **prepared, unqualified**;
+see [live defaults evidence](evidence/class-live-defaults.md). It does not translate
+ordinary assignment to a `.jx` static field into a renderer update, and adds no
+checkpoint or browser-compatibility claim before qualification.
+
 ### State derived from class props
 
 `descriptor.withDerivedStateFromProps((nextProps, pendingState) -> patch)` adds
-React's native static `getDerivedStateFromProps`. It returns a new immutable
+React's native static `getDerivedStateFromProps`. It returns a distinct
 descriptor, so declare the result once to keep component identity stable.
 Existing context, factory, Pure and lifecycle settings are preserved.
 
@@ -695,6 +718,49 @@ Typed candidate decoder validation before teardown is separate planned work.
 The candidate constructors start with a deliberately different value, so restored
 null is distinguished from resetting to a constructor default.
 
+The [Pure checkpoint extension](evidence/pure-class-checkpoint.md) preserves
+React's own shallow comparison on `d2bc44c`. Default Pure classes receive stable
+framework props and no artificial should-update policy. An unchanged-fields
+bailout keeps the same checkpoint under the required immutable state/codec
+contract. Explicit custom policies retain the exact-owner path and React's own
+warning. Five focused native-control cases and the preceding 39 runtime cases pass
+on Chrome, including queued callbacks, context, derivation, independent-generation
+restoration and external-root rejection. Hidden updates and unmatched discarded
+attempts remain conservatively rejected. Mutation, full integration and release
+verification are pending; candidate decoder preflight is still separate.
+
+A [native hidden-commit investigation](evidence/hidden-class-commit-signals.md)
+passes three focused Chrome controls. A suspended class can expose speculative
+state 99 while its retained descendant commits DOM state 2; both enclosing
+Profilers then fire and observe 99. Hidden skipped own updates provide neither
+an owner insertion effect nor a class commit callback. These probes establish
+why subtree profiling and live state sampling cannot qualify those checkpoints;
+hidden support remains open and capture still rejects unproved updates.
+
+The explicit [candidate preflight slice](evidence/class-checkpoint-preflight.md)
+validates captured class state in the new generation before the actual development
+loader disposes the old root. `ClassCheckpointRegistry` selects a declared
+descriptor by checkpoint signature/schema, decodes and validates its exact state
+contract without constructing a peer. An exported `JxClassCheckpoints.validate`
+uses `ClassCheckpointPreflight`; the application provides a neutral TeaVM entry
+class so export calls do not initialize its startup class. Missing or rejecting
+registries leave the old DOM and event handlers live, and a corrected generation
+captures their latest state. This explicit setup has local JVM, ESM and actual
+Maven-bootstrap evidence on `a3c1539`; the subsequent
+[protocol-4 integration](evidence/class-checkpoint-hot-integration.md) passed 208 JVM,
+71 runtime and five actual Maven-bootstrap checks. Automatic compiler discovery,
+mutation/integration gate and publication remain pending.
+It does not sandbox arbitrary application initializers or qualify hidden commits.
+
+The [functional boundary ownership correction](evidence/hot-boundary-ownership.md)
+uses protocol 5. Fallback conversion inherits its exact receiving position and
+public root context. Functional instance registration survives Activity disconnection
+until actual unmount; capture rejects external or disconnected owners and duplicate
+paths instead of losing one owner's state. The isolated slice passes 126 JVM and all
+75 runtime checks, including two independent boundary counters restored through a
+new TeaVM generation and portal placement. Frameless exported-wrapper hook
+preservation remains separate; this does not infer root ownership from DOM paths.
+
 ## Runtime metadata and test scopes
 
 The R-29 APIs below have compiling consumers and differential evidence:
@@ -907,3 +973,16 @@ conversion. DataView accepts arbitrary byte lengths. Public operations address
 unsigned bytes within the span; typed element access, resizing, shared memory,
 nullable slots and collection graphs remain separate work. See the
 [additional kinds and actual Flight proof](evidence/flight-binary-kinds.md).
+## ViewTransition options and browser animation handles
+
+`React.viewTransition(ViewTransitions.Options, children)` adds typed class maps,
+all four native callbacks, name identity tokens and refs. The original
+`React.ViewTransitionOptions` constructor remains source-compatible. Callbacks receive
+an immutable type list and return a nullable cleanup `Runnable`; React owns their
+timing. Exceptions propagate to the same native promise/error reporting path.
+
+The instance exposes typed handles for React's public pseudo-element operations.
+The accompanying animation API covers a documented time-based WAAPI subset;
+handles are generation-local, owned animations require cancellation, and no animation
+is a hot checkpoint value. Object-name pseudo helpers have an observed limitation
+in the pinned React runtime. See the [contract, real Java consumers and evidence](evidence/view-transition-options.md).

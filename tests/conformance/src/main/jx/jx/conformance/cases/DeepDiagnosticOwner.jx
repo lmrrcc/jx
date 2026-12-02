@@ -1,0 +1,13 @@
+package jx.conformance.cases;
+
+import jx.*;
+
+@Component
+public final class DeepDiagnosticOwner {
+    public static View render() {
+        View nested = <DiagnosticOwner id="deep-owner-stack" />;
+        for (int index = 0; index < 48; index++)
+            nested = Views.element("div", Attributes.create(), nested);
+        return nested;
+    }
+}

@@ -11,7 +11,7 @@ import java.util.function.Function;
  * Constructors and field readers must be pure. No reflective field access is used. */
 public final class ClassSchema<T> {
     /** The renderer's scalar/opaque boundary. */
-    public enum Kind { INTEGER, LONG, DOUBLE, FLOAT, BOOLEAN, STRING, REFERENCE }
+    public enum Kind { INTEGER, LONG, DOUBLE, FLOAT, BOOLEAN, STRING, REFERENCE, BYTE, SHORT, CHARACTER }
 
     /** A checked field-value codec. Reference decoders must check the concrete Java type and
      * return the same instance; they must not clone values or substitute equals(). */
@@ -35,6 +35,22 @@ public final class ClassSchema<T> {
             return decoded;
         }
     }
+    /** Signed eight-bit Java value, represented by an exact JavaScript number. */
+    public static final ValueType<Byte> BYTE = new ValueType<>(Kind.BYTE, value -> {
+        if (value instanceof Byte number) return number;
+        throw invalid(Kind.BYTE);
+    }, false);
+    /** Signed sixteen-bit Java value, represented by an exact JavaScript number. */
+    public static final ValueType<Short> SHORT = new ValueType<>(Kind.SHORT, value -> {
+        if (value instanceof Short number) return number;
+        throw invalid(Kind.SHORT);
+    }, false);
+    /** One UTF-16 code unit, represented by a JavaScript string of length one.
+     * A surrogate code unit is preserved; this is not a Unicode code-point type. */
+    public static final ValueType<Character> CHARACTER = new ValueType<>(Kind.CHARACTER, value -> {
+        if (value instanceof Character character) return character;
+        throw invalid(Kind.CHARACTER);
+    }, false);
     public static final ValueType<Integer> INTEGER = new ValueType<>(Kind.INTEGER, value -> {
         if (value instanceof Integer number) return number;
         throw invalid(Kind.INTEGER);

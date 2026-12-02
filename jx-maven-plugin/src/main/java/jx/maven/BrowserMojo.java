@@ -61,10 +61,12 @@ public final class BrowserMojo extends AbstractMojo {
                 }
             }
             String bootstrap = hotReload
-                    ? "import { assertHotRuntime, compiledHotRuntimeVersion } from './hot-protocol.mjs';\n"
+                    ? "import * as compiled from " + quote(imported) + ";\n"
+                      + "import { assertHotRuntime, compiledHotRuntimeVersion, compiledClassCheckpointPreflight } from './hot-protocol.mjs';\n"
                       + "const hotRuntimeVersion = compiledHotRuntimeVersion(JxHotRuntime);\n"
-                      + "export { main, hotRuntimeVersion };\nassertHotRuntime(hotRuntimeVersion);\nconst hot = globalThis.__JX_HOT__;\n"
-                      + "if (!hot?.defer && !hot?.initialized) { if (hot?.boot) hot.boot(main).catch(console.error); else main(); }\n"
+                      + "const preflightClasses = compiledClassCheckpointPreflight(Reflect.get(compiled, 'JxClassCheckpoints'));\n"
+                      + "export { main, hotRuntimeVersion, preflightClasses };\nassertHotRuntime(hotRuntimeVersion);\nconst hot = globalThis.__JX_HOT__;\n"
+                      + "if (!hot?.defer && !hot?.initialized) { if (hot?.boot) hot.boot(main, undefined, preflightClasses).catch(console.error); else main(); }\n"
                     : "main();\n";
             Files.writeString(entry, "// Generated framework bootstrap; application behavior is Java.\nimport { "
                     + (hotReload ? "main, JxHotRuntime" : "main") + " } from "

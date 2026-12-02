@@ -25,6 +25,7 @@
     <module>jx-language-server</module>
     <module>proof/react-bridge</module>
     <module>tests/runtime-browser</module>
+    <module>tests/checkpoint-authoring</module>
     <module>tests/conformance</module>
     <module>tests/lazy-boundary/contract</module>
     <module>tests/lazy-boundary/module</module>

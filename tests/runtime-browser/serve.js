@@ -5,7 +5,9 @@ const assets = new Map([
   ['/', ['tests/runtime-browser/index.html', 'text/html']],
   ['/hot', ['tests/runtime-browser/hot.html', 'text/html']],
   ['/application.js', ['tests/runtime-browser/target/site/application.js', 'text/javascript']],
-  ['/application.js.map', ['tests/runtime-browser/target/site/application.js.map', 'application/json']]
+  ['/application.js.map', ['tests/runtime-browser/target/site/application.js.map', 'application/json']],
+  ['/maven-application.js', ['tests/runtime-browser/target/preflight-maven-site/application.js', 'text/javascript']],
+  ['/maven-vendor.js', ['tests/runtime-browser/target/preflight-maven-site/jx-vendor.js', 'text/javascript']]
 ]);
 const resourceRequests = new Set();
 let resourceClosed = 0;
@@ -19,6 +21,18 @@ const server = createServer(async (req, res) => {
     resourceRequests.add(res);
     const deadline = setTimeout(() => res.destroy(), 10_000);
     res.once('close', () => {clearTimeout(deadline); resourceRequests.delete(res); resourceClosed++;});
+    return;
+  }
+  if (path === '/maven-entry.js') {
+    res.writeHead(200, {'Content-Type': 'text/javascript'}).end(`
+      import '/maven-vendor.js';
+      const hot = globalThis.__JX_HOT__, previous = hot.defer;
+      hot.defer = true;
+      try { await import('/maven-application.js' + new URL(import.meta.url).search); }
+      finally { hot.defer = previous; }
+      const {main, hotRuntimeVersion, preflightClasses} = globalThis.__JX_BUNDLE__;
+      export {main, hotRuntimeVersion, preflightClasses};
+    `);
     return;
   }
   if (path === '/api/value') {res.writeHead(200, {'Content-Type': 'application/json'}).end('{"title":"ready","version":7,"completed":true,"items":[{"title":"nested"}]}'); return;}
