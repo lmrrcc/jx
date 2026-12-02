@@ -753,3 +753,157 @@ The compiling consumer in `tests/conformance/src/main/java/jx/conformance/Utilit
 mounts and disposes a root with `act`, releases an asynchronous gate, verifies an
 effect that schedules another state change, and exercises rejected and nested
 scopes. `ReactTesting` is intended for development tests, not application handlers.
+
+## Typed Server Functions
+
+`WireCodec<T>`, `ServerFunction<I,O>` and `ServerFormAction<S>` are explicit
+portable contracts. Framework adapters bind native Flight references through
+`ReactServerFunctions`; ordinary Java application code calls the typed handle or
+passes its server form action to `Hooks.useActionState`. The server receives a
+fresh verified invocation context and validates all client-owned inputs. A function
+ID, previous UI state or hidden field never establishes authorization.
+
+This first protocol carries bounded codec strings and native text FormData through
+actual React Server Functions. It does not claim general Flight serialization,
+production authentication, HTTP uploads or G0 Spring integration. See the [consumer, boundaries and evidence](evidence/server-functions.md)
+and the [implementation plan](evidence/server-functions-plan.md).
+
+The subsequent [postback boundary](evidence/server-form-postback.md) carries the
+native Server Function unchanged through `useActionState(action, initial, permalink)`
+and passes React's formState to matching SSR/hydration. It can submit through a
+native POST before hydration. A client callback instead uses
+`useActionStateAsync(action::call, initial)`; React can queue its form events while
+hydration is suspended, then invoke the server with captured FormData and the
+preceding result. The [replay consumer](evidence/server-form-progressive-replay.md)
+proves that distinct path. A client callback does not inherit the native server
+function's no-JavaScript POST/permalink metadata.
+
+## Typed Promise client props
+
+`NativeClientPropsContract.PromiseSlot<P,T>` declares a non-null `Promise<T>`
+and a pure `WireCodec<T>` for its result in the shared contract JAR. The generated
+client binding passes a native Flight promise; the receiving `.jx` component can
+read the stable Java promise with `Hooks.use` inside Suspense. Result encoding
+and decoding run after settlement, with a 65,536 UTF-16 code-unit bound and an
+explicit codec representation for null. Exact slot/native-promise identity is
+preserved across receiving renders within the current TeaVM generation.
+
+This handle neither cancels its producer nor belongs in a hot checkpoint.
+The public promise boundary accepts native Flight promises with a data-method
+`then`, not arbitrary accessor-based thenables. See the compiling
+[`DeferredProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/DeferredProps.java),
+[`DeferredMessage.jx`](../tests/rsc-proof/client/src/main/jx/jx/fixture/rsc/client/DeferredMessage.jx)
+and [local qualification/remaining limits](evidence/flight-promise-props.md).
+
+## Typed File client props
+
+`NativeClientPropsContract.FileSlot<P>` declares a non-null `FormData.File` and
+an exact byte ceiling in `0..8 MiB`. Native Flight transports the bytes as a Blob;
+the slot additionally carries the filename and last-modified timestamp. It checks
+the declared size before sending and before receiving adaptation, rejects
+accessors and malformed metadata, and retains the receiving handle's identity
+for the same immutable wire envelope. `readBytes(limit)` returns independent
+owned byte arrays. Receiving checks happen after Flight's Blob allocation and
+do not replace a host transport budget.
+
+The sender accepts framework native handles from `Forms`, explicit
+`React.file(JSObject)` interop, or the Java-only
+`React.file(byte[], name, type, lastModified)` factory. The latter immediately
+copies bytes and keeps native filename/MIME normalization; exact signed
+timestamps are checked before native conversion. See its
+[compiling consumer and evidence](evidence/java-file-factory.md).
+Names are untrusted text, and a MIME label does not validate content.
+See the shared [`FileProps`](../tests/rsc-proof/contract/src/main/java/jx/fixture/rsc/FileProps.java)
+and [qualification status and limits](evidence/flight-file-props.md). This File
+handle is not portable hot-checkpoint data or an upload authorization contract.
+
+## Exact Date client props
+
+`NativeClientPropsContract.DateSlot<P>` carries a non-null Java `Instant` as a
+native Flight Date. Values must have exact millisecond precision and remain in
+the native Date range, ±8,640,000,000,000,000 epoch milliseconds. Submillisecond
+precision and overflow fail explicitly. Native brand/validity and slot metadata
+are checked before the data codec; adaptation retains the Java instance for the
+same unchanged native Date and rejects mutation of an adapted payload.
+
+This immutable value contract does not expose Date setters or promise distinct
+Java identities for equal-valued native Date instances. That identity/mutability
+surface remains an open R-30 option. See the
+[shared contract, compiling consumer and qualification](evidence/flight-date-props.md).
+
+`DateHandleSlot<P>` and `DateValue` supply the separate identity-bearing contract.
+Create a native identity with `React.date(Instant)` or `React.invalidDate()`, or
+adapt a genuine native Date through `React.date(JSObject)`. `instant()` returns an
+immutable `Optional<Instant>` snapshot; empty means Invalid Date. `setInstant`
+validates exact precision/range before mutation, and `invalidate()` explicitly
+sets the native invalid value. These mutations do not schedule React renders and
+must stay outside render. Native and Java aliases observe the same mutable Date.
+
+The slot declares `{date: Date|null}` because pinned Flight loses Invalid Date to
+null. The receiving native Date or invalid envelope determines handle identity;
+no alias identity is invented across requests or generations. See the actual
+[native oracle, consumer and local qualification](evidence/flight-date-handles.md).
+
+## Owned temporary references
+
+`ReactTemporaryReferences<T>` owns one browser-thread exchange outside rendering.
+It retains exact non-null Java values behind opaque typed handles; only native
+temporary placeholders cross Flight. Register values, encode once, and send the
+body with the owner's correlation ID, schema and signal to a fixed permitted
+host. Receive the native Response once and close on disposal. The native set is
+private; another owner's handle or response fails. Results expose the original
+Java identities only after the entire response reaches EOF.
+
+Capacity is 1–32 values, deadline 1–10,000 ms and each payload at most 64 KiB.
+Schema IDs match `[a-z][a-z0-9.-]{0,127}`. A decoded-root observer reports progress
+without exposing values; its failure rejects and closes the exchange. Success,
+failure and explicit close release ownership and stream readers. Correlation
+does not authorize a server operation. The current
+[Java consumer and native control](evidence/temporary-reference-design.md) use a
+read-only proof host; authenticated Server Function integration remains open.
+
+## Exact BigInt client props and scalar comparison
+
+`NativeClientPropsContract.BigIntegerSlot<P>` transports a non-null Java
+`BigInteger` through native Flight BigInt. Its declared magnitude limit is
+1–4096 bits, admitting zero and both signs up to `2^maxBits - 1`. Neither direction
+passes through JavaScript Number. Native type and magnitude are checked before
+the shared data codec; decimal adaptation is canonical and bounded. Receiving
+checks follow Flight parsing and do not replace a host's transport budget.
+
+The React adapter now treats every BigInteger as a native BigInt scalar in hook
+state and dependency comparisons, including values constructed locally. Equal
+BigInteger values compare equal even when they are distinct Java instances;
+BigInteger.ONE and Integer 1 remain distinct, matching native `1n` and `1`.
+This is an explicit addition to the scalar contract. Hooks retain typed Java
+snapshots; no global object interning or identity cache is used. See the
+[shared JAR, Java consumer and differential evidence](evidence/flight-bigint-props.md).
+
+## Native binary client props
+
+`NativeClientPropsContract.BinarySlot<P>` declares one non-null `BinaryValue.Kind`
+and a byte ceiling from zero through 8 MiB. The closed kind set covers ArrayBuffer,
+DataView, Int8/Uint8/Uint8Clamped, Int16/Uint16, Int32/Uint32, Float32/Float64 and
+BigInt64/BigUint64 arrays. `React.binary(kind,
+byte[])` copies immediately into a native value; `React.binary(JSObject)` borrows
+a genuine native value. The resulting `BinaryValue` retains native object identity,
+offers bounded fresh byte-array copies and explicit unsigned byte access/mutation.
+It exposes only its span, never the potentially pooled backing buffer. Retaining
+a view can nevertheless retain that larger buffer. Handles remain local to one
+JavaScript generation and are not checkpoint data.
+
+The adapter checks native kind, backing validity and span limits before the shared
+data codec. Detached buffers and resized out-of-bounds fixed views fail; a valid
+empty view remains distinct from those errors. The current span is checked again
+on every access. Native mutation belongs in handlers/effects and schedules no
+React update. Receiving limits follow Flight allocation; they are neither a wire
+budget nor a total retained-memory quota. See the
+[Java consumer and differential evidence](evidence/flight-binary-values.md).
+
+Typed-array factories require the byte-array length to be aligned to the declared
+kind's element width before native allocation. Construction reinterprets copied
+bytes directly, preserving floating-point and 64-bit integer bits without Number
+conversion. DataView accepts arbitrary byte lengths. Public operations address
+unsigned bytes within the span; typed element access, resizing, shared memory,
+nullable slots and collection graphs remain separate work. See the
+[additional kinds and actual Flight proof](evidence/flight-binary-kinds.md).

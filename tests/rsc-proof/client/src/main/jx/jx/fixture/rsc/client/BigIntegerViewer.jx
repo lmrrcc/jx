@@ -1,0 +1,44 @@
+package jx.fixture.rsc.client;
+
+import java.math.BigInteger;
+import jx.*;
+import jx.fixture.rsc.BigIntegerProps;
+
+@Component
+public final class BigIntegerViewer {
+    public record Props(BigIntegerProps data) {}
+    private record Calculation(BigInteger next) {}
+    private static final class Observations { int commits, setups, cleanups; }
+    public static View render(Props props) {
+        State<BigInteger> number=Hooks.useState(props.data().value());
+        State<Integer> pulse=Hooks.useState(0);
+        State<String> inspected=Hooks.useState("uninspected");
+        State<Number> scalar=Hooks.<Number>useState(BigInteger.ONE);
+        Ref<Observations> observed=Hooks.useRef(new Observations());
+        // Distinct immutable Java values must compare like the same native BigInt.
+        BigInteger dependency=new BigInteger(number.value().toString());
+        Calculation calculation=Hooks.useMemo(()->new Calculation(number.value().add(BigInteger.ONE)),Dependencies.of(dependency));
+        Ref<Calculation> first=Hooks.useRef(calculation);
+        Hooks.useLayoutEffect(()->{observed.current().commits++;return null;},Dependencies.always());
+        Hooks.useLayoutEffect(()->{
+            observed.current().setups++;
+            return ()->observed.current().cleanups++;
+        },Dependencies.of(dependency));
+        return <main>
+            <h1>Typed Flight BigInt</h1>
+            <p data-testid="bigint-label">{props.data().label()}</p>
+            <output data-testid="bigint-value">{number.value().toString()}</output>
+            <output data-testid="bigint-next">{calculation.next().toString()}</output>
+            <output data-testid="bigint-memo">{first.current()==calculation?"same":"changed"}</output>
+            <button onClick={event -> number.set(new BigInteger(number.value().toString()))}>Equal BigInt</button>
+            <button onClick={event -> number.update(value -> value.add(BigInteger.ONE))}>Increment BigInt</button>
+            <button onClick={event -> pulse.update(value -> value+1)}>Rerender BigInt</button>
+            <output data-testid="bigint-pulse">{pulse.value()}</output>
+            <button onClick={event -> {Observations value=observed.current();inspected.set(value.commits+":"+value.setups+":"+value.cleanups);}}>Inspect BigInt commits</button>
+            <output data-testid="bigint-inspected">{inspected.value()}</output>
+            <button onClick={event -> scalar.set(1)}>Use Number one</button>
+            <button onClick={event -> scalar.set(BigInteger.ONE)}>Use BigInt one</button>
+            <output data-testid="bigint-scalar-kind">{scalar.value() instanceof BigInteger?"bigint":"number"}</output>
+        </main>;
+    }
+}

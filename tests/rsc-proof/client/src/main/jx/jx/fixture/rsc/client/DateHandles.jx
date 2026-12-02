@@ -1,0 +1,44 @@
+package jx.fixture.rsc.client;
+
+import java.time.Instant;
+import jx.Component;
+import jx.DateValue;
+import jx.Hooks;
+import jx.Ref;
+import jx.State;
+import jx.View;
+import jx.fixture.rsc.DateHandleProps;
+
+@Component
+public final class DateHandles {
+    public record Props(DateHandleProps data) {}
+    public static View render(Props props) {
+        DateValue first = props.data().first(), second = props.data().second();
+        Ref<DateValue> initial = Hooks.useRef(first);
+        State<Integer> pulse = Hooks.useState(0);
+        State<String> checked = Hooks.useState("unchecked");
+        return (<main>
+            <h1>Native Date identity</h1>
+            <p data-testid="dates-label">{props.data().label()}</p>
+            <output data-testid="dates-first">{text(first)}</output>
+            <output data-testid="dates-second">{text(second)}</output>
+            <output data-testid="dates-distinct">{first == second ? "same" : "distinct"}</output>
+            <output data-testid="dates-stable">{initial.current() == first ? "same" : "changed"}</output>
+            <button onClick={event -> { first.setInstant(Instant.ofEpochMilli(1)); pulse.update(n -> n + 1); }}>Set first date</button>
+            <button onClick={event -> { first.invalidate(); pulse.update(n -> n + 1); }}>Invalidate first date</button>
+            <button onClick={event -> { first.setInstant(Instant.ofEpochMilli(-1)); pulse.update(n -> n + 1); }}>Restore first date</button>
+            <button onClick={event -> {
+                boolean rejected = false;
+                try { first.setInstant(Instant.ofEpochSecond(0, 1)); }
+                catch (IllegalArgumentException expected) { rejected = true; }
+                checked.set(rejected ? "rejected" : "accepted");
+            }}>Reject finer date precision</button>
+            <button onClick={event -> pulse.update(n -> n + 1)}>Rerender dates</button>
+            <output data-testid="dates-pulse">{pulse.value()}</output>
+            <output data-testid="dates-checked">{checked.value()}</output>
+        </main>);
+    }
+    private static String text(DateValue value) {
+        return value.instant().map(instant -> Long.toString(instant.toEpochMilli())).orElse("invalid");
+    }
+}

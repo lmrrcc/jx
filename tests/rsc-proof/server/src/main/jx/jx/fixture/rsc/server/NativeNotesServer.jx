@@ -1,0 +1,30 @@
+package jx.fixture.rsc.server;
+
+import jx.Component;
+import jx.ComponentType;
+import jx.ServerFormAction;
+import jx.ServerFunction;
+import jx.View;
+import jx.Views;
+import jx.fixture.rsc.CounterProps;
+import jx.fixture.rsc.NativeNotesProps;
+import jx.fixture.rsc.NoteContracts.NoteState;
+import jx.fixture.rsc.NoteContracts.PreviewInput;
+import jx.fixture.rsc.NoteContracts.PreviewOutput;
+
+/** Server-owned composition with a nested client reference; no browser imports this class. */
+@Component
+public final class NativeNotesServer {
+    public record Props(ComponentType<NativeNotesProps> notes, ComponentType<CounterProps> counter,
+            ServerFunction<PreviewInput,PreviewOutput> preview, ServerFormAction<NoteState> save, String note) {}
+    public static View render(Props props) {
+        View children = (
+            <div data-testid="nested-server-child">
+                <h2>Server-composed native children</h2>
+                <p data-testid="native-owner">{props.note()}</p>
+                {Views.component(props.counter(), new CounterProps(5, "nested"))}
+            </div>
+        );
+        return Views.component(props.notes(), new NativeNotesProps(props.note(), children, props.preview(), props.save()));
+    }
+}

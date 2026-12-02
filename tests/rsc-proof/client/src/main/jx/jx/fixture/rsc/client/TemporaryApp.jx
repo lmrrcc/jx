@@ -1,0 +1,19 @@
+package jx.fixture.rsc.client;
+
+import jx.Component;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+
+@Component
+public final class TemporaryApp {
+    public static View render() {
+        State<Boolean> first=Hooks.useState(true);
+        return (<main>
+            <h1>Owned temporary references</h1>
+            <button onClick={event->first.update(value->!value)}>Toggle temporary A</button>
+            {first.value()?<TemporaryPanel key="a" label="A"/>:null}
+            <TemporaryPanel key="b" label="B"/>
+        </main>);
+    }
+}

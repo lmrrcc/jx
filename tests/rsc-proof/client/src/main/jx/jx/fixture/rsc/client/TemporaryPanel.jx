@@ -1,0 +1,96 @@
+package jx.fixture.rsc.client;
+
+import java.time.Duration;
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.Ref;
+import jx.State;
+import jx.View;
+import jx.react.ReactTemporaryReferences;
+
+@Component
+public final class TemporaryPanel {
+    public record Props(String label) {}
+    @FunctionalInterface private interface Callback { String invoke(); }
+    private static final class Call {
+        final ReactTemporaryReferences<Callback> owner;
+        final Callback first, second;
+        final RuntimeException observerFailure = new IllegalStateException("temporary observer failed");
+        int invoked;
+        Call(String label, int timeout) {
+            owner = new ReactTemporaryReferences<>("callback.v1",2,Duration.ofMillis(timeout));
+            first = () -> { invoked++; return label; };
+            second = () -> { invoked++; return label + "-second"; };
+        }
+    }
+    public static View render(Props props) {
+        Ref<Call> current = Hooks.useRef(null);
+        State<String> status = Hooks.useState("idle");
+        State<String> owner = Hooks.useState("none");
+        State<Integer> calls = Hooks.useState(0);
+        State<Integer> decoded = Hooks.useState(0);
+        Hooks.useEffect(() -> () -> {
+            Call call = current.current(); current.set(null);
+            if (call != null) call.owner.close();
+        }, Dependencies.none());
+        return (<section aria-label={"Temporary " + props.label()}>
+            <h2>{props.label()}</h2>
+            <output data-testid={"temporary-status-" + props.label()}>{status.value()}</output>
+            <output data-testid={"temporary-owner-" + props.label()}>{owner.value()}</output>
+            <output data-testid={"temporary-calls-" + props.label()}>{calls.value()}</output>
+            <output data-testid={"temporary-decoded-" + props.label()}>{decoded.value()}</output>
+            <button onClick={event -> start(props.label(), "hold",10000,current,status,owner,calls,decoded)}>Start {props.label()}</button>
+            <button onClick={event -> start(props.label(), "observer-failure",10000,current,status,owner,calls,decoded)}>Fail observer {props.label()}</button>
+            <button onClick={event -> start(props.label(), "wrong-owner",10000,current,status,owner,calls,decoded)}>Wrong response {props.label()}</button>
+            <button onClick={event -> start(props.label(), "unknown",10000,current,status,owner,calls,decoded)}>Unknown result {props.label()}</button>
+            <button onClick={event -> start(props.label(), "large",10000,current,status,owner,calls,decoded)}>Oversized result {props.label()}</button>
+            <button onClick={event -> start(props.label(), "hold",150,current,status,owner,calls,decoded)}>Expire {props.label()}</button>
+            <button onClick={event -> { Call call=current.current(); if(call!=null)call.owner.close(); }}>Cancel {props.label()}</button>
+            <button onClick={event -> checkForeign(status)}>Reject foreign reference {props.label()}</button>
+            <button onClick={event -> checkBounds(status)}>Reject oversized registration {props.label()}</button>
+        </section>);
+    }
+    private static void start(String label,String mode,int timeout,Ref<Call> current,State<String> status,
+            State<String> owner,State<Integer> calls,State<Integer> decoded) {
+        Call previous=current.current(); if(previous!=null)previous.owner.close();
+        Call call=new Call(label,timeout);current.set(call);
+        owner.set(call.owner.requestId());calls.set(0);decoded.set(0);status.set("pending");
+        var first=call.owner.retain(call.first);var second=call.owner.retain(call.second);
+        boolean failObserver=mode.equals("observer-failure");
+        TemporaryTransport.forward(call.owner,List.of(first,second),failObserver?"hold":mode, () -> {
+            if(current.current()==call)decoded.set(1);
+            if(failObserver)throw call.observerFailure;
+        }).whenSettled(values -> {
+            if(current.current()!=call)return;
+            boolean same=values.size()==2&&values.get(0)==call.first&&values.get(1)==call.second;
+            String result=same?values.get(0).invoke()+","+values.get(1).invoke():"wrong identity";
+            calls.set(call.invoked);status.set((same?"same:":"different:")+result+";closed="+call.owner.closed());
+        }, failure -> {
+            if(current.current()!=call)return;
+            calls.set(call.invoked);
+            status.set((failObserver?"observer-same="+(failure==call.observerFailure):"rejected")+";closed="+call.owner.closed());
+        });
+    }
+    private static void checkForeign(State<String> status) {
+        try(var first=new ReactTemporaryReferences<Callback>("callback.v1",1,Duration.ofSeconds(1));
+            var second=new ReactTemporaryReferences<Callback>("callback.v1",1,Duration.ofSeconds(1))) {
+            var value=first.retain(()->"not invoked");
+            try {second.encode(List.of(value));status.set("foreign accepted");}
+            catch(IllegalArgumentException expected){status.set("foreign rejected");}
+        }
+    }
+    private static void checkBounds(State<String> status) {
+        try(var scope=new ReactTemporaryReferences<Callback>("callback.v1",2,Duration.ofSeconds(1))) {
+            List<ReactTemporaryReferences.Reference<Callback>> tooLarge = new java.util.AbstractList<>() {
+                @Override public int size() { return 3; }
+                @Override public ReactTemporaryReferences.Reference<Callback> get(int index) {
+                    throw new AssertionError("An oversized input must reject before reading or copying elements");
+                }
+            };
+            try {scope.encode(tooLarge);status.set("bounds accepted");}
+            catch(IllegalArgumentException expected){status.set("bounds rejected");}
+        }
+    }
+}

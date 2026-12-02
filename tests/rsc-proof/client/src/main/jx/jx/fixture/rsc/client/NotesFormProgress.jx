@@ -1,0 +1,8 @@
+package jx.fixture.rsc.client;
+import jx.Component;
+import jx.Hooks;
+import jx.View;
+@Component
+public final class NotesFormProgress {
+    public static View render() { return (<output data-testid="form-pending">{String.valueOf(Hooks.useFormStatus().pending())}</output>); }
+}

@@ -1,0 +1,25 @@
+package jx.fixture.rsc.client;
+
+import jx.*;
+import jx.fixture.rsc.DeferredProps;
+import jx.react.React;
+
+@Component
+public final class DeferredMessage {
+    public record Props(DeferredProps data) {}
+    public static View render(Props props) {
+        State<Integer> pulse = Hooks.useState(0);
+        Ref<Promise<String>> first = Hooks.useRef(props.data().message());
+        return <main>
+            <h1>Typed Flight promise</h1>
+            <p data-testid="promise-request">{props.data().request()}</p>
+            <button onClick={event -> pulse.update(value -> value + 1)}>Rerender promise</button>
+            <output data-testid="promise-pulse">{pulse.value()}</output>
+            <output data-testid="promise-identity">{first.current() == props.data().message() ? "same" : "changed"}</output>
+            {React.boundary(React.suspense(
+                <p data-testid="promise-pending">Message pending</p>,
+                <DeferredResult value={props.data().message()} />),
+                failure -> <p data-testid="promise-failed">Message failed</p>)}
+        </main>;
+    }
+}

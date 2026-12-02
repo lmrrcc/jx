@@ -1,12 +1,14 @@
 package jx.react;
 
 import jx.*;
+import java.math.BigInteger;
 import org.teavm.jso.*;
 import org.teavm.jso.core.JSBoolean;
 import org.teavm.jso.core.JSNumber;
 import org.teavm.jso.core.JSString;
 
-/** Deliberate scalar/opaque-object boundary. Java object identity is never replaced by equals(). */
+/** Explicit primitive boundary, including BigInteger as native BigInt. Remaining
+ * Java objects retain identity; this never substitutes their equals() method. */
 final class Interop {
     private Interop() {}
     // Keep scalars on the JSO path through the receiving native signature. Returning Object
@@ -21,6 +23,7 @@ final class Interop {
             if (number < -9_007_199_254_740_991L || number > 9_007_199_254_740_991L) throw new IllegalArgumentException("Long exceeds JavaScript exact integer range; use a String binding");
             return number(number.doubleValue());
         }
+        if (value instanceof BigInteger integer) return BrowserBigIntegers.scalar(integer);
         return opaque(value);
     }
     static JSObject dependencies(Dependencies dependencies) {

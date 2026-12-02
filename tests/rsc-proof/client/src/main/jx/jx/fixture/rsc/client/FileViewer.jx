@@ -1,0 +1,52 @@
+package jx.fixture.rsc.client;
+
+import jx.*;
+import jx.fixture.rsc.FileProps;
+
+@Component
+public final class FileViewer {
+    public record Props(FileProps data) {}
+    public static View render(Props props) {
+        State<FormData.File> created = Hooks.useState((FormData.File) null);
+        FormData.File file = created.value() == null ? props.data().attachment() : created.value();
+        Ref<FormData.File> first = Hooks.useRef(file);
+        State<String> result = Hooks.useState("unread");
+        State<Integer> pulse = Hooks.useState(0);
+        return <main>
+            <h1>Typed Flight file</h1>
+            <p data-testid="file-label">{props.data().label()}</p>
+            <output data-testid="file-name">{file.name()}</output>
+            <output data-testid="file-type">{file.type()}</output>
+            <output data-testid="file-size">{file.size()}</output>
+            <output data-testid="file-modified">{file.lastModified()}</output>
+            <output data-testid="file-identity">{first.current() == file ? "same" : "changed"}</output>
+            <button onClick={event -> read(file, result)}>Read file bytes</button>
+            <button onClick={event -> pulse.update(value -> value + 1)}>Rerender file</button>
+            <button onClick={event -> created.set(JavaFiles.create(false))}>Create file from bytes</button>
+            <button onClick={event -> created.set(JavaFiles.create(true))}>Create empty file</button>
+            <output data-testid="file-pulse">{pulse.value()}</output>
+            <output data-testid="file-result">{result.value()}</output>
+        </main>;
+    }
+    private static void read(FormData.File file, State<String> result) {
+        result.set("reading");
+        Async.run(() -> {
+            int size = Math.toIntExact(file.size());
+            byte[] one = Async.await(file.readBytes(size));
+            String original = bytes(one);
+            if (one.length > 0) one[0] = 99;
+            byte[] two = Async.await(file.readBytes(size));
+            boolean limited = false;
+            if (size > 0) {
+                try { Async.await(file.readBytes(size - 1)); }
+                catch (IllegalArgumentException expected) { limited = true; }
+            }
+            return original + ";fresh=" + (one != two) + ";again=" + bytes(two) + ";limited=" + limited;
+        }).whenSettled(result::set, failure -> result.set("failed:" + failure.getMessage()));
+    }
+    private static String bytes(byte[] value) {
+        StringBuilder result = new StringBuilder();
+        for (byte item : value) { if (!result.isEmpty()) result.append(','); result.append(Byte.toUnsignedInt(item)); }
+        return result.toString();
+    }
+}

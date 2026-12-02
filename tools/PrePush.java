@@ -43,6 +43,7 @@ public final class PrePush {
             "npm run test:bench",
             "npm run test:lazy",
             "npm run test:rsc",
+            "npm run test:server-functions",
             "npm run test:counter",
             "java tools/VerifyComponentLibrary.java .cache/maven-repository",
             "npm run test:todo",

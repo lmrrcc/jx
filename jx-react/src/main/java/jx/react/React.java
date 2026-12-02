@@ -58,6 +58,8 @@ public final class React {
     private record NativePortal(JSObject element) implements View.Extension {
         @Override public String key() { return nativeKey(element); }
     }
+    /** Borrowed React node, including a deferred Flight child. It is not necessarily an element. */
+    private record NativeChild(JSObject value) implements View.Extension {}
     /** Error boundary for descendant rendering/lifecycle errors, including Java exceptions.
      * Like React itself, this does not catch event callbacks or asynchronous work. */
     public static View boundary(View child, Function<Throwable, View> fallback) {
@@ -104,6 +106,50 @@ public final class React {
     /** The JavaScript promise that settles like {@code promise}, for explicit interop. The same
      * object is returned for the same promise. */
     public static JSObject thenable(Promise<?> promise) { return AsyncBridge.thenable(Objects.requireNonNull(promise)); }
+
+    /** Borrow a genuine native File for explicit framework/JavaScript interoperability.
+     * Intrinsic File brand checks reject arbitrary objects and Blob-only values. The Java
+     * handle remains stable for this File in the current TeaVM generation; retaining it
+     * retains the native immutable data. Metadata is untrusted and grants no filesystem
+     * authority. Reads use the bounded {@link FormData.File} API, not eager copying. */
+    public static FormData.File file(JSObject file) { return BrowserFiles.borrow(file); }
+
+    /** Creates a new native Date identity from an exact millisecond Instant. Null,
+     * finer precision and instants outside the native Date range are rejected. */
+    public static jx.DateValue date(java.time.Instant instant) { return BrowserDates.create(instant); }
+
+    /** Adapts a genuine native Date without copying. Repeated adaptation retains
+     * Java handle identity; native and Java aliases observe mutations. Invalid Date
+     * is represented explicitly by DateValue.instant() returning Optional.empty(). */
+    public static jx.DateValue date(JSObject date) { return BrowserDates.borrow(date); }
+
+    /** Creates a new native Invalid Date identity, recoverable through setInstant. */
+    public static jx.DateValue invalidDate() { return BrowserDates.invalid(); }
+
+    /** Copies raw bytes immediately into a new native binary identity of the declared
+     * kind. Null, contents above 8 MiB and typed-array lengths not divisible by
+     * bytesPerElement fail before native allocation. Bytes are not numerically
+     * converted; typed-array element interpretation uses the native platform order. */
+    public static jx.BinaryValue binary(jx.BinaryValue.Kind kind, byte[] bytes) { return BrowserBinaries.create(kind, bytes); }
+
+    /** Borrows a genuine native value of a declared BinaryValue.Kind without copying. The same
+     * object retains handle identity; only its byte span is exposed. Detached buffers,
+     * SharedArrayBuffer backing and spans above 8 MiB are rejected. */
+    public static jx.BinaryValue binary(JSObject value) { return BrowserBinaries.borrow(value); }
+    /** Create an immutable native File from Java bytes in a browser or a host with File support.
+     * Copies all bytes synchronously before returning; later changes to {@code contents} and
+     * arrays returned by {@link FormData.File#readBytes(int)} cannot alter the file. Contents
+     * are limited to 8 MiB, name to 1024 UTF-16 units and type to 256. Null inputs fail.
+     * Native File normalization applies: lone filename surrogates become replacement characters,
+     * MIME ASCII letters become lowercase and non-printable/non-ASCII MIME types become empty.
+     * The signed millisecond timestamp must be within ±(2^53−1), checked before conversion.
+     * This creates bytes, not filesystem access, content validation or checkpoint data.
+     * @throws IllegalArgumentException if a bound or exact timestamp requirement is violated
+     * @throws NullPointerException if contents, name or type is null
+     */
+    public static FormData.File file(byte[] contents, String name, String type, long lastModified) {
+        return BrowserFiles.create(contents, name, type, lastModified);
+    }
     /** React's {@code Activity}: while {@code visible} is false the children are hidden in the DOM
      * and their effects are cleaned up, but their state and DOM are kept; showing them again runs
      * the effects again. */
@@ -261,6 +307,16 @@ public final class React {
     public static <P> Root hydrateStrict(String elementId, ComponentType<P> component, P props, RootOptions options) {
         return mount(elementId, component, props, true, Objects.requireNonNull(options), true);
     }
+    /** Hydrates the HTML response to a native Server Function submission. formState must be
+     * the unchanged Flight-decoded counterpart of the value used by the server renderer;
+     * null means no submission. This option is intentionally unavailable on createRoot. */
+    public static <P> Root hydrate(String elementId, ComponentType<P> component, P props, RootOptions options, ReactFormState formState) {
+        return mount(elementId, component, props, false, Objects.requireNonNull(options), true, formState);
+    }
+    /** Strict development variant of postback hydration; server and client trees must match. */
+    public static <P> Root hydrateStrict(String elementId, ComponentType<P> component, P props, RootOptions options, ReactFormState formState) {
+        return mount(elementId, component, props, true, Objects.requireNonNull(options), true, formState);
+    }
     @JSFunctor interface ErrorReport extends JSObject { void report(JSObject error, String componentStack); }
     private static ErrorReport report(Consumer<RootError> callback) {
         return callback == null ? null : (error, stack) -> callback.accept(new RootError(throwable(error), stack));
@@ -273,13 +329,17 @@ public final class React {
         return new IllegalStateException(errorMessage(error), cause == null ? null : throwable(cause));
     }
     private static <P> Root mount(String elementId, ComponentType<P> component, P props, boolean strict, RootOptions options, boolean hydrate) {
+        return mount(elementId, component, props, strict, options, hydrate, null);
+    }
+    private static <P> Root mount(String elementId, ComponentType<P> component, P props, boolean strict, RootOptions options, boolean hydrate, ReactFormState formState) {
         Hooks.installRuntime(ReactHooks.INSTANCE);
         JSObject child = component(new View.ComponentView<>(component, props, null), HotReload.rootPath(Objects.requireNonNull(elementId), component.name()), true);
         JSObject token = HotReload.rootToken(elementId);
         JSObject tree = HotReload.ownedTree(strict ? strict(child) : child, token);
         // hydrateRoot takes the tree at creation; createRoot renders it afterwards.
         JSObject root = createRoot(elementId, hydrate ? tree : null, options.identifierPrefix(),
-                report(options.onCaughtError()), report(options.onUncaughtError()), report(options.onRecoverableError()));
+                report(options.onCaughtError()), report(options.onUncaughtError()), report(options.onRecoverableError()),
+                formState == null ? null : formState.value);
         Root owner = new Root(root, elementId);
         HotReload.root(elementId, owner, token);
         if (!hydrate) renderRoot(root, tree);
@@ -297,6 +357,10 @@ public final class React {
         String path = HotReload.viewPath();
         return element(view, path, path);
     }
+    /** Framework-only borrowed element from an already decoded Flight value. The adapter
+     * checks React.isValidElement; no Java object is recovered from the native payload. */
+    static View borrowedElement(JSObject element) { return new NativeElement(element); }
+    static View borrowedChild(JSObject value) { return new NativeChild(value); }
     private static JSObject element(View view, String position, String container) {
         return element(view, position, container, null);
     }
@@ -325,6 +389,7 @@ public final class React {
                 if (extension instanceof NativeDescription description) yield withKey(description.build().apply(keyedPosition), replacementKey);
                 if (extension instanceof NativeElement nativeElement) yield withKey(nativeElement.element(), replacementKey);
                 if (extension instanceof NativePortal nativePortal) yield nativePortal.element();
+                if (extension instanceof NativeChild nativeChild) yield nativeChild.value();
                 throw new IllegalArgumentException("Unsupported React view extension: " + extension.getClass().getName());
             }
         };
@@ -515,16 +580,17 @@ public final class React {
     @JSBody(params = "element", script = "return element.key == null ? null : String(element.key);") private static native String nativeKey(JSObject element);
     @JSBody(params = {"context", "value", "identity", "children"}, script = "return React.createElement.apply(null, [context.jxProvider, {value: value, identity: identity}].concat(children));", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject provider(JSObject context, Object value, JSObject identity, Object[] children);
     @JSBody(params = "error", script = "var cause = error && error.cause; return cause && typeof cause === 'object' ? cause : null;") private static native JSObject errorCause(JSObject error);
-    @JSBody(params = {"elementId", "tree", "prefix", "caught", "uncaught", "recoverable"}, script = "var element = document.getElementById(elementId); if (!element) throw new Error('Missing React root: ' + elementId);"
+    @JSBody(params = {"elementId", "tree", "prefix", "caught", "uncaught", "recoverable", "formState"}, script = "var element = document.getElementById(elementId); if (!element) throw new Error('Missing React root: ' + elementId);"
             + " var stack = function(info) { return info && info.componentStack ? String(info.componentStack) : ''; };"
             + " var options = {}; if (prefix !== null) options.identifierPrefix = prefix;"
+            + " if (formState !== null) { if (tree === null) throw new TypeError('Form state requires hydration'); options.formState = formState; }"
             + " if (caught) options.onCaughtError = function(error, info) { caught(error, stack(info)); };"
             + " if (recoverable) options.onRecoverableError = function(error, info) { recoverable(error, stack(info)); };"
             + " var hot = globalThis.__JX_HOT__; var hotFail = hot && hot.enabled && typeof hot.fail === 'function' ? hot.fail : null;"
             // The hot-reload overlay hears of uncaught errors first; without an application callback the error is still reported to the browser.
             + " if (uncaught || hotFail || (hot && hot.enabled)) options.onUncaughtError = function(error, info) { if (hotFail) hotFail(error); if (uncaught) uncaught(error, stack(info)); else if (typeof reportError === 'function') reportError(error); else console.error(error); };"
             + " return tree === null ? ReactDOM.createRoot(element, options) : ReactDOM.hydrateRoot(element, tree, options);", imports = @JSBodyImport(alias = "ReactDOM", fromModule = "react-dom/client"))
-    private static native JSObject createRoot(String elementId, JSObject tree, String prefix, ErrorReport caught, ErrorReport uncaught, ErrorReport recoverable);
+    private static native JSObject createRoot(String elementId, JSObject tree, String prefix, ErrorReport caught, ErrorReport uncaught, ErrorReport recoverable, JSObject formState);
     @JSBody(params = {"fallback", "child"}, script = "return React.createElement(React.Suspense, {fallback: fallback}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject suspenseNative(JSObject fallback, JSObject child);
     @JSBody(params = {"mode", "child"}, script = "return React.createElement(React.Activity, {mode: mode}, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject activityNative(String mode, JSObject child);
     @JSBody(params = {"props", "child"}, script = "return React.createElement(React.ViewTransition, props, child);", imports = @JSBodyImport(alias = "React", fromModule = "react")) private static native JSObject viewTransitionNative(JSObject props, JSObject child);

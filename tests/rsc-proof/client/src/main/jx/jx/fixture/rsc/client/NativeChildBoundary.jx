@@ -1,0 +1,19 @@
+package jx.fixture.rsc.client;
+
+import jx.Component;
+import jx.View;
+import jx.react.React;
+
+/** Actual authored boundary: native deferred children must suspend here, after props decode. */
+@Component
+public final class NativeChildBoundary {
+    public record Props(View children) {}
+    public static View render(Props props) {
+        return (
+            <section>
+                <p data-testid="outside-child">Outside remains committed</p>
+                {React.suspense(new View.Text("Local child pending"), <output>{props.children()}</output>)}
+            </section>
+        );
+    }
+}

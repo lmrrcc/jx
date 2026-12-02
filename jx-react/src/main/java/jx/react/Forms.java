@@ -17,7 +17,7 @@ final class Forms {
 
     @JSFunctor interface Submit extends JSObject { JSObject submit(JSObject data); }
 
-    /** The browser's FormData; file entries read as absent. */
+    /** Borrowed submission with additive typed enumeration and unchanged text projections. */
     record BrowserFormData(JSObject data) implements FormData {
         @Override public String get(String name) { return first(data, Objects.requireNonNull(name)); }
         @Override public List<String> getAll(String name) {
@@ -27,6 +27,22 @@ final class Forms {
             return List.copyOf(result);
         }
         @Override public boolean has(String name) { return hasNative(data, Objects.requireNonNull(name)); }
+        @Override public Value getValue(String name) {
+            JSObject value = firstValue(data, Objects.requireNonNull(name));
+            return value == null ? null : BrowserFiles.value(value);
+        }
+        @Override public List<Value> getAllValues(String name) {
+            JSObject[] values = allValues(data, Objects.requireNonNull(name));
+            List<Value> result = new ArrayList<>(values.length);
+            for (JSObject value : values) result.add(BrowserFiles.value(value));
+            return List.copyOf(result);
+        }
+        @Override public List<Entry> entries() {
+            JSObject[] entries = nativeEntries(data);
+            List<Entry> result = new ArrayList<>(entries.length);
+            for (JSObject entry : entries) result.add(new Entry(entryName(entry), BrowserFiles.value(entryValue(entry))));
+            return List.copyOf(result);
+        }
     }
 
     /** The dispatcher React returned from {@code useActionState}. React must receive this very
@@ -80,4 +96,9 @@ final class Forms {
     @JSBody(params = {"data", "name"}, script = "var value = data.get(name); return typeof value === 'string' ? value : null;") private static native String first(JSObject data, String name);
     @JSBody(params = {"data", "name"}, script = "return data.getAll(name).filter(function(value) { return typeof value === 'string'; });") private static native String[] all(JSObject data, String name);
     @JSBody(params = {"data", "name"}, script = "return data.has(name);") private static native boolean hasNative(JSObject data, String name);
+    @JSBody(params = {"data", "name"}, script = "return data.get(name);") private static native JSObject firstValue(JSObject data, String name);
+    @JSBody(params = {"data", "name"}, script = "return data.getAll(name);") private static native JSObject[] allValues(JSObject data, String name);
+    @JSBody(params = "data", script = "return Array.from(data.entries());") private static native JSObject[] nativeEntries(JSObject data);
+    @JSBody(params = "entry", script = "return entry[0];") private static native String entryName(JSObject entry);
+    @JSBody(params = "entry", script = "return entry[1];") private static native JSObject entryValue(JSObject entry);
 }

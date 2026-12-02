@@ -1,0 +1,19 @@
+package jx.fixture.rsc.client;
+
+import jx.Component;
+import jx.View;
+import jx.fixture.rsc.NativeNotesProps;
+
+/** All application wiring remains typed Java, including the borrowed server children. */
+@Component
+public final class NativeNotes {
+    public record Props(NativeNotesProps shared) {}
+    public static View render(Props props) {
+        return (
+            <section data-testid="native-props">
+                <aside data-testid="server-children">{props.shared().children()}</aside>
+                <NotesForm preview={props.shared().preview()} save={props.shared().save()} note={props.shared().note()} />
+            </section>
+        );
+    }
+}

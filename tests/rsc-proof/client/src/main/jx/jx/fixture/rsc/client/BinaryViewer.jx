@@ -1,0 +1,46 @@
+package jx.fixture.rsc.client;
+
+import jx.*;
+import jx.fixture.rsc.BinaryProps;
+import jx.react.React;
+
+@Component
+public final class BinaryViewer {
+    public record Props(BinaryProps data) {}
+    public static View render(Props props) {
+        BinaryProps data=props.data();
+        State<Integer> pulse=Hooks.useState(0);
+        State<String> copied=Hooks.useState("uninspected");
+        Ref<BinaryValue> initial=Hooks.useRef(data.first());
+        Object memo=Hooks.useMemo(Object::new,Dependencies.of(data.first()));
+        Ref<Object> initialMemo=Hooks.useRef(memo);
+        BinaryValue local=Hooks.useMemo(()->{
+            byte[] input={(byte)255,(byte)128,65};
+            BinaryValue value=React.binary(BinaryValue.Kind.UINT8_ARRAY,input);
+            input[0]=0;
+            return value;
+        },Dependencies.none());
+        return <main>
+            <h1>Typed Flight binary</h1>
+            <p data-testid="binary-label">{data.label()}</p>
+            <output data-testid="binary-first">{bytes(data.first())}</output>
+            <output data-testid="binary-alias">{bytes(data.alias())}</output>
+            <output data-testid="binary-other">{bytes(data.other())}</output>
+            <output data-testid="binary-buffer">{bytes(data.buffer())}</output>
+            <output data-testid="binary-kinds">{data.first().kind().name()+":"+data.buffer().kind().name()}</output>
+            <output data-testid="binary-identity">{(data.first()==data.alias()?"alias":"different")+":"+(data.first()!=data.other()?"distinct":"same")+":"+(initial.current()==data.first()?"stable":"changed")}</output>
+            <output data-testid="binary-memo">{initialMemo.current()==memo?"same":"changed"}</output>
+            <output data-testid="binary-local">{bytes(local)}</output>
+            <button onClick={event->{data.first().setUnsignedByte(1,42);pulse.update(value->value+1);}}>Mutate binary span</button>
+            <button onClick={event->{byte[] first=data.first().readBytes(16);byte[] second=data.first().readBytes(16);first[0]=0;copied.set((first!=second?"fresh":"same")+":"+bytes(first)+":"+bytes(second));}}>Copy binary bytes</button>
+            <output data-testid="binary-copy">{copied.value()}</output>
+            <output data-testid="binary-pulse">{pulse.value()}</output>
+        </main>;
+    }
+    private static String bytes(BinaryValue value) { return bytes(value.readBytes(16)); }
+    private static String bytes(byte[] value) {
+        StringBuilder result=new StringBuilder();
+        for(byte item:value){if(!result.isEmpty())result.append(',');result.append(Byte.toUnsignedInt(item));}
+        return result.toString();
+    }
+}

@@ -1,0 +1,35 @@
+package jx.fixture.rsc.client;
+
+import jx.Component;
+import jx.ClientReference;
+import jx.ServerFormAction;
+import jx.View;
+import jx.Views;
+import jx.fixture.rsc.NoteContracts.NoteState;
+
+@Component
+@ClientReference(id = "notes.postback.v1", module = "notes-client", exportName = "PostbackApp", propsSchema = "notes-postback-props.v2")
+public final class PostbackApp {
+    public record Props(ServerFormAction<NoteState> save, ServerFormAction<NoteState> other,
+                        ServerFormAction<NoteState> bound, String note, String csrf,
+                        String operation, String permalink, String otherPermalink, String primaryKey, String build, boolean replay) {}
+    public static View render(Props props) {
+        return (
+            <main>
+                <h1>Progressive Java forms</h1>
+                {form(props, props.save(), "primary", props.permalink(), props.primaryKey(), false)}
+                {form(props, props.save(), "different-permalink", props.otherPermalink(), null, false)}
+                {form(props, props.other(), "different-action", props.permalink(), null, true)}
+                {form(props, props.bound(), "different-signature", props.permalink(), null, true)}
+            </main>
+        );
+    }
+    private static View form(Props props, ServerFormAction<NoteState> action, String name,
+                             String permalink, String key, boolean disabled) {
+        var fields = new PostbackForm.Props(action, name, permalink, props.note(), props.csrf(),
+                props.operation(), props.build(), disabled);
+        return props.replay()
+                ? Views.component(ReplayPostbackForm.JX, new ReplayPostbackForm.Props(fields), key)
+                : Views.component(PostbackForm.JX, fields, key);
+    }
+}
