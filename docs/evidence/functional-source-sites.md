@@ -15,6 +15,12 @@ selected JVM/TeaVM reactor and the new fingerprint regression pass. Attribution
 through actual hot generations, final lazy-map publication and dependency-JAR
 metadata remain separate acceptance gaps.
 
+The combined runtime/compiler is accepted through PR99 at `8b67e09`. Subsequent
+selected [mutation qualification](mutation-runner.md) detects both dropped source
+sites and excessive conversion depth after passing baselines. The first dropped-
+site attempt timed out and was rejected as unusable; its unchanged retry completed.
+This adds two bounded witnesses, not a complete registry or R-29-04 acceptance.
+
 ## Implemented contract
 
 Build lowering gives each markup tag a distinct static `SourceSite` field in a

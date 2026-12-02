@@ -9,8 +9,9 @@ saved-source qualification, the canonical starter and Maven generator, Spring
 orchestration, editor integration and fresh-project onboarding, then remaining
 React parity and GA qualification. This supersedes the historical ordering below.
 The starter/development stack is merged through [PR98](https://github.com/lmrrcc/jx/pull/98)
-at `e43f97a`. The remaining implementation branches are being consolidated through
-one verified PR before their refs are retired; the
+at `e43f97a`. The remaining implementation branches merged through
+[PR99](https://github.com/lmrrcc/jx/pull/99) at `8b67e09`, with the complete local
+gate and both Verify runs passing. All branch refs were then retired except main; the
 [consolidation record](evidence/branch-consolidation.md) distinguishes current
 combined checks from older branch-local evidence. Broad parity and release gates
 remain open.
@@ -206,7 +207,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: the complete 2 December combined matrix passes 1,153 checks and proves 83/6,328 active pairs; 6,245 remain open plus 575 deferred-feature pairs. The combined push gate and Verify remain required. [Evidence](evidence/branch-consolidation.md) |
+| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 partial: PR99 accepts the complete 2 December matrix of 1,153 passes and 83/6,328 active pairs after the full gate and Verify; 6,245 active pairs remain open plus 575 deferred-feature pairs. [Evidence](evidence/branch-consolidation.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -247,6 +248,15 @@ not advance the persistent compiler or fast-reload latency tasks to done.
 | R-31 | M10 | Parity gate: zero `unsupported`, zero `untested`, only approved exclusions, mutation survivors zero, every case green in every applicable mode; all option-level limits implemented or explicitly accepted | closes the track | ⬜ planned |
 | R-31-01 | M10 | Responsive image preload options with actual candidate requests, resource identity and referrer-policy evidence | closes an option-level gap | ✅ done: PR #59 merged as a805810; two JVM option tests and eight React/JX projects pass; integrated bench 903 checks/169 skipped/134 cases; both scoped mutants killed after a passing baseline; 15-step local gate passed in 436 seconds and both Verify checks passed on 4af20f2 |
 | R-31-02 | M10 | Typed file input, drop and clipboard snapshots with explicit count budgets and retained native handles | closes an option-level gap | 🟡 local qualification3b7957c: mapped missing-API RED, real named-form and timestamp RED corrected;213JVM/TeaVM32.441s,8focusedprojects11.8s and full1105checks223mode exclusions166cases4.8m pass,77interaction witnesses unchanged. [Evidence](evidence/event-file-snapshots.md); two selected count/identity mutants killed after8/8baseline; restored source/TeaVM/bundles pass8/8again12.4s. Selected integration, gate and Verify pending. Native synthetic drop/paste, no OS clipboard/drag permission or protected-store proof; streaming, transfer items and drag effects remain open |
+
+R-31 qualification-tool follow-up, 2 December: the
+[mutation runner](evidence/mutation-runner.md) now rejects infrastructure failures
+and process timeouts as unusable evidence instead of counting them as killed
+mutations. Its classifier and real child-process checks pass locally; the full gate
+and Verify remain pending for the tool fix. Separate browser campaigns detected
+both selected owner-source mutations after passing baselines; an earlier timed-out
+attempt was correctly rejected as unusable. Historical mutation rows are unchanged;
+this does not qualify the complete mutation registry.
 
 R-31-EVENT-DISPATCH, 26 November 2026: 🟡 locally qualified on `9e604a8`.
 Functional Java handlers expose React's own bubbling, cancellation, phase,

@@ -12,9 +12,9 @@ browser fixture therefore exercises the real hook-capacity boundary: 256 hooks
 capture and restore across independent TeaVM generations; 257 reject during
 rendering with `JX hot hook capacity exceeded`. The 23 malformed-envelope cases
 still prove rejection without changing pending data or readiness. These three
-focused cases pass on the combined source in 6.8 seconds; the complete push gate
-and Verify remain pending. This does not claim that an oversized identity reaches
-the capture stage in the current runtime.
+focused cases pass on the combined source in 6.8 seconds; PR99 subsequently accepts
+all 92 runtime tests, the complete 25-step gate and both Verify runs. This does not
+claim that an oversized identity reaches the capture stage in the current runtime.
 
 This fixes the existing Maven development loop's functional hook/store checkpoint
 boundary. It does not implement the persistent compiler or claim an HR milestone.

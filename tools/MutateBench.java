@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,6 +38,28 @@ public final class MutateBench {
 
     private record Outcome(Mutant mutant, String result, String detail) {}
 
+    private record BenchAssessment(String result, String detail) {}
+    private enum StepResult { PASSED, FAILED, TIMED_OUT, ABORTED }
+
+    /** Separates a completed failing test from a failed test harness. */
+    private static BenchAssessment assessBench(StepResult result, String log) {
+        if (result == StepResult.PASSED) return new BenchAssessment("survived", "");
+        if (result == StepResult.TIMED_OUT) return new BenchAssessment("unusable", "test process timed out");
+        if (result == StepResult.ABORTED) return new BenchAssessment("unusable", "test process aborted");
+        if (log.contains("browserType.launch:") || log.contains("browser.newContext:")
+                || log.contains("browserContext.newPage:") || log.contains("worker process exited unexpectedly")
+                || log.contains("Target page, context or browser has been closed")
+                || log.contains("Timed out waiting") && log.contains("config.webServer")
+                || Pattern.compile("(?m)^\\s*\\d+ interrupted\\b").matcher(log).find())
+            return new BenchAssessment("unusable", "browser, worker or server infrastructure failed");
+        Set<String> cases = new TreeSet<>();
+        Matcher matcher = FAILED_CASE.matcher(log);
+        while (matcher.find()) cases.add(matcher.group(1));
+        if (cases.isEmpty() || !Pattern.compile("(?m)^\\s*\\d+ failed\\b").matcher(log).find())
+            return new BenchAssessment("unusable", "no completed failing test report");
+        return new BenchAssessment("killed", String.join(",", cases));
+    }
+
     private final Path root;
     private final Path work;
 
@@ -46,6 +69,10 @@ public final class MutateBench {
     }
 
     public static void main(String[] args) throws Exception {
+        if (Arrays.equals(args, new String[]{"--check"})) {
+            checkAssessment();
+            return;
+        }
         Set<String> only = new TreeSet<>();
         boolean keep = false;
         for (int index = 0; index < args.length; index++) {
@@ -54,7 +81,7 @@ public final class MutateBench {
             } else if (args[index].equals("--keep")) {
                 keep = true;
             } else {
-                System.err.println("Usage: java tools/MutateBench.java [--only id,id] [--keep]");
+                System.err.println("Usage: java tools/MutateBench.java [--only id,id] [--keep] | --check");
                 System.exit(2);
             }
         }
@@ -74,6 +101,72 @@ public final class MutateBench {
         System.exit(status);
     }
 
+    private static void checkAssessment() throws Exception {
+        String failure = "  1) [jx] › tests/conformance/specs/bench.js:59:3 › state-counter: queues state updates\n"
+                + "    Error: expect(received).toBe(expected)\n  1 failed\n";
+        requireAssessment("passed suite", "survived", assessBench(StepResult.PASSED, "  1 passed\n"));
+        requireAssessment("observable assertion", "killed", assessBench(StepResult.FAILED, failure));
+        requireAssessment("process timeout", "unusable", assessBench(StepResult.TIMED_OUT, failure));
+        requireAssessment("aborted process", "unusable", assessBench(StepResult.ABORTED, failure));
+        requireAssessment("missing failure report", "unusable", assessBench(StepResult.FAILED, "bench failed\n"));
+        requireAssessment("incomplete failure report", "unusable", assessBench(StepResult.FAILED, failure.replace("  1 failed\n", "")));
+        requireAssessment("browser launch failure", "unusable", assessBench(StepResult.FAILED,
+                failure.replace("Error: expect(received).toBe(expected)", "TimeoutError: browserType.launch: Timeout 180000ms exceeded.")));
+        requireAssessment("worker startup failure", "unusable", assessBench(StepResult.FAILED,
+                failure + "Error: worker process exited unexpectedly\n"));
+        requireAssessment("context setup failure", "unusable", assessBench(StepResult.FAILED,
+                failure + "Error: browserContext.newPage: Target page, context or browser has been closed\n"));
+        requireAssessment("interrupted suite", "unusable", assessBench(StepResult.FAILED, failure + "  1 interrupted\n"));
+        checkProcesses();
+        System.out.println("PASS: mutation outcomes distinguish passing tests, assertions and infrastructure failures; real process exit and timeout checks pass");
+    }
+
+    /** Exercises the same process boundary used by Maven and Playwright without running a mutation campaign. */
+    private static void checkProcesses() throws Exception {
+        Path directory = Files.createTempDirectory("jx-mutation-runner-check-");
+        try {
+            Path source = directory.resolve("MutationProbe.java");
+            Files.writeString(source, """
+                    public final class MutationProbe {
+                        public static void main(String[] args) throws Exception {
+                            System.out.println("mutation process ready");
+                            if (args[0].equals("hang")) Thread.sleep(60_000);
+                            if (args[0].equals("failure")) {
+                                System.out.println("  1) [jx] › tests/conformance/specs/bench.js:59:3 › state-counter: queues state updates");
+                                System.out.println("    Error: expect(received).toBe(expected)");
+                                System.out.println("  1 failed");
+                                System.exit(1);
+                            }
+                            if (args[0].equals("abort")) System.exit(7);
+                        }
+                    }
+                    """);
+            int compiled = javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                    "-proc:none", "-classpath", directory.toString(), "-d", directory.toString(), source.toString());
+            if (compiled != 0) throw new IllegalStateException("Process fixture failed to compile");
+            String executable = System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java";
+            String javaExecutable = Path.of(System.getProperty("java.home"), "bin", executable).toString();
+            var tool = new MutateBench(directory, directory);
+            for (String mode : List.of("pass", "failure", "abort", "hang")) {
+                var timeout = java.time.Duration.ofSeconds(mode.equals("hang") ? 3 : 20);
+                StepResult result = tool.step("probe", timeout, javaExecutable, "-cp", directory.toString(), "MutationProbe", mode);
+                String log = Files.readString(directory.resolve("mutation.log"));
+                String expected = switch (mode) { case "pass" -> "survived"; case "failure" -> "killed"; default -> "unusable"; };
+                requireAssessment("real process " + mode, expected, assessBench(result, log));
+                if (mode.equals("hang") && (result != StepResult.TIMED_OUT
+                        || !log.contains("mutation process ready") || !log.contains("probe timed out")))
+                    throw new IllegalStateException("Timeout must preserve child output and append its reason");
+            }
+        } finally {
+            delete(directory);
+        }
+    }
+
+    private static void requireAssessment(String scenario, String expected, BenchAssessment actual) {
+        if (!actual.result().equals(expected)) throw new IllegalStateException(scenario + ": expected "
+                + expected + ", got " + actual.result() + " (" + actual.detail() + ")");
+    }
+
     private int run(Set<String> only) throws Exception {
         List<Mutant> mutants = readMutants().stream().filter(mutant -> only.isEmpty() || only.contains(mutant.id())).toList();
         if (mutants.isEmpty()) {
@@ -82,11 +175,11 @@ public final class MutateBench {
         }
         System.out.println("Copying the repository to " + work);
         copyRepository();
-        if (!step("reference build", "npm", "run", "build:bench")) {
+        if (step("reference build", "npm", "run", "build:bench") != StepResult.PASSED) {
             System.err.println("FAIL: the reference build failed in the scratch copy; see " + work.resolve("mutation.log"));
             return 1;
         }
-        if (!build() || !bench()) {
+        if (!build() || bench() != StepResult.PASSED) {
             System.err.println("FAIL: the unmutated bench does not pass; fix that first. Log: " + work.resolve("mutation.log"));
             return 1;
         }
@@ -103,10 +196,10 @@ public final class MutateBench {
                 try {
                     if (!build()) {
                         outcome = new Outcome(mutant, "invalid", "does not compile");
-                    } else if (bench()) {
-                        outcome = new Outcome(mutant, "survived", "");
                     } else {
-                        outcome = new Outcome(mutant, "killed", failedCases());
+                        StepResult result = bench();
+                        BenchAssessment assessment = assessBench(result, Files.readString(work.resolve("mutation.log")));
+                        outcome = new Outcome(mutant, assessment.result(), assessment.detail());
                     }
                 } finally {
                     Files.writeString(file, original, StandardCharsets.UTF_8);
@@ -184,20 +277,24 @@ public final class MutateBench {
 
     private boolean build() throws Exception {
         return step("build", "./mvnw", "-o", "-B", "-ntp", "-q", "-Dmaven.repo.local=.cache/maven-repository",
-                "-DskipTests", "-pl", String.join(",", MODULES), "install")
+                "-DskipTests", "-pl", String.join(",", MODULES), "install") == StepResult.PASSED
                 // Both bundles wrap compiled applications, so they follow every mutated build.
-                && step("server bundle", "npm", "run", "build:bench-server")
-                && step("lazy bundle", "npm", "run", "build:bench-lazy")
-                && step("production bundles", "npm", "run", "build:bench-production");
+                && step("server bundle", "npm", "run", "build:bench-server") == StepResult.PASSED
+                && step("lazy bundle", "npm", "run", "build:bench-lazy") == StepResult.PASSED
+                && step("production bundles", "npm", "run", "build:bench-production") == StepResult.PASSED;
     }
 
-    private boolean bench() throws Exception {
+    private StepResult bench() throws Exception {
         return step("bench", "npx", "playwright", "test", "-c", "tests/conformance/playwright.config.js",
                 "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy");
     }
 
     /** Runs one bounded step in the scratch copy; its output replaces the step log. */
-    private boolean step(String name, String... command) throws Exception {
+    private StepResult step(String name, String... command) throws Exception {
+        return step(name, java.time.Duration.ofMinutes(STEP_TIMEOUT_MINUTES), command);
+    }
+
+    private StepResult step(String name, java.time.Duration timeout, String... command) throws Exception {
         Path log = work.resolve("mutation.log");
         var builder = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile());
@@ -205,23 +302,29 @@ public final class MutateBench {
         builder.environment().put("CI", "1");
         builder.environment().put("BENCH_PORT", "4574");
         Process process = builder.start();
-        if (!process.waitFor(STEP_TIMEOUT_MINUTES, TimeUnit.MINUTES)) {
-            process.descendants().forEach(ProcessHandle::destroyForcibly);
-            process.destroyForcibly();
-            Files.writeString(log, "\n" + name + " timed out\n", StandardCharsets.UTF_8);
-            return false;
+        try {
+            process.getOutputStream().close();
+            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly();
+                if (!process.waitFor(10, TimeUnit.SECONDS)) throw new IOException("Could not stop timed-out " + name);
+                Files.writeString(log, "\n" + name + " timed out\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+                return StepResult.TIMED_OUT;
+            }
+            return switch (process.exitValue()) {
+                case 0 -> StepResult.PASSED;
+                case 1 -> StepResult.FAILED;
+                default -> StepResult.ABORTED;
+            };
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw interrupted;
+        } finally {
+            if (process.isAlive()) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly();
+            }
         }
-        return process.exitValue() == 0;
-    }
-
-    private String failedCases() throws IOException {
-        String log = Files.readString(work.resolve("mutation.log"), StandardCharsets.UTF_8);
-        Set<String> cases = new TreeSet<>();
-        Matcher matcher = FAILED_CASE.matcher(log);
-        while (matcher.find()) {
-            cases.add(matcher.group(1));
-        }
-        return cases.isEmpty() ? "bench failed" : String.join(",", cases);
     }
 
     private static int count(String text, String part) {

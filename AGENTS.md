@@ -124,6 +124,7 @@ Chrome installed for the browser test:
 java tools/CheckAgentSetup.java
 java tools/CheckBaseline.java
 java tools/PrePush.java --check
+java tools/MutateBench.java --check
 npm ci
 java tools/GenerateDomTables.java --check
 ./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository install
