@@ -45,7 +45,8 @@ final class Lowerer {
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,
             Map<String, String> signatures, ComponentDependencies dependencies) {
-        this(model, components, diagnostics, signatures, dependencies, Set.of());
+        this(model, components, diagnostics, signatures, false, false, Set.of());
+        this.dependencies = dependencies;
     }
 
     Lowerer(JavaModel model, List<ComponentMetadata> components, List<Diagnostic> diagnostics,

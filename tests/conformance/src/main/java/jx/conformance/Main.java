@@ -22,6 +22,7 @@ import jx.conformance.cases.CombinedPortalLifecycle;
 import jx.conformance.cases.EventFiles;
 import jx.conformance.cases.EventDispatch;
 import jx.conformance.cases.EventTargetIdentity;
+import jx.conformance.cases.DragEffects;
 import jx.conformance.cases.CombinedPortalSuspense;
 import jx.conformance.cases.MemoizedPortal;
 import jx.conformance.cases.CombinedActionQueue;
@@ -155,6 +156,7 @@ public final class Main {
             case "event-target-identity" -> EventTargetIdentity.JX;
             case "functional-owner-call-sites" -> FunctionalOwnerCallSites.JX;
             case "native-factory-sites" -> NativeFactorySites.JX;
+            case "drag-effects" -> DragEffects.JX;
             case "combined-portal-lifecycle" -> CombinedPortalLifecycle.JX;
             case "combined-portal-suspense" -> CombinedPortalSuspense.JX;
             case "memoized-portal" -> MemoizedPortal.JX;

@@ -8,6 +8,7 @@ import { CombinedPortalLifecycle } from './cases/combined-portal-lifecycle.jsx';
 import { EventFiles } from './cases/event-files.jsx';
 import { EventDispatch } from './cases/event-dispatch.jsx';
 import { EventTargetIdentity } from './cases/event-target-identity.jsx';
+import { DragEffects } from './cases/drag-effects.jsx';
 import { CombinedPortalSuspense } from './cases/combined-portal-suspense.jsx';
 import { MemoizedPortal } from './cases/memoized-portal.jsx';
 import { CombinedResourceHydration } from './cases/combined-resource-hydration.jsx';
@@ -143,6 +144,7 @@ export const cases = {
   'event-target-identity': EventTargetIdentity,
   'functional-owner-call-sites': FunctionalOwnerCallSites,
   'native-factory-sites': NativeFactorySites,
+  'drag-effects': DragEffects,
   'combined-portal-lifecycle': CombinedPortalLifecycle,
   'combined-portal-suspense': CombinedPortalSuspense,
   'memoized-portal': MemoizedPortal,
