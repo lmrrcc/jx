@@ -153,14 +153,18 @@ export function qualifyHotReload({ development, root, port }) {
 
   test('qualification: event stream rotation reconnects promptly and keeps resource updates responsive', async ({ page }) => {
     await page.addInitScript(() => {
-      globalThis.qualificationSse = { errorAt: 0, gaps: [] };
+      globalThis.qualificationSse = { errorAt: 0, gaps: [], events: [] };
       const NativeEventSource = globalThis.EventSource;
       globalThis.EventSource = class extends NativeEventSource {
         constructor(...arguments_) {
           super(...arguments_);
-          this.addEventListener('error', () => { globalThis.qualificationSse.errorAt ||= performance.now(); });
+          this.addEventListener('error', () => {
+            globalThis.qualificationSse.events.push({ type: 'error', at: performance.now(), state: this.readyState });
+            globalThis.qualificationSse.errorAt ||= performance.now();
+          });
           this.addEventListener('open', () => {
             const state = globalThis.qualificationSse;
+            state.events.push({ type: 'open', at: performance.now() });
             if (state.errorAt) { state.gaps.push(performance.now() - state.errorAt); state.errorAt = 0; }
           });
         }
@@ -170,7 +174,13 @@ export function qualifyHotReload({ development, root, port }) {
       await page.goto(url);
       const button = page.getByRole('button', { name: 'Increment First counter', exact: true });
       await button.click();
-      await expect.poll(() => page.evaluate(() => globalThis.qualificationSse.gaps.length), { timeout: 45_000, intervals: [100] }).toBeGreaterThan(0);
+      try {
+        await expect.poll(() => page.evaluate(() => globalThis.qualificationSse.gaps.length), { timeout: 45_000, intervals: [100] }).toBeGreaterThan(0);
+      } finally {
+        await test.info().attach('event-stream-history.json', {
+          body: JSON.stringify(await page.evaluate(() => globalThis.qualificationSse)), contentType: 'application/json'
+        });
+      }
       const gaps = await page.evaluate(() => globalThis.qualificationSse.gaps);
       expect(gaps[0], 'Routine SSE rotation must not leave a multi-second polling-only gap').toBeLessThan(1000);
       const css = path.join(project, 'src/main/web/style.css');
