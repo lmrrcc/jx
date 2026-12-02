@@ -4,6 +4,18 @@ Local implementation and focused qualification, 1 December 2026. This extends
 [persistent compilation](persistent-hot-reload.md); it does not close the editor
 buffer, arbitrary-generator, or final GA qualification tasks.
 
+The combined source at `969cb75`, accepted through PR99 as `8b67e09`, passes all
+17 hot-reload checks in the complete 25-step gate. Its 100-generation starter run
+measures Java median/p95/max 496.30/612.27/996.91 ms and text-only
+32.47/48.78/60.06 ms. Collected heap grows from 7,684,328 to 9,981,840 bytes, with
+60 DOM nodes and three scripts before and after. The separate loaded-machine
+matrix measures Java p95 1,906.94/1,244.48/5,078.33 ms and CSS p95
+168.12/353.20/533.15 ms for Counter/Todo/100 components. Reported completion loads
+are approximately 23, 24 and 100 on the same ten-CPU M5 host. Those missed budgets
+remain open; neither state correctness nor the faster starter profile closes
+them. The lower-load 1 December measurements below remain historical evidence,
+not qualification of every later combined source or workstation condition.
+
 `npm run test:hot` now measures Counter, Todo and a fixture with 100 distinct
 stateful component types. Each Java and CSS category has five warm-up saves and
 30 measured saves. Java edits change expressions and therefore require javac,

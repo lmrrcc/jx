@@ -6,11 +6,23 @@ local branch tips considered during consolidation. The separate verified Git
 bundle `.cache/branch-audit/pre-consolidation.bundle` retains the original refs.
 Existing worktree files and the user's starter edit are preserved.
 
+Accepted in [PR99](https://github.com/lmrrcc/jx/pull/99), merged as `8b67e09`,
+after the complete 25-step local gate passed in 1,700 seconds and both
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/46874077587) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/46874992511) passed. The PR
+run needed one unchanged retry after Maven's distribution download failed before
+compilation. After the merge, 149 remaining local refs and three remote refs were
+retired; every exact head is contained in main and the verified
+`.cache/branch-audit/final-retirement.bundle`. The 114 affected worktrees were
+detached at their existing commits without changing their files or indexes.
+Verification then found one local and remote branch, `main`, and no open PRs.
+Subsequent work uses one temporary PR branch, retired after its verified merge.
+
 The development stack is accepted in [PR98](https://github.com/lmrrcc/jx/pull/98),
 merge `e43f97a`; its eight feature branches and their superseded PRs are retired.
 Fifty-five earlier remote branches with accepted PRs were retired first.
 
-The remaining candidate combines the following actual implementations:
+The accepted consolidation combines the following actual implementations:
 
 - Native editor and functional hook integration (`b4896e7`), including the shared
   development service, tested against the installed VS Code extension and actual
@@ -54,10 +66,11 @@ cases and otherwise retain their outcomes; existing appended rows are sorted.
 An earlier matrix run hit hydration timeouts during severe host contention and
 was interrupted. The same unchanged hydration controls passed after load dropped;
 the successful complete run uses the configured assertions, timeouts and two
-workers. No timeout or assertion was relaxed. The complete 25-step push gate and
-CI are required before this candidate reaches `main`; their eventual PR result
-is authoritative for acceptance. Older branch-specific results do not qualify the
-new combined tree by themselves.
+workers. No timeout or assertion was relaxed. The subsequent complete 25-step
+push gate and both CI runs passed as recorded above. The first local gate attempt
+also encountered a Chrome startup timeout before a declared exclusion; its
+unchanged startup controls and full repeated gate passed. Older branch-specific
+results do not qualify the combined tree by themselves.
 
 This consolidation does not close full React parity, general hidden-class
 preservation, public artifact publication, cross-platform support or production
