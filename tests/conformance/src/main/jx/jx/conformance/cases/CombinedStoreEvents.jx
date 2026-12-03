@@ -1,0 +1,77 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Context;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.Promise;
+import jx.Ref;
+import jx.State;
+import jx.TransitionState;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.react.React;
+
+/** A provider selects the source; each mounted reader owns its two subscriptions. */
+@Component
+public final class CombinedStoreEvents {
+    public record Environment(InteractionStore store, String policy, Gate gate) {}
+    private record Stores(InteractionStore primary, InteractionStore secondary) {}
+    public static final Context<Environment> ENVIRONMENT = Hooks.createContext(null);
+
+    public static final class Gate {
+        private Promise.Resolver<String> resolver;
+        private final Promise<String> value = Promise.create(next -> resolver = next);
+        public Promise<String> value() { return value; }
+        void finish() { resolver.resolve("committed"); }
+    }
+
+    public static View render() {
+        Stores stores = Hooks.useMemo(() -> new Stores(new InteractionStore("primary", 1),
+                new InteractionStore("secondary", 10)), Dependencies.none());
+        State<Boolean> alternate = Hooks.useState(false);
+        State<Boolean> shown = Hooks.useState(true);
+        State<Integer> epoch = Hooks.useState(0);
+        State<String> label = Hooks.useState("Reader a");
+        State<String> policy = Hooks.useState("light");
+        State<Gate> gate = Hooks.useState(null);
+        Ref<Gate> outstanding = Hooks.useRef(null);
+        State<String> audit = Hooks.useState("uninspected");
+        TransitionState transition = Hooks.useTransition();
+        Environment selected = Hooks.useMemo(() -> new Environment(
+                alternate.value() ? stores.secondary() : stores.primary(), policy.value(), gate.value()),
+                Dependencies.of(stores, alternate.value(), policy.value(), gate.value()));
+        Environment sibling = Hooks.useMemo(() -> new Environment(stores.primary(), "light", null), Dependencies.of(stores));
+        Hooks.useEffect(() -> () -> {
+            if (outstanding.current() != null) outstanding.current().finish();
+        }, Dependencies.of(outstanding));
+        return (
+            <main>
+                <button onClick={event -> stores.primary().increment()}>Publish primary</button>
+                <button onClick={event -> stores.secondary().increment()}>Publish secondary</button>
+                <button onClick={event -> stores.primary().notifyObservers("primary")}>Notify primary</button>
+                <button onClick={event -> stores.secondary().notifyObservers("secondary")}>Notify secondary</button>
+                <button onClick={event -> policy.set("dark")}>Change policy</button>
+                <button onClick={event -> label.set("Renamed a")}>Rename reader</button>
+                <button onClick={event -> alternate.set(true)}>Switch a to secondary</button>
+                <button onClick={event -> epoch.update(value -> value + 1)}>Replace reader key</button>
+                <button onClick={event -> shown.update(value -> !value)}>Toggle reader a</button>
+                <button onClick={event -> {
+                    if (outstanding.current() != null) outstanding.current().finish();
+                    Gate next = new Gate();
+                    outstanding.set(next);
+                    transition.start(() -> { policy.set("amber"); gate.set(next); });
+                }}>Stage policy</button>
+                <button onClick={event -> {
+                    if (outstanding.current() != null) outstanding.current().finish();
+                }}>Commit policy</button>
+                <button onClick={event -> audit.set(stores.primary().audit() + "; " + stores.secondary().audit())}>Inspect subscriptions</button>
+                <p data-testid="store-audit">{audit.value()}</p>
+                <p data-testid="policy-pending">{transition.pending() ? "pending" : "idle"}</p>
+                {ENVIRONMENT.provide(selected, React.suspense(<p data-testid="store-fallback">Loading policy</p>,
+                    shown.value() ? <StoreEventReader key={epoch.value().toString()} owner="a" label={label.value()} /> : null))}
+                {ENVIRONMENT.provide(sibling, <StoreEventReader owner="b" label="Reader b" />)}
+            </main>
+        );
+    }
+}

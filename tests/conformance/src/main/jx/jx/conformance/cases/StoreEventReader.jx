@@ -1,0 +1,58 @@
+package jx.conformance.cases;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+import jx.Component;
+import jx.Dependencies;
+import jx.DomRef;
+import jx.Hooks;
+import jx.Memo;
+import jx.Ref;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+import jx.conformance.InteractionStore;
+
+@Component
+@Memo
+public final class StoreEventReader {
+    public record Props(String owner, String label) {}
+    private record Quote(String value) {}
+
+    public static View render(Props props) {
+        CombinedStoreEvents.Environment environment = Objects.requireNonNull(Hooks.useContext(CombinedStoreEvents.ENVIRONMENT));
+        InteractionStore.Snapshot snapshot = Hooks.useSyncExternalStore(environment.store());
+        State<String> draft = Hooks.useState("");
+        State<String> receipt = Hooks.useState("none");
+        Ref<Integer> notices = Hooks.useRef(0);
+        String id = Hooks.useId();
+        DomRef input = Hooks.useDomRef();
+        Quote quote = Hooks.useMemo(() -> new Quote(environment.policy() + ":" + snapshot.value()),
+                Dependencies.of(environment.policy(), snapshot));
+        Consumer<String> onNotice = Hooks.useEffectEvent(message -> {
+            notices.set(notices.current() + 1);
+            String next = props.label() + "|" + quote.value() + "|" + draft.value() + "|" + notices.current();
+            receipt.set(next);
+            Bench.log("notice " + props.owner() + " " + message + " " + next);
+        });
+        Hooks.useEffect(() -> environment.store().observe(message -> onNotice.accept(message)),
+                Dependencies.of(environment.store()));
+        Hooks.useLayoutEffect(() -> {
+            Bench.log("commit " + props.owner() + " " + quote.value() + " " + input.current().value());
+            return null;
+        }, Dependencies.of(quote, draft.value()));
+        // The new effect-event callback has been rendered but must remain invisible
+        // until this explicitly suspended render commits.
+        if (environment.gate() != null) Hooks.use(environment.gate().value());
+        return (
+            <section data-testid={"store-reader-" + props.owner()}>
+                <label for={id}>{props.label()}</label>
+                <input id={id} ref={input} value={draft.value()} onChange={event -> draft.set(event.targetValue())} />
+                <p data-testid={"store-snapshot-" + props.owner()}>{snapshot.value() + "@" + snapshot.revision()}</p>
+                <p data-testid={"store-quote-" + props.owner()}>{quote.value()}</p>
+                <p data-testid={"store-receipt-" + props.owner()}>{receipt.value()}</p>
+                <p data-testid={"store-notices-" + props.owner()}>{notices.current()}</p>
+            </section>
+        );
+    }
+}

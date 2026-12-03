@@ -1,0 +1,47 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Context;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.SearchRequests;
+
+/** Urgent input and Context changes feed a separately deferred result owner. */
+@Component
+public final class CombinedDeferredSearch {
+    public static final Context<String> POLICY = Hooks.createContext("light");
+
+    public static View render() {
+        SearchRequests requests = Hooks.useMemo(SearchRequests::new, Dependencies.none());
+        State<SearchRequests.Request> request = Hooks.useState(SearchRequests.READY);
+        State<String> policy = Hooks.useState("light");
+        State<String> audit = Hooks.useState("none");
+        State<Integer> epoch = Hooks.useState(0);
+        State<Boolean> shown = Hooks.useState(true);
+        String id = Hooks.useId();
+        Hooks.useEffect(() -> requests::close, Dependencies.of(requests));
+        return (
+            <main>
+                <label for={id}>Search query</label>
+                <input id={id} value={request.value().query()} onChange={event -> request.set(requests.request(event.targetValue()))} />
+                <button onClick={event -> policy.set("dark")}>Dark search policy</button>
+                <button onClick={event -> requests.complete("slow", false, audit::set)}>Resolve slow</button>
+                <button onClick={event -> requests.complete("fast", false, audit::set)}>Resolve fast</button>
+                <button onClick={event -> requests.complete("broken", true, audit::set)}>Reject broken</button>
+                <button onClick={event -> requests.complete("abandoned", false, audit::set)}>Resolve abandoned</button>
+                <button onClick={event -> shown.set(false)}>Hide results</button>
+                <button onClick={event -> {
+                    request.set(SearchRequests.READY);
+                    epoch.update(value -> value + 1);
+                    shown.set(true);
+                }}>Reset results</button>
+                <p data-testid="search-completion">{audit.value()}</p>
+                <p data-testid="search-sibling">search controls survive</p>
+                {POLICY.provide(policy.value(), shown.value()
+                    ? <DeferredSearchOwner key={epoch.value().toString()} request={request.value()} /> : null)}
+            </main>
+        );
+    }
+}
