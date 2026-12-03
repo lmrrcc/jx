@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 16, 2 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 17, 3 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -16,12 +16,12 @@ gate and both Verify runs passing. All branch refs were then retired except main
 combined checks from older branch-local evidence. Broad parity and release gates
 remain open.
 
-Priority confirmed by Luca on 2 December after consolidation: focus the next
-implementation slices on **R-27 interaction coverage**. The accepted 83/6,328
-pair witnesses are insufficient for the intended parity claim. R-27-06 starts
-with controlled reducer forms and keyed functional ownership; subsequent slices
-cover external-store/Context/effect-event ownership, Suspense/transition/error
-recovery and hydration/lazy interactions. Every new pair needs named assertions
+Priority confirmed by Luca after consolidation: focus the next implementation
+slices on **R-27 interaction coverage**. R-27-06 raised the accepted baseline
+from 83 to 114/6,328 pairs and merged in [PR101](https://github.com/lmrrcc/jx/pull/101)
+as `266b0bd`, after the complete local gate and both Verify runs passed. R-27-07
+now covers external-store/Context/effect-event ownership, suspended provider
+transitions and deferred search with rejection and recovery. Every new pair needs named assertions
 on both React and JX in its declared modes; registration, co-occurrence or a
 smaller denominator is not progress. Advanced class-state preservation remains
 deferred. [PR100](https://github.com/lmrrcc/jx/pull/100), merged as `a5eddd4`,
@@ -219,7 +219,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 priority: PR99 accepted 83/6,328 pairs. R-27-06 adds 31 locally qualified witnesses after 1,169 passing checks; 114/6,328 active pairs are covered and 6,214 remain open, plus 575 deferred-feature pairs. [Current evidence](evidence/reducer-interactions.md); full gate/Verify acceptance is recorded with the delivery PR |
+| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 priority: PR101 accepted 114 pairs. R-27-07 adds 43 witnesses after 1,185 passing checks; 157/6,328 active pairs are covered and 6,171 remain open, plus 575 deferred-feature pairs. Three scoped mutants killed. [Current evidence](evidence/store-concurrent-interactions.md); full gate/Verify acceptance is recorded with the delivery PR |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -857,7 +857,8 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-04 | Extend SSR, hydration, streaming and resource interactions with mode-specific assertions | ✅ merged PR #47 at 7759933: 809 full bench checks, four new pairs, real early Writable bytes and retained hydration nodes; fatal-shell readiness regression corrected; three scoped mutants killed after baseline passed; local gate and both Verify checks passed |
 | R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | 🟡 partial: native class/context/Activity witness slice 05a is qualified locally; all other pair gaps remain open |
 | R-27-05a | Native normal/Pure classes with Context, Activity, class refs and Strict Mode | 🟡 local assertion slice8375ce3: 8focused projects pass19s; complete1089checks/223mode exclusions/164cases pass4.3m with71/6328 witnesses on this combined stack, including7new named pairs on both sides in client/hydrate/lazy; static HTML adds no pair credit; [evidence](evidence/class-context-interactions.md). Publication-chain integration, gate and Verify pending |
-| R-27-06 | Controlled reducer forms and keyed ownership: submit snapshots, Context validation, memo/effect identity, refs, IDs, layout and reset semantics | 🟡 31 new pairs locally qualified in two differential scenarios; complete matrix 1,169 passes / 223 declared exclusions across 174 cases, all earlier rows unchanged. Three scoped mutants killed after a passing baseline; final restored 16-project controls pass. 114/6,328 total. [Evidence](evidence/reducer-interactions.md); full gate/Verify acceptance is recorded with the delivery PR |
+| R-27-06 | Controlled reducer forms and keyed ownership: submit snapshots, Context validation, memo/effect identity, refs, IDs, layout and reset semantics | ✅ merged PR #101 at 266b0bd after the full 26-step gate and both Verify runs passed. 31 new pairs; 1,169 checks / 223 mode exclusions / 174 cases. Three scoped mutants killed; 114/6,328 total. [Evidence](evidence/reducer-interactions.md) |
+| R-27-07 | External store and effect-event ownership; Context transitions; deferred search, Suspense, stale completion and error recovery | 🟡 43 new locally qualified witnesses; complete matrix 1,185 passes / 223 mode exclusions / 176 cases, all previous rows unchanged. Three scoped mutants killed after a passing baseline; 157/6,328 total. [Evidence](evidence/store-concurrent-interactions.md); full gate/Verify acceptance is recorded with the delivery PR |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity

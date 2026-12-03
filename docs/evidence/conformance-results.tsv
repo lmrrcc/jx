@@ -43,6 +43,7 @@ combined-activity-store	pass	pass	pass	pass	pass	pass	pass	pass
 combined-children-contract	pass	pass	pass	pass	pass	pass	pass	pass
 combined-children-list	pass	pass	pass	pass	pass	pass	pass	pass
 combined-children-map	pass	pass	pass	pass	pass	pass	pass	pass
+combined-deferred-search	pass	pass	pass	pass	pass	pass	pass	pass
 combined-imperative-handles	pass	pass	pass	pass	pass	pass	pass	pass
 combined-keyed-context	pass	pass	pass	pass	pass	pass	pass	pass
 combined-keyed-refs	pass	pass	pass	pass	pass	pass	pass	pass
@@ -53,6 +54,7 @@ combined-reducer-form	pass	pass	pass	pass	pass	pass	pass	pass
 combined-reducer-identity	pass	pass	pass	pass	pass	pass	pass	pass
 combined-resource-hydration	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-server-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+combined-store-events	pass	pass	pass	pass	pass	pass	pass	pass
 combined-transition-cancel	pass	pass	pass	pass	pass	pass	pass	pass
 component-clones	pass	pass	pass	pass	pass	pass	pass	pass
 conditional	pass	pass	pass	pass	pass	pass	pass	pass

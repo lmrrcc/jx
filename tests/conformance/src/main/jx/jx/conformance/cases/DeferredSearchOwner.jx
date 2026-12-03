@@ -1,0 +1,29 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.View;
+import jx.conformance.SearchRequests;
+import jx.react.React;
+
+@Component
+public final class DeferredSearchOwner {
+    public record Props(SearchRequests.Request request) {}
+    public record Selection(SearchRequests.Request request, String policy) {}
+
+    public static View render(Props props) {
+        String policy = Hooks.useContext(CombinedDeferredSearch.POLICY);
+        Selection selected = Hooks.useMemo(() -> new Selection(props.request(), policy),
+                Dependencies.of(props.request(), policy));
+        Selection deferred = Hooks.useDeferredValue(selected);
+        return (
+            <section data-testid="search-owner">
+                <p data-testid="search-freshness">{selected == deferred ? "ready" : "stale"}</p>
+                {React.boundary(React.suspense(<p data-testid="search-fallback">Searching</p>,
+                    <DeferredSearchResults selection={deferred} />),
+                    error -> <p role="alert">{"failed: " + error.getMessage()}</p>)}
+            </section>
+        );
+    }
+}

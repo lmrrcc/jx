@@ -1,6 +1,6 @@
 # React interaction evidence — R-27
 
-2 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
+3 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
 R-27 is **partial**. R-27-01 implements the interaction register, executed assertion
 reporting and two combined scenarios. Its tested head `56e247d` merged as
 `f6018a4` in [PR #38](https://github.com/lmrrcc/jx/pull/38), with
@@ -44,28 +44,34 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
-Branch consolidation accepted 83 executed pairs on `a5eddd4`. Luca then made
-interaction coverage the next implementation priority. The
-[R-27-06 reducer scenarios](evidence/reducer-interactions.md) add 31 new pairs:
-16 for controlled forms and 15 for keyed functional ownership. The complete
-local matrix passes **1,169 checks, 223 declared mode exclusions, 174 cases** in
-4.9 minutes. All prior result rows remain unchanged. The new total is
-**114/6,328** (about **1.80%**), with **6,214** active candidate pairs still open.
-The denominator and applicability rules are unchanged. Full gate/Verify
-acceptance is recorded with the delivery PR; these counts do not close R-27.
+Branch consolidation accepted 83 executed pairs on `a5eddd4`. The
+[R-27-06 reducer scenarios](evidence/reducer-interactions.md) then raised the
+accepted baseline to 114 pairs, merged as `266b0bd` in
+[PR #101](https://github.com/lmrrcc/jx/pull/101) after the full local gate and both
+Verify runs passed. Luca kept interaction coverage as the implementation priority.
+
+The [R-27-07 store and concurrent-search scenarios](evidence/store-concurrent-interactions.md)
+add 43 pairs: 28 for store/effect-event ownership and 15 for deferred search. The
+complete local matrix passes **1,185 checks, 223 declared mode exclusions, 176
+cases** in 6.4 minutes. All earlier result rows remain unchanged. The total is
+**157/6,328** (about **2.48%**), with **6,171** active candidate pairs still open.
+The denominator and applicability rules are unchanged. Three selected mutations
+were killed after a passing unmutated baseline, with zero survivors or unusable
+outcomes. Full gate/Verify acceptance is recorded with the delivery PR. These
+counts do not close R-27.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 114 |
-| Current candidate pairs without complete evidence | 6,214 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 157 |
+| Current candidate pairs without complete evidence | 6,171 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
 
-Next slices prioritise external-store/Context/effect-event ownership,
-Suspense/transition/error recovery and hydration/lazy interactions. Advanced
+Next slices prioritise store publication during pending transitions, nested
+providers/effect ordering and additional Suspense/hydration/lazy interactions. Advanced
 class-state preservation stays deferred. The earlier dated results below are
 historical and do not override the current totals.
 

@@ -1,0 +1,41 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.DomRef;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.Bench;
+
+@Component
+public final class DeferredSearchResults {
+    public record Props(DeferredSearchOwner.Selection selection) {}
+
+    public static View render(Props props) {
+        State<Integer> count = Hooks.useState(0);
+        DomRef notes = Hooks.useDomRef();
+        String id = Hooks.useId();
+        DeferredSearchOwner.Selection selection = props.selection();
+        String data = selection.request().value() == null ? selection.request().query()
+                : Hooks.use(selection.request().value());
+        String result = selection.policy() + ":" + data;
+        Hooks.useLayoutEffect(() -> {
+            Bench.log("search layout " + result + " " + notes.current().value());
+            return () -> Bench.log("search unlayout " + result);
+        }, Dependencies.of(result));
+        Hooks.useEffect(() -> {
+            Bench.log("search effect " + result);
+            return () -> Bench.log("search cleanup " + result);
+        }, Dependencies.of(result));
+        return (
+            <article data-testid="search-results">
+                <p data-testid="search-value">{result}</p>
+                <p data-testid="search-count">{count.value()}</p>
+                <button onClick={event -> count.update(value -> value + 1)}>Increment result</button>
+                <label for={id}>Result notes</label>
+                <input id={id} ref={notes} defaultValue="draft" />
+            </article>
+        );
+    }
+}
