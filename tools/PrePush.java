@@ -19,44 +19,15 @@ import java.util.concurrent.TimeUnit;
  * {@code git push --no-verify} skips the gate; the protected main branch still requires
  * the Verify check on GitHub.
  *
- * <p>The step list must stay equal to the {@code run} steps of
- * {@code .github/workflows/verify.yml}, except the two that install tools
- * ({@code npm ci} and the Playwright browser install). {@code --check} verifies that
- * and is itself one of the steps, so drift fails both here and in the workflow.
+ * <p>The step definition in {@code tools/verify-steps.tsv} is shared with CI through
+ * {@code tools/Verify.java}. Local conformance shards run sequentially. {@code --check}
+ * verifies that the workflow dispatches every shared phase and retains its final aggregator.
  */
 public final class PrePush {
     private static final String WORKFLOW = ".github/workflows/verify.yml";
     private static final String HOOKS = ".githooks";
     private static final String NO_COMMIT = "0".repeat(40);
-    private static final long STEP_TIMEOUT_MINUTES = 20;
-    private static final List<String> INSTALL_STEPS = List.of("npm ci", "npx playwright install --with-deps chrome");
-    private static final List<String> STEPS = List.of(
-            "java tools/CheckAgentSetup.java",
-            "java tools/CheckBaseline.java",
-            "java tools/PrePush.java --check",
-            "java tools/MutateBench.java --check",
-            "java tools/GenerateDomTables.java --check",
-            "./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository install",
-            "npm run build:proof",
-            "npm run test:proof",
-            "npm run build:runtime",
-            "npm run test:runtime",
-            "npm run test:bench",
-            "npm run test:lazy",
-            "npm run test:rsc",
-            "npm run test:server-functions",
-            "npm run test:counter",
-            "java tools/VerifyComponentLibrary.java .cache/maven-repository",
-            "npm run test:todo",
-            "npm run test:packaged",
-            "npm run test:auth",
-            "npm run test:ssr-protected",
-            "npm run test:hot",
-            "npm run test:extension",
-            "npm run test:consumer",
-            "npm run test:starter",
-            "npm run test:spring-dev",
-            "npm run test:fresh-starter");
+
 
     private PrePush() {}
 
@@ -85,22 +56,20 @@ public final class PrePush {
     }
 
     /** Fails when the step list here and the workflow's run steps have drifted apart. */
-    private static int checkWorkflow() throws IOException {
-        List<String> workflow = new ArrayList<>();
-        for (String line : Files.readAllLines(Path.of(WORKFLOW), StandardCharsets.UTF_8)) {
-            String trimmed = line.strip();
-            if (trimmed.startsWith("- run: ")) {
-                workflow.add(trimmed.substring("- run: ".length()));
-            }
-        }
-        workflow.removeAll(INSTALL_STEPS);
-        if (!workflow.equals(STEPS)) {
-            System.err.println("FAIL: tools/PrePush.java and " + WORKFLOW + " run different steps");
-            System.err.println("  workflow: " + workflow);
-            System.err.println("  pre-push: " + STEPS);
+    private static int checkWorkflow() throws Exception {
+        List<String> workflow = Files.readAllLines(Path.of(WORKFLOW), StandardCharsets.UTF_8).stream()
+                .map(String::strip).filter(line -> line.startsWith("- run: java tools/Verify.java "))
+                .map(line -> line.substring("- run: ".length())).toList();
+        List<String> expected = List.of("java tools/Verify.java prepare", "java tools/Verify.java checks",
+                "java tools/Verify.java shard ${{ matrix.shard }}", "java tools/Verify.java aggregate");
+        String yaml = Files.readString(Path.of(WORKFLOW));
+        if (!workflow.equals(expected) || !yaml.contains("max-parallel: 4")
+                || !yaml.contains("shard: [1, 2, 3, 4, 5, 6, 7, 8]")
+                || !yaml.contains("needs: [build, conformance]") || !yaml.contains("framework:\n    if: always()")) {
+            System.err.println("FAIL: " + WORKFLOW + " must dispatch every shared Verify phase and aggregate all eight shards");
             return 1;
         }
-        System.out.println("PASS: pre-push runs the " + STEPS.size() + " check steps of " + WORKFLOW);
+        System.out.println("PASS: CI and pre-push share " + Verify.steps().size() + " commands from tools/verify-steps.tsv");
         return 0;
     }
 
@@ -121,16 +90,13 @@ public final class PrePush {
         if (!changes.isEmpty()) {
             return refuse("the working tree differs from the commit being pushed; commit, stash or remove:\n" + changes);
         }
-        long start = System.nanoTime();
-        for (int index = 0; index < STEPS.size(); index++) {
-            String step = STEPS.get(index);
-            System.out.printf("%npre-push [%d/%d] %s%n", index + 1, STEPS.size(), step);
-            if (run(List.of(step.split(" ")), STEP_TIMEOUT_MINUTES) != 0) {
-                return refuse("step failed: " + step);
-            }
+        if (checkWorkflow() != 0) return 1;
+        if (run(List.of("java", "tools/Verify.java", "local"), 90) != 0) {
+            return refuse("a shared Verify step failed");
         }
-        System.out.printf("%npre-push: all %d steps passed in %d s%n", STEPS.size(),
-                TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start));
+        if (!output("git", "rev-parse", "HEAD").equals(head) || !output("git", "status", "--porcelain").isEmpty()) {
+            return refuse("the commit or working tree changed while Verify was running");
+        }
         return 0;
     }
 

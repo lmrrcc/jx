@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 
 const projects = ['reference', 'jx', 'reference-hydrate', 'jx-hydrate',
   'reference-static', 'jx-static', 'reference-lazy', 'jx-lazy'];
-const flags = ['BENCH_REQUIRE_COMPLETE', 'BENCH_UPDATE', 'BENCH_NO_COMPARE'];
+const flags = ['BENCH_REQUIRE_COMPLETE', 'BENCH_UPDATE', 'BENCH_NO_COMPARE', 'BENCH_REQUIRE_98', 'BENCH_VERDICT'];
 const recorded = ['case\t' + projects.join('\t'),
   ...['first', 'second'].map(id => id + '\t' + projects.map(() => 'pass').join('\t'))].join('\n') + '\n';
 const witnesses = [
@@ -34,7 +34,11 @@ const scenarios = [
   {name: 'mutation mode still rejects missing assertion evidence', noCompare: true, ids: ['first'], missingMarker: true, failed: true},
   {name: 'valid mutation run may select only the JX side', noCompare: true, projects: ['jx']},
   {name: 'mutation comparison bypass cannot bypass an explicit full-run requirement', noCompare: true, complete: true, projects: ['jx'], failed: true},
-  {name: 'complete update records both evidence tables', update: true, newPairRecord: true}
+  {name: 'complete update records both evidence tables', update: true, newPairRecord: true},
+  {name: 'cancelled run cannot update evidence after passing assertions', complete: true, status: 'interrupted', failed: true},
+  {name: 'infrastructure error invalidates the full run', complete: true, error: true, failed: true},
+  {name: 'required 98 percent gate rejects a complete but insufficient matrix', complete: true, qualify: true, failed: true},
+  {name: 'mutation comparison bypass cannot evade the qualification target', noCompare: true, qualify: true, failed: true}
 ];
 
 for (const scenario of scenarios) {
@@ -57,7 +61,10 @@ for (const scenario of scenarios) {
     await writeFile(evidence, recorded);
     await writeFile(interactionEvidence, scenario.newPairRecord ? '' : pairRecord);
     const Reporter = (await import(pathToFileURL(join(scratch, 'tests/conformance/report.js')).href)).default;
-    const reporter = new Reporter();
+    const reporter = new Reporter({interactionData: {witnesses: witnesses.map(witness => ({...witness, behavior: 'Observable interaction'})),
+      pairs: witnesses.map(witness => ({pair: witness.first + '|' + witness.second, applicability: 'applicable',
+        rationale: 'Explicit combined behavior', contract: 'Observable interaction', counterexample: 'Broken combined behavior',
+        witnesses: witness.id, 'required-modes': witness.modes.join(',')}))}});
     for (const id of scenario.ids || ['first', 'second']) {
       for (const project of scenario.projects || projects) {
         const annotations = witnesses.filter(witness => witness.scenario === id && witness.modes.includes(mode(project)))
@@ -70,7 +77,9 @@ for (const scenario of scenarios) {
           annotations.push({type: 'interaction', description: 'first-key-state'});
         }
         reporter.onTestEnd({title: id + ': behavior', annotations: [], parent: {project: () => ({name: project})}},
-          {status: scenario.failedCase && id === 'first' && project === 'reference' ? 'failed' : 'passed', annotations});
+          {status: scenario.failedCase && id === 'first' && project === 'reference' ? 'failed' : 'passed', annotations,
+            steps: annotations.map(item => ({category: 'test.step', title: 'interaction: ' + item.description,
+              steps: [{category: 'expect', title: 'expect.toEqual', steps: []}]}))});
       }
     }
     t.mock.method(console, 'log', () => {});
@@ -81,7 +90,10 @@ for (const scenario of scenarios) {
       if (scenario.complete) process.env.BENCH_REQUIRE_COMPLETE = '1';
       if (scenario.update) process.env.BENCH_UPDATE = '1';
       if (scenario.noCompare) process.env.BENCH_NO_COMPARE = '1';
-      result = reporter.onEnd();
+      if (scenario.qualify) process.env.BENCH_REQUIRE_98 = '1';
+      process.env.BENCH_VERDICT = join(scratch, 'verdict.tsv');
+      if (scenario.error) reporter.onError({message: 'Worker process failed after test completion'});
+      result = reporter.onEnd({status: scenario.status || 'passed'});
     } finally {
       for (const key of flags) {
         if (saved[key] === undefined) delete process.env[key];
@@ -89,9 +101,10 @@ for (const scenario of scenarios) {
       }
     }
     assert.equal(result?.status, scenario.failed ? 'failed' : undefined);
+    assert.match(await readFile(join(scratch, 'verdict.tsv'), 'utf8'), new RegExp('status\\t' + (scenario.failed ? 'failed' : 'passed') + '\\n'));
     assert.equal(await readFile(evidence, 'utf8'), recorded);
     assert.equal(await readFile(interactionEvidence, 'utf8'), pairRecord);
     if (scenario.failedCase) assert.match(reporter.interactions.table(), /first-key-state\tFAIL\tpass/);
-    if (!scenario.failed && scenario.complete) assert.match(reporter.interactions.summary(), /2\/6 currently implemented feature pairs/);
+    if (!scenario.failed && scenario.complete) assert.match(reporter.interactions.summary(), /2\/6328 qualified/);
   });
 }

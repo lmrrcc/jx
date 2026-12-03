@@ -83,7 +83,14 @@ export async function interaction(ids, body) {
     throw new Error('interaction requires unique, nonempty witness IDs');
   }
   await base.step('interaction: ' + witnesses.join(', '), body);
-  for (const id of witnesses) base.info().annotations.push({type: 'interaction', description: id});
+  // A witness may have several assertion blocks in one case (for example update and
+  // cleanup). Every block still executes; emit its case/attempt evidence once.
+  for (const id of witnesses) {
+    const annotations = base.info().annotations;
+    if (!annotations.some(annotation => annotation.type === 'interaction' && annotation.description === id)) {
+      annotations.push({type: 'interaction', description: id});
+    }
+  }
 }
 
 /** The page's ordered lifecycle log, written by both implementations. */

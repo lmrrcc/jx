@@ -27,11 +27,18 @@ Rules:
 The run prints every test and ends with one row per case showing reference and JX
 results for all four modes.
 
-Run from the repository root after the Maven build:
+Run from the repository root with dependencies installed. The shared preparation
+phase records inputs before Maven compilation and builds the assets once; eight
+Playwright shards then run sequentially on the local machine:
 
 ```sh
 npm run test:bench
 ```
+
+`npm run qualify:interactions` additionally enforces the approved 6,202/6,328 target
+and complete applicability review. The ordinary bench preserves existing evidence
+without claiming that target is reached. See the
+[inventory and aggregation contract](../../docs/evidence/r27-qualification-infrastructure.md).
 
 R-29 adds `runtime-utilities` (loaded version exports, owner stacks, legacy batching),
 `server-runtime-versions` and the root-owning `act-utilities` Java consumer.

@@ -56,8 +56,11 @@ check has passed. Work on a branch and open a pull request.
 Enable the local push gate once per clone with `java tools/PrePush.java --install`.
 After that `git push` runs the Verify steps first and refuses the push when one
 fails, or when the working tree is not exactly the commit being pushed. It takes
-several minutes. Keep its step list equal to `.github/workflows/verify.yml`;
-`java tools/PrePush.java --check` fails when they differ.
+several minutes. `tools/verify-steps.tsv` is the single step definition used by
+`tools/Verify.java` in both the gate and `.github/workflows/verify.yml`;
+`java tools/PrePush.java --check` checks workflow dispatch. Local conformance shards
+run sequentially; CI runs eight shards with two workers and at most four concurrent
+shards, with `framework` aggregating every required check.
 
 Proceed with authorized, reversible local work. Ask only for missing decisions
 that block safe progress or actions outside the user's authorization. Source

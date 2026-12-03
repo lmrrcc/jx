@@ -19,5 +19,7 @@ export default defineConfig({
     {name: 'jx-lazy', use: {...browser, baseURL: origin + '/jx-lazy/'}}
   ],
   webServer: {command: 'node tests/conformance/serve.js', cwd: '../..', url: origin + '/reference/', reuseExistingServer: false},
-  reporter: [['list'], ['./report.js']]
+  reporter: process.env.BENCH_SHARD
+    ? [['list'], ['blob'], ['./shard-report.js']]
+    : [['list'], ['./report.js']]
 });
