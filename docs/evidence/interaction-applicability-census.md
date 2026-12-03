@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 2,628 |
-| Applicable pairs with an authored contract and counterexample | 2,058 |
-| Individually justified non-applicable pairs | 570 |
-| Pairs still requiring assessment | 3,700 |
+| Individually assessed pairs | 2,713 |
+| Applicable pairs with an authored contract and counterexample | 2,141 |
+| Individually justified non-applicable pairs | 572 |
+| Pairs still requiring assessment | 3,615 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 1,865 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,565 |
-| Upper bound on qualified pairs after current exclusions | 5,758 |
+| Applicable assessed pairs still without a witness | 1,948 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,563 |
+| Upper bound on qualified pairs after current exclusions | 5,756 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -26,7 +26,7 @@ previously witnessed decisions and counting overlaps only once:
 - all five release getters: React, React DOM, client, server and static;
 - `useRef`, `useId` and `useImperativeHandle`;
 - `useTransition`, `startTransition` and `useDeferredValue`;
-- `useOptimistic` and `useActionState`.
+- `useOptimistic`, `useActionState` and `use`.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -34,8 +34,9 @@ exclusions. The release-getter review adds another 485 individual decisions:
 169 applicable contracts and ten exclusions. Imperative handles and the three
 transition/deferred features add 346 decisions: 330 applicable contracts and
 16 exclusions. Optimistic/action-state review adds 170 decisions: 166 applicable
-contracts and four exclusions. In total the census adds 2,435 decisions without
-changing any of the 193 executed witnesses.
+contracts and four exclusions. Promise/Context resource reads add 85 decisions:
+83 applicable contracts and two exclusions. In total the census adds 2,520
+decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -60,8 +61,9 @@ a joint allocation or accessibility contract. Resource *elements* remain
 applicable: hoisted stylesheet rules can use escaped generated-ID selectors to
 scope applied styles to their respective owners.
 
-The next 20 exclusions concern the two transition starters, deferred values,
-optimistic state and action state with owner-stack capture and element recognition, plus standalone
+The next 22 exclusions concern the two transition starters, deferred values,
+optimistic state, action state and resource reads with owner-stack capture and
+element recognition, plus standalone
 `startTransition` with ten Node server/static operations. Each identifies why
 the pure diagnostic/classification operation or independently scheduled server
 request has no joint client transition contract. In contrast, server
@@ -72,8 +74,8 @@ without a client background pass replacing it. Those renderer pairs remain
 applicable and require direct Node assertions.
 
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,758/6,328**, or
-about **90.99%**, 444 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,756/6,328**, or
+about **90.96%**, 446 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -148,6 +150,12 @@ those boundaries before importing them:
   Progressive state adoption uses existing bound Server Functions and the typed
   formState overloads on Node/Web streaming and hydration; other renderer
   contracts do not invent formState options that those JX APIs do not expose.
+- `use` may read promises or Context conditionally or in loops; ordinary hook
+  order remains fixed. Promise producers start outside rendering and keep a
+  stable native thenable through retries, including attempts abandoned before
+  the first mount. Initial suspended renders cannot be credited with committed
+  refs or effects. Synchronous server contracts distinguish pending fallback
+  from an explicit later render after the same observed promise has settled.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -170,6 +178,10 @@ The optimistic/queue review also checks
 [optimistic rebasing](https://react.dev/reference/react/useOptimistic) and
 [action-state ordering and rejection](https://react.dev/reference/react/useActionState)
 against the pinned queue implementation and public typed form-state adapters.
+The resource-read review checks the existing typed overloads and stable-thenable
+bridge against [native resource reads](https://react.dev/reference/react/use).
+Later native API additions do not expand the frozen feature inventory or the
+public JX surface of this campaign.
 The insertion/metadata contract uses the documented interaction between
 [document color-scheme metadata](https://html.spec.whatwg.org/multipage/semantics.html#meta-color-scheme)
 and the [CSS color-scheme property](https://www.w3.org/TR/css-color-adjust-1/#color-scheme-prop).
@@ -267,7 +279,7 @@ server listening on port 4373. The process was verified to belong to the isolate
 verification worktree and stopped; no assertion was skipped and no push occurred.
 The full gate must run on the correction and current census before delivery.
 
-Finish the remaining 3,700 individual assessments before adding further
+Finish the remaining 3,615 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
