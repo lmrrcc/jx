@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 2,713 |
-| Applicable pairs with an authored contract and counterexample | 2,141 |
-| Individually justified non-applicable pairs | 572 |
-| Pairs still requiring assessment | 3,615 |
+| Individually assessed pairs | 3,038 |
+| Applicable pairs with an authored contract and counterexample | 2,442 |
+| Individually justified non-applicable pairs | 596 |
+| Pairs still requiring assessment | 3,290 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 1,948 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,563 |
-| Upper bound on qualified pairs after current exclusions | 5,756 |
+| Applicable assessed pairs still without a witness | 2,249 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,539 |
+| Upper bound on qualified pairs after current exclusions | 5,732 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -26,7 +26,8 @@ previously witnessed decisions and counting overlaps only once:
 - all five release getters: React, React DOM, client, server and static;
 - `useRef`, `useId` and `useImperativeHandle`;
 - `useTransition`, `startTransition` and `useDeferredValue`;
-- `useOptimistic`, `useActionState` and `use`.
+- `useOptimistic`, `useActionState` and `use`;
+- `Suspense`, Java async functions, `addTransitionType` and `.jx` keys.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -35,8 +36,10 @@ exclusions. The release-getter review adds another 485 individual decisions:
 transition/deferred features add 346 decisions: 330 applicable contracts and
 16 exclusions. Optimistic/action-state review adds 170 decisions: 166 applicable
 contracts and four exclusions. Promise/Context resource reads add 85 decisions:
-83 applicable contracts and two exclusions. In total the census adds 2,520
-decisions without changing any of the 193 executed witnesses.
+83 applicable contracts and two exclusions. Suspense, Java async functions,
+transition types and keys add 325 decisions: 301 applicable contracts and 24
+exclusions. In total the census adds 2,845 decisions without changing any of the
+193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -73,9 +76,16 @@ also has an observable initialization rule: an explicit initial value is used,
 without a client background pass replacing it. Those renderer pairs remain
 applicable and require direct Node assertions.
 
+The latest 24 exclusions cover Suspense, async commands, transition types and
+keys with the two pure diagnostic/classification operations, plus transition
+types with ten server renderers and six eager hint APIs. Each names its own
+boundary: no browser visual commit occurs in those server operations, and a
+type label does not own a preload or initialization request. Resource elements
+remain applicable because stylesheet readiness can delay a typed visual commit.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,756/6,328**, or
-about **90.96%**, 446 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,732/6,328**, or
+about **90.58%**, 470 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -156,6 +166,18 @@ those boundaries before importing them:
   the first mount. Initial suspended renders cannot be credited with committed
   refs or effects. Synchronous server contracts distinguish pending fallback
   from an explicit later render after the same observed promise has settled.
+- Java async bodies run outside rendering. Borrowed event fields are copied
+  before awaiting; post-await state transitions and form resets explicitly
+  reenter the required action context. Disposal guards suppress publication,
+  but do not claim automatic cancellation of the underlying producer.
+- Transition types follow native commit boundaries and may combine for entangled
+  work. A committed fallback consumes its causes; a later reveal does not
+  automatically replay them. Tests must inspect actual visual callbacks and
+  animation selection, not merely display application labels.
+- Keys are local to their reconciliation container and combine with component
+  type to determine identity. They are reserved metadata, not normal props or
+  HTML attributes. Keyed remounts reset component ownership without restarting
+  an already cached lazy module or changing a resource's URL-based identity.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -180,6 +202,11 @@ The optimistic/queue review also checks
 against the pinned queue implementation and public typed form-state adapters.
 The resource-read review checks the existing typed overloads and stable-thenable
 bridge against [native resource reads](https://react.dev/reference/react/use).
+Typed-commit contracts also use the pinned type-collection implementation and
+[transition causes](https://react.dev/reference/react/addTransitionType).
+The key review follows [state preservation and reset](https://react.dev/learn/preserving-and-resetting-state)
+and the [reserved key contract](https://react.dev/warnings/special-props), together
+with the existing Java key preparation and typed clone APIs.
 Later native API additions do not expand the frozen feature inventory or the
 public JX surface of this campaign.
 The insertion/metadata contract uses the documented interaction between
@@ -277,9 +304,16 @@ The `765538d` local push attempt was interrupted at the user's pause. Its resume
 attempt stopped at runtime-browser startup because the paused run had left its
 server listening on port 4373. The process was verified to belong to the isolated
 verification worktree and stopped; no assertion was skipped and no push occurred.
-The full gate must run on the correction and current census before delivery.
+The correction and 2,713-assessment checkpoint were subsequently pushed as
+`c5c9d24` after **all 41 local Verify steps passed in 1,535 seconds**. Eight
+coherent shards account for 1,416 outcomes: 193 qualified, 5,563 missing, zero
+failed and 572 non-applicable pairs. All eight evidence-accounting mutants were
+killed with passing baseline/restoration and no unusable outcomes. The matching
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/47204783505) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47204796204) are pending at
+this checkpoint. Later census commits need their own full delivery receipt.
 
-Finish the remaining 3,615 individual assessments before adding further
+Finish the remaining 3,290 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
