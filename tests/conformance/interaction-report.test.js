@@ -74,8 +74,8 @@ test('the checked-in baseline enumerates all fixed pairs and all existing obliga
 });
 
 test('not applicable stays in the denominator and earns no credit', () => {
-  const report = new InteractionReport({witnesses: [], pairs: [{pair: 'react:version|react-dom:version',
-    applicability: 'not-applicable', rationale: 'Independent immutable version constants',
+  const report = new InteractionReport({witnesses: [], pairs: [{pair: 'react:useState|react:version',
+    applicability: 'not-applicable', rationale: 'Immutable release metadata has no state queue semantics',
     witnesses: '-', 'required-modes': '-'}]});
   assert.deepEqual(report.counts(), {qualified: 0, missing: 6327, failed: 0, 'not-applicable': 1});
 });

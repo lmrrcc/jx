@@ -7,13 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 1,448 |
-| Applicable pairs with an authored contract and counterexample | 1,383 |
-| Individually justified non-applicable pairs | 65 |
-| Pairs still requiring assessment | 4,880 |
+| Individually assessed pairs | 1,933 |
+| Applicable pairs with an authored contract and counterexample | 1,393 |
+| Individually justified non-applicable pairs | 540 |
+| Pairs still requiring assessment | 4,395 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 1,190 |
-| Unassessed or applicable pairs awaiting complete evidence | 6,070 |
+| Applicable assessed pairs still without a witness | 1,200 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,595 |
+| Upper bound on qualified pairs after current exclusions | 5,788 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -21,14 +22,35 @@ previously witnessed decisions and counting overlaps only once:
 - `useState`, `useReducer`, `useMemo` and `useCallback`;
 - `useInsertionEffect`, `useLayoutEffect`, `useEffect` and `useEffectEvent`;
 - `createContext`, `useContext` and `useSyncExternalStore`;
-- `.jx` custom hooks and `useDebugValue`.
+- `.jx` custom hooks and `useDebugValue`;
+- all five release getters: React, React DOM, client, server and static.
 
-The 1,255 additional decisions comprise 1,190 applicable contracts and 65
-exclusions. Each exclusion explains why pairing one of these features with a
-specific immutable release getter has no joint lifecycle, queue, dependency,
-provider or diagnostic behavior. Merely transporting or displaying a constant
-would be co-presence. These pairs remain in the denominator and earn no credit.
-This review does not classify other version-getter pairs by inference.
+The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
+exclusions. The release-getter review adds another 485 individual decisions:
+10 applicable contracts and 475 exclusions. In total the census adds 1,740
+decisions without changing any of the 193 executed witnesses.
+
+Each exclusion explains why that particular operation has no joint contract
+with the immutable release getter. Version-valued props, labels, URLs, callback
+results and diagnostics are ordinary application data. Importing a compatible
+package does not exercise the operation's lifecycle. These 540 pairs remain in
+the denominator and earn no credit; no exclusions were inferred automatically.
+
+The ten getter-to-getter pairs are applicable. Their contracts require direct
+agreement between complete loaded release strings through native and JX exports,
+including actual Node entry points for server/static metadata. Existing tests
+that independently compare getters against pinned constants do not provide these
+joint witnesses. Browser-capable pairs require all four modes and Node; pairs
+involving server/static getters use the actual Node driver with individual mode
+explanations. The pinned React DOM server implementation's
+`ensureCorrectIsomorphicReactVersion` guard also checks the React release before
+renderer use. That shared import check cannot qualify every renderer operation.
+
+The exclusions already make the 6,202 target impossible on this fixed inventory:
+even if every remaining pair qualifies, the upper bound is **5,788/6,328**, or
+about **91.47%**, 414 pairs below the target. The approved plan explicitly requires
+continuing until every applicable pair is qualified in this situation. The 98%
+gate must remain unmet; neither the denominator nor the exclusion rules change.
 
 The contracts cover per-call and per-instance ownership, immutable captured
 values, current callbacks, scoped Context propagation, store consistency,
@@ -84,8 +106,9 @@ markup does not qualify effects, event delivery, subscriptions or inspection.
 ## Inventory checks and continuation
 
 The importer verified byte-identical baseline features, baseline hash and
-executable interaction registrations, and preserved all 193 prior assessment
-rows exactly. It copied individually authored decisions only. It did not infer
+executable interaction registrations, preserving all 193 executed assessment
+rows and every previously imported census decision exactly. It copied
+individually authored decisions only. It did not infer
 contracts, exclusions, equivalences or witnesses from a Cartesian product.
 
 `java tools/GenerateInteractions.java --write` regenerates all 6,328 rows.
@@ -111,7 +134,7 @@ command, exit code and a bounded log excerpt before scratch cleanup, so failures
 retain their diagnosis. The failed push published nothing; the complete gate
 must run again on the corrected commit.
 
-Finish the remaining 4,880 individual assessments before adding further
+Finish the remaining 4,395 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
