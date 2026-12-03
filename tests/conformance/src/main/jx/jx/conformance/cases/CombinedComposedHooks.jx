@@ -1,0 +1,50 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.ComposedEditorHook.Environment;
+import jx.conformance.InteractionStore;
+
+@Component
+public final class CombinedComposedHooks {
+    private record Stores(InteractionStore primary, InteractionStore secondary) {}
+
+    public static View render() {
+        Stores stores = Hooks.useMemo(() -> new Stores(new InteractionStore("primary", 1),
+                new InteractionStore("secondary", 10)), Dependencies.none());
+        State<Integer> step = Hooks.useState(1);
+        State<Boolean> alternate = Hooks.useState(false);
+        State<Boolean> reversed = Hooks.useState(false);
+        State<Boolean> shown = Hooks.useState(true);
+        State<Integer> epoch = Hooks.useState(0);
+        State<String> label = Hooks.useState("Editor");
+        State<String> audit = Hooks.useState("uninspected");
+        Environment selected = Hooks.useMemo(() -> new Environment(
+                alternate.value() ? stores.secondary() : stores.primary(), step.value()),
+                Dependencies.of(stores, alternate.value(), step.value()));
+        Environment sibling = Hooks.useMemo(() -> new Environment(stores.primary(), 3), Dependencies.of(stores));
+        List<String> owners = reversed.value() ? List.of("b", "a") : List.of("a", "b");
+        return <main>
+            <button onClick={event -> step.set(2)}>Change a policy</button>
+            <button onClick={event -> alternate.set(true)}>Switch a source</button>
+            <button onClick={event -> stores.primary().increment()}>Publish primary</button>
+            <button onClick={event -> stores.secondary().increment()}>Publish secondary</button>
+            <button onClick={event -> stores.primary().notifyObservers("primary")}>Notify primary</button>
+            <button onClick={event -> stores.secondary().notifyObservers("secondary")}>Notify secondary</button>
+            <button onClick={event -> reversed.update(value -> !value)}>Reverse owners</button>
+            <button onClick={event -> shown.update(value -> !value)}>Toggle a</button>
+            <button onClick={event -> epoch.update(value -> value + 1)}>Replace a key</button>
+            <button onClick={event -> label.set("Renamed")}>Rename a</button>
+            <button onClick={event -> audit.set(stores.primary().audit() + "; " + stores.secondary().audit())}>Inspect hooks</button>
+            <p data-testid="composed-audit">{audit.value()}</p>
+            <ul>{owners.stream().filter(owner -> shown.value() || !owner.equals("a"))
+                .map(owner -> <ComposedHookScope key={owner.equals("a") ? owner + ":" + epoch.value() : owner}
+                    owner={owner} label={owner.equals("a") ? label.value() : "Sibling"}
+                    environment={owner.equals("a") ? selected : sibling} />).toList()}</ul>
+        </main>;
+    }
+}

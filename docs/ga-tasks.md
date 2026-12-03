@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 17, 3 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 18, 3 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -20,15 +20,20 @@ Priority confirmed by Luca after consolidation: focus the next implementation
 slices on **R-27 interaction coverage**. R-27-06 raised the accepted baseline
 from 83 to 114/6,328 pairs and merged in [PR101](https://github.com/lmrrcc/jx/pull/101)
 as `266b0bd`, after the complete local gate and both Verify runs passed. R-27-07
-now covers external-store/Context/effect-event ownership, suspended provider
-transitions and deferred search with rejection and recovery. Every new pair needs named assertions
+merged in PR102 as `dd7e31f`, covering external-store/Context/effect-event ownership,
+suspended provider transitions and deferred search with rejection and recovery.
+PR103 then delivered the fixed inventory and strict execution gate. R-27-08 adds
+36 locally executed composed-hook pairs, bringing the complete matrix to 193/6,328;
+the applicability census and the approved 6,202-pair target remain open.
+Every new pair needs named assertions
 on both React and JX in its declared modes; registration, co-occurrence or a
 smaller denominator is not progress. Advanced class-state preservation remains
 deferred. [PR100](https://github.com/lmrrcc/jx/pull/100), merged as `a5eddd4`,
 also makes failed infrastructure unusable as mutation evidence after the complete
 26-step local gate and both Verify runs passed.
 
-Execution order confirmed by Luca on 24 November 2026: continue implementation
+Historical execution order confirmed by Luca on 24 November 2026, superseded by
+the approved development plan and current priority above: continue implementation
 through the complete React parity track and the G0 proofs, then deliver the
 JX/Spring starter and the new fast hot-reload workflow. Keep one PR per coherent
 slice and preserve automated gates. Record outstanding human qualification or
@@ -219,7 +224,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Combined scenarios so that every pair of features meets at least once; split into R-27-01 onward below | adds pair coverage | 🟡 priority: PR101 accepted 114 pairs. R-27-07 adds 43 witnesses after 1,185 passing checks; 157/6,328 active pairs are covered and 6,171 remain open, plus 575 deferred-feature pairs. Three scoped mutants killed. [Current evidence](evidence/store-concurrent-interactions.md); full gate/Verify acceptance is recorded with the delivery PR |
+| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR103 infrastructure merged as 1d997c6; R-27-08 adds 36 locally executed pairs, bringing the complete matrix to 193/6,328 with 6,135 missing. [Current evidence](ga-react-interactions.md); full commit gate/CI and mutation results are recorded with each delivery PR |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -827,18 +832,20 @@ class mutants were killed after the unmutated baseline passed. Repeat in isolati
 
 ### R-27 implementation slices
 
-Split before implementation on 24 November 2026 under working rule 5. With the
-R-28-01 runtime slice, the ledger contains 105 supported/equivalent feature IDs, giving 5,460 candidate unordered
-pairs. Excluding only the two permanent non-API rows (`react-dom:browser` and
-`framework:react-compiler`), the eventual universe is 118 features / 6,903 pairs;
-1,443 additional pairs depend on the 13 deferred features. Alias rows remain
-distinct until an explicit applicability decision is reviewed. These counts are
-candidate relationships, not a claim that every pair has a meaningful interaction.
+The slices were first split on 24 November under working rule 5. The later
+[approved interaction plan](approved-interaction-plan.md) freezes **113 features
+and 6,328 pairs**, with a target of **at least 6,202 qualified pairs**. Checkpoints
+at 1,582, 3,164 and 4,746 do not replace that final target. Every open pair needs an
+individual observable contract or a verifiable non-applicability reason; an absent
+or defective capability remains implementation work. Non-applicable pairs stay in
+the denominator and earn no credit. If they make 98% impossible, qualify all
+applicable pairs and report the actual shortfall. The five deferred features have
+a separate eventual 575-pair matrix. Alias rows retain distinct feature IDs.
 
 A pair earns evidence only through a named, executed assertion of an interaction
 on both React and JX. Co-occurrence in a fixture or feature table earns no credit.
 Static HTML equality does not establish an interactive lifecycle assertion.
-Unlisted pairs remain uncovered; a new feature automatically expands the universe.
+Unproved pairs remain uncovered; later features belong in an additional matrix.
 No broad area-level exclusion or reduction to feature families closes this task.
 
 | Task | Deliverable | Status |
@@ -858,7 +865,9 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-05 | Add deferred-feature interactions after R-28–R-30; review every remaining pair's applicability and close coverage gaps | 🟡 partial: native class/context/Activity witness slice 05a is qualified locally; all other pair gaps remain open |
 | R-27-05a | Native normal/Pure classes with Context, Activity, class refs and Strict Mode | 🟡 local assertion slice8375ce3: 8focused projects pass19s; complete1089checks/223mode exclusions/164cases pass4.3m with71/6328 witnesses on this combined stack, including7new named pairs on both sides in client/hydrate/lazy; static HTML adds no pair credit; [evidence](evidence/class-context-interactions.md). Publication-chain integration, gate and Verify pending |
 | R-27-06 | Controlled reducer forms and keyed ownership: submit snapshots, Context validation, memo/effect identity, refs, IDs, layout and reset semantics | ✅ merged PR #101 at 266b0bd after the full 26-step gate and both Verify runs passed. 31 new pairs; 1,169 checks / 223 mode exclusions / 174 cases. Three scoped mutants killed; 114/6,328 total. [Evidence](evidence/reducer-interactions.md) |
-| R-27-07 | External store and effect-event ownership; Context transitions; deferred search, Suspense, stale completion and error recovery | 🟡 43 new locally qualified witnesses; complete matrix 1,185 passes / 223 mode exclusions / 176 cases, all previous rows unchanged. Three scoped mutants killed after a passing baseline; 157/6,328 total. [Evidence](evidence/store-concurrent-interactions.md); full gate/Verify acceptance is recorded with the delivery PR |
+| R-27-07 | External store and effect-event ownership; Context transitions; deferred search, Suspense, stale completion and error recovery | ✅ merged PR102 as dd7e31f: 43 new pairs; complete matrix 1,185 passes / 223 mode exclusions / 176 cases, all previous rows unchanged. Three scoped mutants killed after a passing baseline; 157/6,328 total, preserved by PR103's complete gate. [Evidence](evidence/store-concurrent-interactions.md) |
+| R-27-INFRA | Frozen inventory, mandatory assertion evidence, provenance-checked shards and shared Verify definition | ✅ merged PR103 as 1d997c6 after 41 local gate steps and both Verify runs; zero additional pair claims, 157/6,328 preserved; explicit 98% gate correctly rejects the incomplete campaign |
+| R-27-08 | Repeated custom-hook call slots, queued state/reducer snapshots, Context/store transfer and committed effect ownership | 🟡 36 new locally executed pairs; complete matrix 1,193 passes / 223 exclusions / 177 cases, all prior outcomes unchanged; 193/6,328 total. Two scoped mutants killed with passing baseline and restoration. [Evidence](evidence/composed-hook-interactions.md); full delivery gate/CI tracked with the PR |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
@@ -886,8 +895,10 @@ See [the exact assertions and qualification](evidence/functional-hook-interactio
 
 These are delivery slices, not a disjoint assignment of every pair. Each follow-up
 must select explicit remaining pair IDs and remain in progress while its inventory
-is open. R-27 closes only when every application-feature pair has evidence or an
-approved, reasoned not-applicable decision; none is granted by this initial split.
+is open. The approved plan requires a complete applicability census and at least
+6,202 qualified baseline pairs. If individually justified non-applicability makes
+that target impossible, every applicable pair must be qualified and the 98%
+shortfall reported. This initial split grants no exclusions.
 
 R-27-02 was split before implementation on 24 November. R-27-02a selects
 `react:Children` with `jsx:key`, `react:useState`, `jsx:list-rendering`,

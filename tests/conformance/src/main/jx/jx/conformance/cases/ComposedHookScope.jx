@@ -1,0 +1,16 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.ComposedEditorHook;
+import jx.conformance.ComposedEditorHook.Environment;
+
+@Component
+public final class ComposedHookScope {
+    public record Props(String owner, String label, Environment environment) {}
+
+    public static View render(Props props) {
+        return ComposedEditorHook.ENVIRONMENT.provide(props.environment(),
+                <ComposedHookOwner owner={props.owner()} label={props.label()} />);
+    }
+}

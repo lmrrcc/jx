@@ -46,8 +46,9 @@ qualification is implied by these automated results.
 
 The [fixed-inventory and execution-gate work](evidence/r27-qualification-infrastructure.md)
 freezes the approved 113-feature / 6,328-pair target. It adds no new feature-pair
-claims and does not complete the campaign. Its exhaustive inventory exposes all
-6,171 remaining unassessed pairs; later features belong in an additional matrix.
+claims and does not complete the campaign. It merged in PR103 as `1d997c6`, after
+all 41 local Verify steps and both CI runs passed. At that point the inventory
+exposed 6,171 unassessed pairs; later features belong in an additional matrix.
 
 Branch consolidation accepted 83 executed pairs on `a5eddd4`. The
 [R-27-06 reducer scenarios](evidence/reducer-interactions.md) then raised the
@@ -65,18 +66,26 @@ were killed after a passing unmutated baseline, with zero survivors or unusable
 outcomes. Full gate/Verify acceptance is recorded with the delivery PR. These
 counts do not close R-27.
 
+The [R-27-08 composed-hook consumer](evidence/composed-hook-interactions.md) adds
+36 individually reviewed and executed pairs. Its complete local matrix passes
+**1,193 checks, 223 exclusions and 177 cases**, preserving every prior case and
+witness result. The current total is **193/6,328** (about **3.05%**), with **6,135**
+pairs still missing evidence. Both scoped mutations were killed, with passing
+baseline and restored-source runs; the complete delivery gate/CI receipt is
+tracked with the slice. This remains an intermediate result.
+
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 157 |
-| Current candidate pairs without complete evidence | 6,171 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 193 |
+| Current candidate pairs without complete evidence | 6,135 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
 
-Next slices prioritise store publication during pending transitions, nested
-providers/effect ordering and additional Suspense/hydration/lazy interactions. Advanced
+Next slices prioritise insertion/layout/passive effect ownership, additional
+Context/store contracts and Suspense/hydration/lazy interactions. Advanced
 class-state preservation stays deferred. The earlier dated results below are
 historical and do not override the current totals.
 

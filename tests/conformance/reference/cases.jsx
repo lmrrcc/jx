@@ -28,6 +28,7 @@ import { FunctionalHookInteractions } from './cases/functional-hook-interactions
 import { CombinedReducerForm } from './cases/combined-reducer-form.jsx';
 import { CombinedReducerIdentity } from './cases/combined-reducer-identity.jsx';
 import { CombinedStoreEvents } from './cases/combined-store-events.jsx';
+import { CombinedComposedHooks } from './cases/combined-composed-hooks.jsx';
 import { CombinedDeferredSearch } from './cases/combined-deferred-search.jsx';
 import { UseId } from './cases/use-id.jsx';
 import { ExternalStoreCase } from './cases/external-store.jsx';
@@ -244,6 +245,7 @@ export const cases = {
   'combined-reducer-form': CombinedReducerForm,
   'combined-reducer-identity': CombinedReducerIdentity,
   'combined-store-events': CombinedStoreEvents,
+  'combined-composed-hooks': CombinedComposedHooks,
   'combined-deferred-search': CombinedDeferredSearch,
   'transition-pending': TransitionPending,
   'start-transition': StartTransition,

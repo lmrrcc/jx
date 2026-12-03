@@ -1,0 +1,20 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.ComposedEditorHook;
+import jx.conformance.ComposedEditorHook.Editor;
+
+@Component
+public final class ComposedHookOwner {
+    public record Props(String owner, String label) {}
+
+    public static View render(Props props) {
+        Editor first = ComposedEditorHook.useEditor(props.owner() + "-first", props.label());
+        Editor second = ComposedEditorHook.useEditor(props.owner() + "-second", props.label());
+        return <li data-testid={"hook-owner-" + props.owner()}>
+            <ComposedHookField name={props.owner() + "-first"} label={props.label()} editor={first} />
+            <ComposedHookField name={props.owner() + "-second"} label={props.label()} editor={second} />
+        </li>;
+    }
+}

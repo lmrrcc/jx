@@ -1,0 +1,31 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.Bench;
+import jx.conformance.ComposedEditorHook.Editor;
+
+@Component
+public final class ComposedHookField {
+    public record Props(String name, String label, Editor editor) {}
+
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        return (
+            <section data-testid={props.name()}>
+                <label for={editor.id()}>{props.label() + " " + props.name()}</label>
+                <input id={editor.id()} ref={editor.input()} value={editor.draft().value()}
+                       onChange={event -> editor.draft().set(event.targetValue())} />
+                <p data-testid={props.name() + "-count"}>{editor.count()}</p>
+                <p data-testid={props.name() + "-quote"}>{editor.quote()}</p>
+                <p data-testid={props.name() + "-receipt"}>{editor.receipt()}</p>
+                <p data-testid={props.name() + "-notices"}>{editor.notices()}</p>
+                <button onClick={event -> {
+                    editor.advance().run();
+                    editor.advance().run();
+                    Bench.log("queued " + props.name() + " " + editor.count() + " " + editor.draft().value());
+                }}>Queue two</button>
+            </section>
+        );
+    }
+}
