@@ -95,7 +95,21 @@ reasoned exclusions. Agent/document-link checks, baseline evidence structure and
 the shared 41-step pre-push/CI definition also pass. These are metadata checks;
 they do not execute the new contracts. The complete delivery gate remains required on each pushed
 commit; its receipt is recorded with the delivery PR. No new behavioral or
-mutation result is claimed for these assessment-only changes.
+consumer-mutation result is claimed for these assessment-only changes.
+
+The first push gate stopped at its evidence-mutation baseline: the reporter test
+still expected all 6,328 pairs to be missing before any execution, even after the
+census added 65 valid exclusions. The actual 6,263 missing / 65 non-applicable /
+zero qualified result was correct. The fixture now asserts the complete count
+partition against the authored exclusions while keeping the denominator fixed.
+The reproduced failure becomes **32 passing reporter checks**. All **eight
+evidence-accounting mutants are killed by assertions**, with a passing unmutated
+baseline and restored checks and zero survivors or unusable outcomes. A sandboxed
+attempt could not inspect process descendants; the same mutation command passes
+with process access. Failed baseline and restoration checks now include the
+command, exit code and a bounded log excerpt before scratch cleanup, so failures
+retain their diagnosis. The failed push published nothing; the complete gate
+must run again on the corrected commit.
 
 Finish the remaining 4,880 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
