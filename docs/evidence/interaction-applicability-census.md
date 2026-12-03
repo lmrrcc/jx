@@ -248,6 +248,25 @@ That pushed commit contains the 2,112-assessment checkpoint: 193 qualified,
 no new witness was credited. Subsequent assessment checkpoints require their own
 complete push verification and must not borrow that commit's execution receipt.
 
+On the same pushed source, [PR Verify passed](https://github.com/lmrrcc/jx/actions/runs/47178364895)
+but [push Verify failed](https://github.com/lmrrcc/jx/actions/runs/47178215844)
+in the RSC Date consumer with an unexpected end of the compiled JavaScript file.
+The provenance fault-injection test rewrote that shared entry while other Node
+test workers were importing it. A deterministic shared-byte assertion reproduced
+the violation before the fix. The test now copies the entry and its generated
+validator/ledger into a private fixture, keeping all other inputs read-only.
+It rejects a changed byte at the same file length, verifies the shared entry
+remains unchanged and valid, then restores and rechecks the private entry.
+All nine focused client/Date checks pass, followed by the configured RSC suite:
+**33 normal-React Node checks, 41 server Node checks and 54 browser checks**.
+No retries, serialization of the suite or integrity checks were disabled.
+
+The `765538d` local push attempt was interrupted at the user's pause. Its resumed
+attempt stopped at runtime-browser startup because the paused run had left its
+server listening on port 4373. The process was verified to belong to the isolated
+verification worktree and stopped; no assertion was skipped and no push occurred.
+The full gate must run on the correction and current census before delivery.
+
 Finish the remaining 3,700 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
