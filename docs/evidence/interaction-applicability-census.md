@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 2,458 |
-| Applicable pairs with an authored contract and counterexample | 1,892 |
-| Individually justified non-applicable pairs | 566 |
-| Pairs still requiring assessment | 3,870 |
+| Individually assessed pairs | 2,628 |
+| Applicable pairs with an authored contract and counterexample | 2,058 |
+| Individually justified non-applicable pairs | 570 |
+| Pairs still requiring assessment | 3,700 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 1,699 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,569 |
-| Upper bound on qualified pairs after current exclusions | 5,762 |
+| Applicable assessed pairs still without a witness | 1,865 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,565 |
+| Upper bound on qualified pairs after current exclusions | 5,758 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -25,15 +25,17 @@ previously witnessed decisions and counting overlaps only once:
 - `.jx` custom hooks and `useDebugValue`;
 - all five release getters: React, React DOM, client, server and static;
 - `useRef`, `useId` and `useImperativeHandle`;
-- `useTransition`, `startTransition` and `useDeferredValue`.
+- `useTransition`, `startTransition` and `useDeferredValue`;
+- `useOptimistic` and `useActionState`.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
 10 applicable contracts and 475 exclusions. Ref and ID review adds 179 decisions:
 169 applicable contracts and ten exclusions. Imperative handles and the three
 transition/deferred features add 346 decisions: 330 applicable contracts and
-16 exclusions. In total the census adds 2,265 decisions without changing any of
-the 193 executed witnesses.
+16 exclusions. Optimistic/action-state review adds 170 decisions: 166 applicable
+contracts and four exclusions. In total the census adds 2,435 decisions without
+changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -58,8 +60,8 @@ a joint allocation or accessibility contract. Resource *elements* remain
 applicable: hoisted stylesheet rules can use escaped generated-ID selectors to
 scope applied styles to their respective owners.
 
-The next 16 exclusions concern the two transition starters and deferred values
-with owner-stack capture and element recognition, plus standalone
+The next 20 exclusions concern the two transition starters, deferred values,
+optimistic state and action state with owner-stack capture and element recognition, plus standalone
 `startTransition` with ten Node server/static operations. Each identifies why
 the pure diagnostic/classification operation or independently scheduled server
 request has no joint client transition contract. In contrast, server
@@ -70,8 +72,8 @@ without a client background pass replacing it. Those renderer pairs remain
 applicable and require direct Node assertions.
 
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,762/6,328**, or
-about **91.06%**, 440 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,758/6,328**, or
+about **90.99%**, 444 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -135,6 +137,17 @@ those boundaries before importing them:
   readiness, with no fixed delay or claim that deferral cancels network requests.
   Hints issued by background attempts retain native eager/deduplicated behavior;
   they are not effect receipts and are not rolled back with an abandoned view.
+- Optimistic reducers stay pure and rebase on the current authoritative value.
+  Returned validation/error state is distinct from an uncaught rejected action.
+  Action-state rejection cancels queued bodies before execution; recovery uses
+  a fresh mounted queue. Queued entries retain the action function captured at
+  dispatch, while later dispatches use the newly committed function.
+- Action-state server contracts follow the actual dispatcher rather than
+  assuming it shares the transition/optimistic setter restrictions. Valid server
+  rendering serializes initial or matching postback state without dispatching.
+  Progressive state adoption uses existing bound Server Functions and the typed
+  formState overloads on Node/Web streaming and hydration; other renderer
+  contracts do not invent formState options that those JX APIs do not expose.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -153,6 +166,10 @@ deferred lane implementation together with the contracts for
 [standalone transitions](https://react.dev/reference/react/startTransition),
 [deferred values](https://react.dev/reference/react/useDeferredValue) and
 [Suspense](https://react.dev/reference/react/Suspense).
+The optimistic/queue review also checks
+[optimistic rebasing](https://react.dev/reference/react/useOptimistic) and
+[action-state ordering and rejection](https://react.dev/reference/react/useActionState)
+against the pinned queue implementation and public typed form-state adapters.
 The insertion/metadata contract uses the documented interaction between
 [document color-scheme metadata](https://html.spec.whatwg.org/multipage/semantics.html#meta-color-scheme)
 and the [CSS color-scheme property](https://www.w3.org/TR/css-color-adjust-1/#color-scheme-prop).
@@ -224,9 +241,14 @@ npx playwright test -c tests/conformance/playwright.config.js \
 
 The failed and passing traces were preserved locally. Earlier diagnostic
 attempts that encountered sandbox loopback interception or selected no tests
-provide no test evidence. The complete gate remains required on the new commit.
+provide no test evidence. The complete gate passed on `e58d108`: **41 steps in
+1,974 seconds**, with eight coherent shards and all 1,416 outcomes accounted for.
+That pushed commit contains the 2,112-assessment checkpoint: 193 qualified,
+5,585 missing, zero failed and 550 non-applicable pairs. The result tables match;
+no new witness was credited. Subsequent assessment checkpoints require their own
+complete push verification and must not borrow that commit's execution receipt.
 
-Finish the remaining 3,870 individual assessments before adding further
+Finish the remaining 3,700 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
