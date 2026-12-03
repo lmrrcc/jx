@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 2,112 |
-| Applicable pairs with an authored contract and counterexample | 1,562 |
-| Individually justified non-applicable pairs | 550 |
-| Pairs still requiring assessment | 4,216 |
+| Individually assessed pairs | 2,458 |
+| Applicable pairs with an authored contract and counterexample | 1,892 |
+| Individually justified non-applicable pairs | 566 |
+| Pairs still requiring assessment | 3,870 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 1,369 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,585 |
-| Upper bound on qualified pairs after current exclusions | 5,778 |
+| Applicable assessed pairs still without a witness | 1,699 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,569 |
+| Upper bound on qualified pairs after current exclusions | 5,762 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -24,13 +24,16 @@ previously witnessed decisions and counting overlaps only once:
 - `createContext`, `useContext` and `useSyncExternalStore`;
 - `.jx` custom hooks and `useDebugValue`;
 - all five release getters: React, React DOM, client, server and static;
-- `useRef` and `useId`.
+- `useRef`, `useId` and `useImperativeHandle`;
+- `useTransition`, `startTransition` and `useDeferredValue`.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
 10 applicable contracts and 475 exclusions. Ref and ID review adds 179 decisions:
-169 applicable contracts and ten exclusions. In total the census adds 1,919
-decisions without changing any of the 193 executed witnesses.
+169 applicable contracts and ten exclusions. Imperative handles and the three
+transition/deferred features add 346 decisions: 330 applicable contracts and
+16 exclusions. In total the census adds 2,265 decisions without changing any of
+the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -55,9 +58,20 @@ a joint allocation or accessibility contract. Resource *elements* remain
 applicable: hoisted stylesheet rules can use escaped generated-ID selectors to
 scope applied styles to their respective owners.
 
+The next 16 exclusions concern the two transition starters and deferred values
+with owner-stack capture and element recognition, plus standalone
+`startTransition` with ten Node server/static operations. Each identifies why
+the pure diagnostic/classification operation or independently scheduled server
+request has no joint client transition contract. In contrast, server
+`useTransition` has an observable dispatcher restriction: pending is false and
+invoking its starter fails before the callback runs. Server `useDeferredValue`
+also has an observable initialization rule: an explicit initial value is used,
+without a client background pass replacing it. Those renderer pairs remain
+applicable and require direct Node assertions.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,778/6,328**, or
-about **91.31%**, 424 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,762/6,328**, or
+about **91.06%**, 440 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -109,6 +123,18 @@ those boundaries before importing them:
   The current generic static wrapper compares whole markup and does not execute
   named pair assertions. Contracts requiring static evidence still need an
   explicit assertion path; existing markup comparisons earn no new credit.
+- Imperative-handle factories run at commitment, never during server rendering.
+  Holder transfer, Activity hiding/reveal and disposal contracts distinguish
+  live attached targets from retained state and from animation snapshots.
+- Controlled inputs stay urgent outside transitions. Post-await updates reenter
+  transition context explicitly. Generation/disposal guards belong to the
+  consumer; React is not credited with automatically cancelling stale actions.
+  Overlapping transitions may be entangled, so contracts do not require
+  independent pending completion. Owned promises must still settle on disposal.
+- Deferred rendering uses stable immutable source values and controlled
+  readiness, with no fixed delay or claim that deferral cancels network requests.
+  Hints issued by background attempts retain native eager/deduplicated behavior;
+  they are not effect receipts and are not rolled back with an abandoned view.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -121,6 +147,12 @@ The ref and identity review also follows the documented constraints on
 [generated IDs](https://react.dev/reference/react/useId) and
 [Activity retention](https://react.dev/reference/react/Activity), checked against
 the pinned host-ref detachment and reconnection code.
+The concurrency review uses the pinned server hook dispatcher and native
+deferred lane implementation together with the contracts for
+[hook transitions](https://react.dev/reference/react/useTransition),
+[standalone transitions](https://react.dev/reference/react/startTransition),
+[deferred values](https://react.dev/reference/react/useDeferredValue) and
+[Suspense](https://react.dev/reference/react/Suspense).
 The insertion/metadata contract uses the documented interaction between
 [document color-scheme metadata](https://html.spec.whatwg.org/multipage/semantics.html#meta-color-scheme)
 and the [CSS color-scheme property](https://www.w3.org/TR/css-color-adjust-1/#color-scheme-prop).
@@ -194,7 +226,7 @@ The failed and passing traces were preserved locally. Earlier diagnostic
 attempts that encountered sandbox loopback interception or selected no tests
 provide no test evidence. The complete gate remains required on the new commit.
 
-Finish the remaining 4,216 individual assessments before adding further
+Finish the remaining 3,870 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
