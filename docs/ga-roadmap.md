@@ -1,6 +1,6 @@
 # JX general availability roadmap
 
-Version: **0.3 — interaction evidence**, 25 November 2026. Original plan: 19 November 2026.
+Version: **0.4 — execution reconciliation**, 3 December 2026. Original plan: 19 November 2026.
 Original evidence baseline: repository commit `78c9836`; IntelliJ 0.3.2, VS Code 0.2.0,
 Java 25, TeaVM 0.16.0, React/React DOM 19.3.1. These are observed pins, not a
 promise to freeze upstream dependencies for a year.
@@ -11,9 +11,11 @@ React-style first example, a Maven `create` goal for an independent Java/.jx and
 Spring application, one-command development startup and rapid state-preserving
 updates. The [approved implementation plan](approved-fast-dev-plan.md) now puts
 fast development, the starter/generator, Spring and editors before the final
-R-31 gate. The starter and saved-source worker are implemented on the development
-branches. The Maven generator and one-command Spring development now have local
-external-consumer evidence; shared editor buffers remain open. Local
+R-31 gate. The starter, generator, saved-source worker, one-command Spring
+development and shared editor preview adapters are merged through PR98/PR99.
+The [implementation sequence](ga-tasks.md) records the accepted scope of each
+ST/HR slice; public distribution, broader editor/platform qualification and the
+remaining latency targets stay open. Local
 [hot-reload qualification](evidence/hot-reload-qualification.md) records measured
 budgets and their remaining limits separately from release acceptance.
 
@@ -24,11 +26,31 @@ the old app; no Maven process is started per ordinary edit. Native class remount
 is the planned default refresh behavior. Advanced `ClassComponent`/`PureComponent`
 state preservation is an optional later R-28-04 extension after ST/HR, still open
 with its hidden/SCU-false requirements. Existing class APIs and qualified proofs
-remain; this changes scheduling, not React runtime parity acceptance. Remaining
+remain; this changes scheduling, not React runtime parity acceptance.
 The later approved plan supersedes the earlier parity-first order. See the
 [updated development contract](ga-developer-experience.md#functional-components-are-the-default).
 
-## Progress flags — 25 November 2026
+## Current execution — 3 December 2026
+
+The hierarchy is **GA roadmap → GA-18 React parity → R-27 interaction qualification**.
+The [current interaction evidence](ga-react-interactions.md#current-evidence-and-remaining-scope)
+owns the pair totals; historical receipts below describe only their tested slices.
+The bounded G0 review is accepted in PR90, and the starter/development stack is
+accepted through PR98/PR99. Neither closes general availability.
+
+Luca's next priority is the [approved R-27 campaign](approved-interaction-plan.md).
+PR103, merged as `1d997c6`,
+provides the fixed 113-feature inventory, strict witness accounting, eight-shard
+execution and an explicit 6,202-of-6,328 qualification gate. Implementation proceeds
+through individually reviewed contracts and real React/JX assertions, with checkpoints
+at 1,582, 3,164, 4,746 and 6,202 qualified pairs. These checkpoints do not replace
+the final target or the separate R-31 and GA acceptance gates.
+
+Application workflows, contracts, browser Java, production rendering, editors,
+ecosystem bindings and release/pilot qualification remain the broader workstreams
+defined below. Advanced native class-state preservation stays deferred.
+
+## Historical progress receipts — through 25 November 2026
 
 **✅ Done · 🟡 Partial · ⬜ Planned / to do · ➡️ Next · ⛔ Blocked.**
 Flags apply to the stated acceptance scope, not merely to the existence of code.

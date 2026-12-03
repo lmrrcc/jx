@@ -1,11 +1,18 @@
 # GA execution backlog and daily review
 
-Draft 0.3, progress reviewed 26 November 2026. Parent: [GA roadmap](ga-roadmap.md).
+Revision 0.4, execution reconciled 3 December 2026. Parent: [GA roadmap](ga-roadmap.md).
 The Status column flags every work package: **✅ done · 🟡 partial · ⬜ planned**.
 It tracks the package's acceptance outcome; an existing baseline implementation
 does not complete its planned GA qualification work. IDs are stable for future
 issues/PRs and evidence records.
 No GitHub issues, scheduled jobs, deployments or releases were created by this plan.
+
+Current execution follows [ga-tasks.md](ga-tasks.md): the bounded G0 review is
+accepted in PR90 and the starter/development stack is merged through PR98/PR99.
+R-27 is the next implementation priority. Its [current evidence record](ga-react-interactions.md)
+owns the live pair count; the earlier dated receipts below do not override it.
+PR103 is merged as `1d997c6` with the fixed inventory and distributed verification.
+No GA package is completed merely by infrastructure or a passing narrow fixture.
 
 User clarification, 26 November: starter, tutorials and the fast update workflow
 use functional `@Component`/static `render`/`Hooks`. Compatible hook state must
@@ -335,13 +342,12 @@ PSI; module projection and full-query latency remain separate work. Other gutter
 native Java action parity remain open; R-28-02b stays partial. See also
 [the method gutter evidence](evidence/native-java-gutters.md).
 
-Added 24 November 2026: [starter and fast development](ga-developer-experience.md)
-is an explicit product requirement. ST-01–ST-06 refine GA-09/12/13; HR-01–HR-10
-refine GA-08/24/25/26/27/28. All are planned. Luca's 26 November clarification keeps
-React runtime parity and all G0 proofs before functional starter and fast-loop
-implementation, while advanced native class checkpoints follow as an optional
-extension. These slices do not add completed work to the register or change
-the remaining shared-contract/security prerequisites.
+The [starter and fast development](ga-developer-experience.md) requirements refine
+GA-09/12/13 through ST-01–06 and GA-08/24/25/26/27/28 through HR-01–10.
+The later [approved development plan](approved-fast-dev-plan.md) superseded the
+earlier parity-first order. Their bounded implementations are merged; the task
+list retains the public-distribution, platform, editor and latency gaps for each
+slice. Advanced native class checkpoints remain a separate optional extension.
 
 ## Work package register
 
@@ -366,24 +372,24 @@ exists, not when its document or skeleton module lands.
 | GA-07 | React SSR→hydration spike / W | GA-03 | M1 / M | Protected data-dependent route, scoped API/auth, two simultaneous identities, immutable hydration snapshot, abort and no duplicate fetch/mutation | ✅ bounded G0 spike accepted through M1-24–26; PR82 adds real Spring-owned snapshots, retained hydration and suspended-request disconnect cleanup after gate/Verify. Progressive streaming, in-flight backend-fetch abort and production hosting remain GA-22 work. |
 | GA-08 | Native editor architecture/performance decision / T | GA-01 | M1 / M | Scale baseline; precise projection limits; source-preserving structural proof or explicit revised design | 🟡 bounded M1-28/M1-29 proofs accepted in PR79: measured SDK100-component baseline, closed rename101 and undo/redo25 with native undo101 limit recorded; original96SDK/ZIP/Verifier and integrated gate/Verify pass. Broader installed-editor qualification and architecture decision remain open. |
 | GA-09 | Artifact identities and clean distribution rehearsal / Q | GA-01 | M1–M3 / M | Namespaces/owners verified; external consumer installs candidate artifacts without workspace caches | 🟡 M1-30 bounded file-repository rehearsal accepted in PR84 after gate/Verify: empty Maven cache, file-only dependencies/plugins, offline rebuild and Chrome pass. Namespace ownership, supported publication/signing and the complete release path remain open; publisher/npm provisioning is not offline. |
-| GA-10 | Contract IR and generators v1 / C | GA-04 | M2–M3 / L | Java authority + generated async client/codecs/server boundary/schema; incompatible wire change fails | ⬜ planned |
+| GA-10 | Contract IR and generators v1 / C | GA-04 | M2–M3 / L | Java authority + generated async client/codecs/server boundary/schema; incompatible wire change fails | 🟡 bounded generated HTTP contracts merged through PR98: required String/bool/int records, async client, Spring adapter and schema mismatch checks; richer schemas and general protocol evolution remain open |
 | GA-11 | Browser Java certification and dependency scanner / J | GA-01, GA-04 | M2–M6 / L | Per-method JVM/browser vectors and transitive unsupported-call diagnostics; size budgets | ⬜ planned |
-| GA-12 | Optional Boot starter/BOM and template / S | GA-10 | M2–M3 / L | ST-01–06: React-style welcome, Maven create goal, one contract authority, independent three-command UI/API startup; executable Boot JAR in empty directory, auto-config backoff and route/caching tests | ⬜ planned |
+| GA-12 | Optional Boot starter/BOM and template / S | GA-10 | M2–M3 / L | ST-01–06: React-style welcome, Maven create goal, one contract authority, independent three-command UI/API startup; executable Boot JAR in empty directory, auto-config backoff and route/caching tests | 🟡 canonical starter, create goal and fresh public-greeting consumer merged in PR98; public artifact distribution, broader configuration and platform qualification remain open |
 | GA-13 | Authenticated same-origin dev lifecycle / S | GA-03, GA-04 | M2–M4 / L | ST-05 one-command backend/UI readiness and process ownership; session/CSRF/OIDC with hot updates and secure backend-fronting; public demo does not qualify authentication | 🟡 partial: packaged M1-20 and native-session/CSRF M1-21 proofs accepted through PR80/81 after gate/Verify. OIDC, broad identity-generation disposal, timed-expiry/cross-tab recovery and the complete development lifecycle remain open. |
 | GA-14 | Grammar, generic/default/forwarded props / L | GA-05 | M2–M4 / L | Typed reusable components, Java-equivalent JSX patterns, recovery/fuzz/mapped errors | 🟡 partial |
 | GA-15 | Rich DOM/events/refs and browser schema / R | GA-03, GA-14 | M3–M5 / L | HTML/SVG/IME/pointer/file/ref behavior; safe rich-content contract, CSR/SSR sanitization; wrong types rejected at source | 🟡 partial |
 | GA-16 | Nested router and resource cache / A | GA-03, GA-10, GA-06 | M3–M4 / L | Loaders/actions, nested layouts, abort/stale protection, invalidation/optimistic rollback and deep links | ⬜ planned |
 | GA-17 | Forms, validation, i18n and accessible primitives / A | GA-10, GA-15 | M3–M5 / L | Complex form, arrays/errors, locale/RTL, keyboard/reader, shared pure rules and server errors | ⬜ planned |
-| GA-18 | Stable React API parity / R | GA-03, GA-06, GA-15 | M3–M6 / L | Complete pinned API ledger and differential fixtures. Interaction, class, Flight, cache, utility and class-policy slices merged through PR62 with green gates and Verify. The local header/resume slice passes 911 checks across 138 cases and 62 / 6,328 pairs before subsequent class-policy integration; 6,266 active and 575 deferred-feature pairs remain open. Both scoped header mutants are killed; integrated publication and remaining APIs/options/combined scenarios pending | 🟡 partial |
+| GA-18 | Stable React API parity / R | GA-03, GA-06, GA-15 | M3–M6 / L | Complete pinned API ledger and differential fixtures; R-27 target is at least 6,202 of 6,328 frozen baseline pairs, with individual applicability and mutation evidence. [Current pair results](ga-react-interactions.md); later features have a separate matrix. Remaining API/options, native editor and R-31 acceptance stay explicit | 🟡 partial; R-27 is the current implementation priority, and PR103 supplies the accepted inventory/reporting/sharding infrastructure |
 | GA-19 | HTTP headers/binary/upload/stream capabilities / C | GA-03, GA-10, GA-13 | M3–M5 / L | Auth/CSRF headers, upload progress, download, SSE/WS lifecycle, bounds/reconnect tested | ⬜ planned |
 | GA-20 | Real ecosystem binding SDK and catalog / R | GA-15, GA-18 | M4–M7 / L | Selected grid/editor/chart/headless/media bindings with refs/assets/cleanup; Java consumer examples | ⬜ planned |
 | GA-21 | Complex authenticated reference product / A | GA-12, GA-13, GA-16, GA-17, GA-19 | M4–M6 / L | Workspace/project workflow with roles, search/table/detail, forms/files/activity and two-tenant tests | ⬜ planned |
 | GA-22 | SSG/SSR host, hydration and asset pipeline / W | GA-06, GA-07, GA-16 | M4–M6 / L | SEO website; bounded isolated SSR, data snapshots, hashed assets and cache/status correctness | ⬜ planned |
 | GA-23 | Debugging, source maps and observability / T | GA-05, GA-06, GA-07 | M3–M7 / L | Event/async/SSR failures and breakpoints map to .jx; artifact-linked maps and safe logging | ⬜ planned |
-| GA-24 | IntelliJ editing and run/debug parity / T | GA-08, GA-14, GA-23 | M2–M7 / L | Native action corpus incl. safe closed-file edits; installed packages, trust, scale and version tests | ⬜ planned |
-| GA-25 | VS Code editing and run/debug parity / T | GA-08, GA-14, GA-23 | M2–M7 / L | Class/file rename, formatting, closed-file references, normal navigation and installed-JDT matrix | ⬜ planned |
+| GA-24 | IntelliJ editing and run/debug parity / T | GA-08, GA-14, GA-23 | M2–M7 / L | Native action corpus incl. safe closed-file edits; installed packages, trust, scale and version tests | 🟡 native Java integration and shared preview service merged through PR98/PR99; broad action/version matrix, unsaved latency and debugging qualification remain open |
+| GA-25 | VS Code editing and run/debug parity / T | GA-08, GA-14, GA-23 | M2–M7 / L | Class/file rename, formatting, closed-file references, normal navigation and installed-JDT matrix | 🟡 native Java delegation, installed VSIX and shared preview adapter merged through PR98/PR99; broader unsaved-buffer, native-action and installed-JDT qualification remain open |
 | GA-26 | TurboJ native .jx integration / T | GA-14, GA-23 | M4–M8 / L | Reuse compiler semantics; native mixed editor/run/debug with own acceptance corpus | ⬜ planned |
-| GA-27 | Fast development service and hot-update scale / R | React runtime parity and G0; GA-10, GA-18, GA-23 for full qualification; advanced native class checkpoints are a later optional extension | After G0 / M2 proof; M4–M7 qualification / L | HR-01–10: measured edit-to-paint latency, persistent compiler/TeaVM/bundler, no Maven per UI edit, versioned IDE buffers, compatible functional hook checkpoints, old app retained on compile errors, bounded caches and no replay/leaks after 100 updates | ⬜ planned |
+| GA-27 | Fast development service and hot-update scale / R | Bounded G0 accepted; GA-10, GA-18, GA-23 for full qualification; advanced native class checkpoints are a later optional extension | M2 proof; M4–M7 qualification / L | HR-01–10: measured edit-to-paint latency, persistent compiler/TeaVM/bundler, no Maven per UI edit, versioned IDE buffers, compatible functional hook checkpoints, old app retained on compile errors, bounded caches and no replay/leaks after 100 updates | 🟡 persistent development and bounded 100-update checks merged through PR98/PR99; reliable starter Java p95 at most 1 s, broader buffers/platforms and general GA qualification remain open |
 | GA-28 | Cross-browser/OS/performance/a11y/security CI / Q | GA-01; each delivered feature | M1–M12 / L | Required matrix/payload/latency gates; real-device and manual evidence attached to RC | ⬜ planned |
 | GA-29 | Existing Spring/Kotlin and schema-first adapters / C | GA-10, GA-11 | M3–M7 / L | Java21/Kotlin Gradle Boot consumes Maven-built JX contracts/assets in clean CI+IDE; Rust-schema consumer; no forced backend/build-tool rewrite | ⬜ planned |
 | GA-30 | Static site pilot / M | GA-02, GA-22, GA-28 | M6–M8 / M | Complete low-risk site with existing URLs/forms/SEO, canary and rollback | ⬜ planned |

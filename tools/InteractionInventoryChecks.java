@@ -28,29 +28,61 @@ final class InteractionInventoryChecks {
             Path assessments = directory.resolve("pair-assessments.tsv");
             String original = Files.readString(assessments);
             List<String> lines = original.lines().toList();
+            Path witnesses = directory.resolve("interactions.tsv");
+            String originalWitnesses = Files.readString(witnesses);
+            List<String> witnessLines = originalWitnesses.lines().toList();
+            String[] witness = witnessLines.get(1).split("\t", -1);
+            String witnessedPair = GenerateInteractions.pair(witness[1], witness[2]);
+            String assessedWitness = lines.stream().skip(1)
+                    .filter(line -> line.startsWith(witnessedPair + "\t")).findFirst().orElseThrow();
             Files.writeString(assessments, original + lines.get(1) + "\n");
             reject(scratch, "duplicate pair assessment");
-            String[] row = lines.get(1).split("\t", -1);
+            String[] row = assessedWitness.split("\t", -1);
             row[1] = "not-applicable";
             row[3] = row[4] = row[5] = row[6] = "-";
-            Files.writeString(assessments, original.replace(lines.get(1), String.join("\t", row)));
+            Files.writeString(assessments, original.replace(assessedWitness, String.join("\t", row)));
             reject(scratch, "inapplicable pair retaining witnesses");
-            row = lines.get(1).split("\t", -1);
+            row = assessedWitness.split("\t", -1);
+            row[5] = "client";
             row[6] = "-";
-            Files.writeString(assessments, original.replace(lines.get(1), String.join("\t", row)));
+            Files.writeString(assessments, original.replace(assessedWitness, String.join("\t", row)));
             reject(scratch, "unexplained omitted modes");
-            row = lines.get(1).split("\t", -1);
+            row = assessedWitness.split("\t", -1);
             row[4] = "-";
-            Files.writeString(assessments, original.replace(lines.get(1), String.join("\t", row)));
+            Files.writeString(assessments, original.replace(assessedWitness, String.join("\t", row)));
             reject(scratch, "missing counterexample");
+            Files.writeString(assessments, original);
+
+            // Assessment precedes execution in the approved campaign. Removing a
+            // pair's witnesses must keep its contract valid without inventing evidence.
+            List<String> withoutWitnesses = witnessLines.stream().filter(line -> {
+                String[] cells = line.split("\t", -1);
+                return !GenerateInteractions.pair(cells[1], cells[2]).equals(witnessedPair);
+            }).toList();
+            Files.write(witnesses, withoutWitnesses);
+            expectUnwitnessed(scratch, witnessedPair, "applicable");
+            row = assessedWitness.split("\t", -1);
+            row[1] = "not-applicable";
+            row[2] = "Test fixture exclusion with no executable witness";
+            row[3] = row[4] = row[5] = row[6] = "-";
+            Files.writeString(assessments, original.replace(assessedWitness, String.join("\t", row)));
+            expectUnwitnessed(scratch, witnessedPair, "not-applicable");
+            Files.writeString(witnesses, originalWitnesses);
             Files.writeString(assessments, original);
             if (!valid.equals(GenerateInteractions.generate(scratch))) throw new AssertionError("Restored inventory differs");
             System.out.println("PASS: inventory rejects replacement/expanded baselines, duplicate assessments, improper non-applicability, missing counterexamples and mode omissions");
+            System.out.println("PASS: unwitnessed contracts and reasoned exclusions remain valid without executable evidence");
         } finally {
             try (var files = Files.walk(scratch)) {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
             }
         }
+    }
+    private static void expectUnwitnessed(Path root, String pair, String applicability) throws Exception {
+        String[] row = GenerateInteractions.generate(root).lines().skip(1)
+                .filter(line -> line.startsWith(pair + "\t")).findFirst().orElseThrow().split("\t", -1);
+        if (!row[4].equals(applicability) || !row[8].equals("-"))
+            throw new AssertionError("Unwitnessed " + applicability + " assessment changed state or gained evidence");
     }
     private static void reject(Path root, String operation) throws Exception {
         try { GenerateInteractions.generate(root); }
