@@ -3,27 +3,46 @@
 // Set BENCH_UPDATE=1 to record a deliberate change. The mutation runner sets
 // BENCH_NO_COMPARE=1 because it runs the JX side only.
 // The full npm command sets BENCH_REQUIRE_COMPLETE=1; focused Playwright runs do not.
-import {readFileSync, writeFileSync} from 'node:fs';
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {InteractionReport, PROJECTS} from './interaction-report.js';
+import {InteractionReport, PROJECTS, QUALIFICATION_TARGET} from './interaction-report.js';
 
 const RECORD = fileURLToPath(new URL('../../docs/evidence/conformance-results.tsv', import.meta.url));
 const INTERACTIONS = fileURLToPath(new URL('../../docs/evidence/interaction-results.tsv', import.meta.url));
 
 export default class ConformanceReport {
-  constructor() { this.rows = new Map(); this.interactions = new InteractionReport(); }
+  constructor(options = {}) {
+    this.rows = new Map(); this.interactions = new InteractionReport(options.interactionData); this.failures = [];
+  }
+
+  onError(error) { this.failures.push(error.message || String(error)); }
 
   onTestEnd(test, result) {
     const id = test.title.split(':')[0];
     const row = this.rows.get(id) || {title: test.title.slice(id.length + 2)};
-    const unsupported = test.annotations.some(annotation => annotation.type === 'unsupported');
+    const unsupported = (result.annotations || []).some(annotation => annotation.type === 'unsupported');
     row[test.parent.project().name] = result.status === 'skipped' ? 'n/a'
       : result.status !== 'passed' ? 'FAIL' : unsupported ? 'unsupported' : 'pass';
     this.rows.set(id, row);
     this.interactions.onTestEnd(test, result);
   }
 
-  onEnd() {
+  onEnd(result) {
+    let status = 'failed';
+    try {
+      const outcome = this.finish(result);
+      status = outcome?.status || 'passed';
+      return outcome;
+    } finally {
+      // merge-reports does not propagate a custom onEnd verdict to its CLI exit
+      // code. The Java aggregator requires this fresh run-bound verdict as well.
+      if (process.env.BENCH_VERDICT) writeFileSync(process.env.BENCH_VERDICT,
+        'format\tjx-conformance-verdict-v1\nrun\t' + process.env.BENCH_RUN
+        + '\nbuild\t' + process.env.BENCH_BUILD + '\nstatus\t' + status + '\n', {flag: 'wx'});
+    }
+  }
+
+  finish(result) {
     const rows = [...this.rows.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     const width = Math.max(...rows.map(([id]) => id.length), 4);
     const count = name => rows.filter(([, row]) => row[name] === 'pass').length
@@ -42,7 +61,22 @@ export default class ConformanceReport {
     console.log(this.interactions.summary());
 
     const table = ['case', ...PROJECTS].join('\t') + '\n' + rows.map(([id, row]) => line(id, row)).join('\n') + '\n';
-    const interactionErrors = this.interactions.errors();
+    const interactionErrors = [...this.failures, ...this.interactions.errors()];
+    if (process.env.BENCH_EXPECTED_RESULTS) {
+      const expected = new Map(readFileSync(process.env.BENCH_EXPECTED_RESULTS, 'utf8').trimEnd().split('\n')
+        .map(line => { const [project, id, status] = line.split('\t'); return [project + '\t' + id, status]; }));
+      for (const [id, row] of rows) for (const project of PROJECTS) {
+        const status = row[project];
+        if (status === undefined) continue;
+        const recorded = expected.get(project + '\t' + id);
+        if (recorded !== (status === 'n/a' ? 'skipped' : status === 'pass' || status === 'unsupported' ? 'passed' : 'failed')) {
+          interactionErrors.push('Blob outcome disagrees with shard receipt: ' + project + ' ' + id);
+        }
+        expected.delete(project + '\t' + id);
+      }
+      if (expected.size) interactionErrors.push('Merged blobs omitted ' + expected.size + ' shard outcomes');
+    }
+    if (result && result.status !== 'passed') interactionErrors.push('Playwright run ended with status ' + result.status);
     if (interactionErrors.length) {
       interactionErrors.forEach(error => console.log(error));
       return {status: 'failed'};
@@ -50,7 +84,8 @@ export default class ConformanceReport {
     // Mutation runs skip golden-file comparison, but never selected assertion checks
     // or an explicitly requested complete run.
     const skipComparison = process.env.BENCH_NO_COMPARE === '1';
-    const requireComplete = process.env.BENCH_UPDATE === '1' || process.env.BENCH_REQUIRE_COMPLETE === '1';
+    const requireComplete = process.env.BENCH_UPDATE === '1' || process.env.BENCH_REQUIRE_COMPLETE === '1'
+      || process.env.BENCH_REQUIRE_98 === '1';
     if (skipComparison && !requireComplete) return;
     let recorded = '';
     try { recorded = readFileSync(RECORD, 'utf8'); } catch { /* reported below */ }
@@ -65,6 +100,19 @@ export default class ConformanceReport {
       }
       console.log('Partial run: recorded results were not compared.');
       return;
+    }
+    // Machine-readable residual list comes from this execution, never a manually edited status column.
+    const output = new URL('./target/qualification/', import.meta.url);
+    mkdirSync(output, {recursive: true});
+    writeFileSync(new URL('pairs.tsv', output), this.interactions.pairTable());
+    writeFileSync(new URL('summary.json', output), JSON.stringify({total: 6328, target: QUALIFICATION_TARGET,
+      commit: process.env.BENCH_COMMIT, source: process.env.BENCH_SOURCE, inventory: process.env.BENCH_INVENTORY,
+      tools: process.env.BENCH_TOOLS, run: process.env.BENCH_RUN, build: process.env.BENCH_BUILD,
+      ...this.interactions.counts()}, null, 2) + '\n');
+    if (process.env.BENCH_REQUIRE_98 === '1' && (this.interactions.counts().qualified < QUALIFICATION_TARGET
+        || [...this.interactions.pairs.values()].some(pair => pair.applicability === 'unassessed'))) {
+      console.log('R-27 qualification failed: at least ' + QUALIFICATION_TARGET + ' of 6328 pairs must qualify.');
+      return {status: 'failed'};
     }
     if (skipComparison) return;
     if (process.env.BENCH_UPDATE === '1') {

@@ -44,6 +44,11 @@ qualification is implied by these automated results.
 
 ## Current evidence and remaining scope
 
+The [fixed-inventory and execution-gate work](evidence/r27-qualification-infrastructure.md)
+freezes the approved 113-feature / 6,328-pair target. It adds no new feature-pair
+claims and does not complete the campaign. Its exhaustive inventory exposes all
+6,171 remaining unassessed pairs; later features belong in an additional matrix.
+
 Branch consolidation accepted 83 executed pairs on `a5eddd4`. The
 [R-27-06 reducer scenarios](evidence/reducer-interactions.md) then raised the
 accepted baseline to 114 pairs, merged as `266b0bd` in
@@ -151,8 +156,8 @@ outside this compiler slice.
 Unlisted pairs are uncovered, not implicitly inapplicable. A pair may lack a
 meaningful interaction, but closing it that way requires a recorded, reviewed
 reason. This initial slice grants no such exclusions and does not reduce the
-all-features objective to selected feature families. A new active feature expands
-the candidate count automatically. These counts describe candidate relationships,
+all-features objective to selected feature families. The approved R-27 baseline
+is now fixed; later active features require an additional matrix. These counts describe candidate relationships,
 not a percentage of GA completion or coverage of every option of either feature.
 
 ## What earns pair evidence
@@ -178,8 +183,9 @@ are scoped to an attempt so a prior retry cannot supply a missing witness.
 [`docs/evidence/interaction-results.tsv`](evidence/interaction-results.tsv) records
 the result in each of the eight React/JX projects, alongside the ordinary
 [case results](evidence/conformance-results.tsv). A pair has complete recorded
-evidence when at least one declared witness passes on both sides in every mode
-that witness claims. The ordinary feature matrix alone cannot establish that.
+evidence when every required witness passes on both sides in its declared modes
+and all required pair modes are represented. A marker also needs an executed
+assertion step. The ordinary feature matrix alone cannot establish that.
 
 `CheckBaseline` validates registry structure, feature/case links, canonical pairs,
 duplicate claims and mode/result consistency. Its printed number is **registered

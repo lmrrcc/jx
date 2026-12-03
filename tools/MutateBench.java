@@ -49,12 +49,23 @@ public final class MutateBench {
         if (log.contains("browserType.launch:") || log.contains("browser.newContext:")
                 || log.contains("browserContext.newPage:") || log.contains("worker process exited unexpectedly")
                 || log.contains("Target page, context or browser has been closed")
+                || log.contains("TimeoutError:")
+                || Pattern.compile("Test timeout of \\d+ms exceeded").matcher(log).find()
                 || log.contains("Timed out waiting") && log.contains("config.webServer")
                 || Pattern.compile("(?m)^\\s*\\d+ interrupted\\b").matcher(log).find())
             return new BenchAssessment("unusable", "browser, worker or server infrastructure failed");
         Set<String> cases = new TreeSet<>();
+        List<String> failedCases = new ArrayList<>();
+        List<Integer> starts = new ArrayList<>();
         Matcher matcher = FAILED_CASE.matcher(log);
-        while (matcher.find()) cases.add(matcher.group(1));
+        while (matcher.find()) { failedCases.add(matcher.group(1)); starts.add(matcher.end()); }
+        for (int index = 0; index < starts.size(); index++) {
+            String failure = log.substring(starts.get(index), index + 1 < starts.size() ? starts.get(index + 1) : log.length());
+            if (!Pattern.compile("(?:Error: expect\\(|AssertionError(?:\\s|:|\\[))").matcher(failure).find()) {
+                return new BenchAssessment("unusable", "failed case has no explicit assertion failure: " + failedCases.get(index));
+            }
+            cases.add(failedCases.get(index));
+        }
         if (cases.isEmpty() || !Pattern.compile("(?m)^\\s*\\d+ failed\\b").matcher(log).find())
             return new BenchAssessment("unusable", "no completed failing test report");
         return new BenchAssessment("killed", String.join(",", cases));
@@ -117,6 +128,14 @@ public final class MutateBench {
         requireAssessment("context setup failure", "unusable", assessBench(StepResult.FAILED,
                 failure + "Error: browserContext.newPage: Target page, context or browser has been closed\n"));
         requireAssessment("interrupted suite", "unusable", assessBench(StepResult.FAILED, failure + "  1 interrupted\n"));
+        requireAssessment("test timeout is not an assertion kill", "unusable", assessBench(StepResult.FAILED,
+                failure.replace("Error: expect(received).toBe(expected)", "Test timeout of 20000ms exceeded.")));
+        requireAssessment("operation timeout is not an assertion kill", "unusable", assessBench(StepResult.FAILED,
+                failure.replace("Error: expect(received).toBe(expected)", "TimeoutError: page.goto: Timeout 20000ms exceeded.")));
+        requireAssessment("assertion interrupted by test deadline", "unusable", assessBench(StepResult.FAILED,
+                failure + "Test timeout of 20000ms exceeded.\n"));
+        requireAssessment("fixture exception is not an assertion kill", "unusable", assessBench(StepResult.FAILED,
+                failure.replace("Error: expect(received).toBe(expected)", "Error: fixture did not initialize")));
         checkProcesses();
         System.out.println("PASS: mutation outcomes distinguish passing tests, assertions and infrastructure failures; real process exit and timeout checks pass");
     }
@@ -163,7 +182,7 @@ public final class MutateBench {
     }
 
     private static void requireAssessment(String scenario, String expected, BenchAssessment actual) {
-        if (!actual.result().equals(expected)) throw new IllegalStateException(scenario + ": expected "
+        if (!actual.result().equals(expected)) throw new AssertionError(scenario + ": expected "
                 + expected + ", got " + actual.result() + " (" + actual.detail() + ")");
     }
 
@@ -213,6 +232,11 @@ public final class MutateBench {
         long unusable = outcomes.size() - killed - survived;
         System.out.printf("Mutation result: %d killed, %d survived, %d unusable of %d.%n",
                 killed, survived, unusable, outcomes.size());
+        if (!build() || bench() != StepResult.PASSED) {
+            System.err.println("FAIL: restored sources do not pass the unmutated bench; no mutation result is accepted. Log: " + work.resolve("mutation.log"));
+            return 1;
+        }
+        System.out.println("Restored unmutated bench passes.");
         if (only.isEmpty()) {
             var table = new StringBuilder("id\tresult\tdetected-by\tchange\n");
             for (Outcome outcome : outcomes) {

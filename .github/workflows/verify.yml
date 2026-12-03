@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  framework:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -18,34 +18,15 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: java tools/CheckAgentSetup.java
-      - run: java tools/CheckBaseline.java
-      - run: java tools/PrePush.java --check
-      - run: java tools/MutateBench.java --check
       - run: npm ci
-      - run: java tools/GenerateDomTables.java --check
-      - run: ./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository install
       - run: npx playwright install --with-deps chrome
-      - run: npm run build:proof
-      - run: npm run test:proof
-      - run: npm run build:runtime
-      - run: npm run test:runtime
-      - run: npm run test:bench
-      - run: npm run test:lazy
-      - run: npm run test:rsc
-      - run: npm run test:server-functions
-      - run: npm run test:counter
-      - run: java tools/VerifyComponentLibrary.java .cache/maven-repository
-      - run: npm run test:todo
-      - run: npm run test:packaged
-      - run: npm run test:auth
-      - run: npm run test:ssr-protected
-      - run: npm run test:hot
-      - run: npm run test:extension
-      - run: npm run test:consumer
-      - run: npm run test:starter
-      - run: npm run test:spring-dev
-      - run: npm run test:fresh-starter
+      - run: java tools/Verify.java prepare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conformance-build
+          if-no-files-found: error
+          path: target/conformance-build.zip
+      - run: java tools/Verify.java checks
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,6 +45,7 @@ jobs:
           if-no-files-found: ignore
           path: |
             target/artifact-consumer-proof.txt
+            target/interaction-evidence-mutations.tsv
             target/artifact-consumer-reports/
             target/starter-proof.txt
             target/spring-dev-proof.txt
@@ -78,3 +60,82 @@ jobs:
             test-results/
             **/test-results/
             !**/node_modules/**
+
+  conformance:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome
+      - uses: actions/download-artifact@v4
+        with:
+          name: conformance-build
+          path: target
+      - run: unzip -q target/conformance-build.zip
+      - run: java tools/Verify.java shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conformance-shard-${{ matrix.shard }}
+          if-no-files-found: error
+          path: target/conformance-results/
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: conformance-failures-${{ matrix.shard }}
+          if-no-files-found: ignore
+          path: test-results/
+
+  # Keep the protected check name. No missing, failed or cancelled dependency can pass.
+  framework:
+    if: always()
+    needs: [build, conformance]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: test "${{ needs.build.result }}" = success && test "${{ needs.conformance.result }}" = success
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: conformance-build
+          path: target
+      - run: unzip -q target/conformance-build.zip
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: conformance-shard-*
+          merge-multiple: true
+          path: target/conformance-results
+      - run: java tools/Verify.java aggregate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interaction-qualification
+          if-no-files-found: error
+          path: |
+            tests/conformance/target/qualification/
+            target/conformance-build.tsv
+            target/conformance-results/

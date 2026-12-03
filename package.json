@@ -39,7 +39,9 @@
     "test:ssr": "npm run build:bench && npm run build:bench-server && playwright test -c tests/conformance/playwright.config.js -g 'server-|hydrate-server|static-prerender|static-resume|combined-resource-hydration'",
     "build:ssr-protected": "esbuild tests/protected-ssr/server-entry.js --bundle --platform=node --format=cjs --packages=external --outfile=tests/protected-ssr/target/server.cjs && esbuild tests/protected-ssr/browser-entry.js --bundle --format=esm --outfile=tests/protected-ssr/target/site/application.js --metafile=tests/protected-ssr/target/site/metafile.json",
     "test:ssr-protected": "npm run build:ssr-protected && playwright test -c tests/protected-ssr/playwright.config.js",
-    "test:bench": "node --test tests/conformance/report.test.js && npm run build:bench && npm run build:bench-server && npm run build:bench-lazy && npm run build:bench-production && BENCH_REQUIRE_COMPLETE=1 playwright test -c tests/conformance/playwright.config.js"
+    "build:bench-assets": "npm run build:bench && npm run build:bench-server && npm run build:bench-lazy && npm run build:bench-production",
+    "test:bench": "java tools/Verify.java prepare && java tools/Conformance.java local",
+    "qualify:interactions": "java tools/Verify.java prepare && java tools/Conformance.java qualify"
   },
   "dependencies": {
     "react": "19.3.1",
