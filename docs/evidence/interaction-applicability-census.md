@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 1,933 |
-| Applicable pairs with an authored contract and counterexample | 1,393 |
-| Individually justified non-applicable pairs | 540 |
-| Pairs still requiring assessment | 4,395 |
+| Individually assessed pairs | 2,112 |
+| Applicable pairs with an authored contract and counterexample | 1,562 |
+| Individually justified non-applicable pairs | 550 |
+| Pairs still requiring assessment | 4,216 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 1,200 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,595 |
-| Upper bound on qualified pairs after current exclusions | 5,788 |
+| Applicable assessed pairs still without a witness | 1,369 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,585 |
+| Upper bound on qualified pairs after current exclusions | 5,778 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -23,11 +23,13 @@ previously witnessed decisions and counting overlaps only once:
 - `useInsertionEffect`, `useLayoutEffect`, `useEffect` and `useEffectEvent`;
 - `createContext`, `useContext` and `useSyncExternalStore`;
 - `.jx` custom hooks and `useDebugValue`;
-- all five release getters: React, React DOM, client, server and static.
+- all five release getters: React, React DOM, client, server and static;
+- `useRef` and `useId`.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
-10 applicable contracts and 475 exclusions. In total the census adds 1,740
+10 applicable contracts and 475 exclusions. Ref and ID review adds 179 decisions:
+169 applicable contracts and ten exclusions. In total the census adds 1,919
 decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -46,9 +48,16 @@ explanations. The pinned React DOM server implementation's
 `ensureCorrectIsomorphicReactVersion` guard also checks the React release before
 renderer use. That shared import check cannot qualify every renderer operation.
 
+The ten further exclusions concern `useId` with head metadata, six resource-hint
+operations, transition-type labels, owner stacks and element recognition. Each
+explains why assigning an ID there adds ordinary application naming rather than
+a joint allocation or accessibility contract. Resource *elements* remain
+applicable: hoisted stylesheet rules can use escaped generated-ID selectors to
+scope applied styles to their respective owners.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,788/6,328**, or
-about **91.47%**, 414 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,778/6,328**, or
+about **91.31%**, 424 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -85,6 +94,21 @@ those boundaries before importing them:
   formatting, including proof that inspection does not dispatch actions,
   reconnect resources or expose speculative values. This is still an evidence
   gap; label assertions have not been executed by this census.
+- Ref drafts are read by commands or effects. Commands copy immutable snapshots
+  into state before a UI commit; application rendering does not read mutable ref
+  contents. Server/ref contracts require test-only observation of actual hook
+  cells after renderer work, proving request-local identity and initialization.
+  That observer is still an implementation and evidence gap, not a witness.
+- Native `createRef`, `forwardRef` and JSX-runtime references are compared with
+  their documented JX equivalents: constructed typed ref holders, ref props and
+  `.jx` lowering. They do not require new Java API names or a different renderer.
+- Generated IDs identify accessibility and DOM relationships, not list keys or
+  resource-cache keys. Server/ID contracts explicitly include real browser
+  hydration when they assert retained IDs and nodes. Initial static checks can
+  prove serialized relationships only; browser modes prove updates and events.
+  The current generic static wrapper compares whole markup and does not execute
+  named pair assertions. Contracts requiring static evidence still need an
+  explicit assertion path; existing markup comparisons earn no new credit.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -92,6 +116,11 @@ documentation: [insertion effects](https://react.dev/reference/react/useInsertio
 [debug formatting](https://react.dev/reference/react/useDebugValue),
 [synchronous flushing](https://react.dev/reference/react-dom/flushSync) and
 [visual transitions](https://react.dev/reference/react/ViewTransition).
+The ref and identity review also follows the documented constraints on
+[mutable refs](https://react.dev/reference/react/useRef),
+[generated IDs](https://react.dev/reference/react/useId) and
+[Activity retention](https://react.dev/reference/react/Activity), checked against
+the pinned host-ref detachment and reconnection code.
 The insertion/metadata contract uses the documented interaction between
 [document color-scheme metadata](https://html.spec.whatwg.org/multipage/semantics.html#meta-color-scheme)
 and the [CSS color-scheme property](https://www.w3.org/TR/css-color-adjust-1/#color-scheme-prop).
@@ -134,7 +163,7 @@ command, exit code and a bounded log excerpt before scratch cleanup, so failures
 retain their diagnosis. The failed push published nothing; the complete gate
 must run again on the corrected commit.
 
-Finish the remaining 4,395 individual assessments before adding further
+Finish the remaining 4,216 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
