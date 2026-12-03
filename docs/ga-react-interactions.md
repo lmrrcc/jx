@@ -71,21 +71,32 @@ The [R-27-08 composed-hook consumer](evidence/composed-hook-interactions.md) add
 **1,193 checks, 223 exclusions and 177 cases**, preserving every prior case and
 witness result. The current total is **193/6,328** (about **3.05%**), with **6,135**
 pairs still missing evidence. Both scoped mutations were killed, with passing
-baseline and restored-source runs; the complete delivery gate/CI receipt is
-tracked with the slice. This remains an intermediate result.
+baseline and restored-source runs. It merged in
+[PR104](https://github.com/lmrrcc/jx/pull/104) as `bce7b0b`, after all 41 local
+Verify steps and both GitHub `framework` aggregators passed. This remains an
+intermediate result.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
 | Pairs with a passing witness in every declared mode, on both React and JX | 193 |
-| Current candidate pairs without complete evidence | 6,135 |
+| Pairs without qualification, including non-applicable pairs | 6,135 |
+| Pairs still awaiting complete evidence after current exclusions | 6,070 |
+| Individually assessed pairs in the current census | 1,448 |
+| Applicable assessed pairs | 1,383 |
+| Individually non-applicable pairs, retained in the denominator | 65 |
+| Pairs still requiring applicability assessment | 4,880 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
 
-Next slices prioritise insertion/layout/passive effect ownership, additional
-Context/store contracts and Suspense/hydration/lazy interactions. Advanced
+The [applicability census](evidence/interaction-applicability-census.md) adds
+1,255 decisions and zero executable witnesses. It separates 65 non-applicable
+pairs from the preceding report's 6,135 missing pairs, leaving 6,070 awaiting
+evidence without reducing the denominator. Complete the remaining census
+before adding behavioral families, then implement state/Context/store/effect
+contracts followed by the approved concurrency and boundary sequence. Advanced
 class-state preservation stays deferred. The earlier dated results below are
 historical and do not override the current totals.
 
