@@ -163,6 +163,37 @@ command, exit code and a bounded log excerpt before scratch cleanup, so failures
 retain their diagnosis. The failed push published nothing; the complete gate
 must run again on the corrected commit.
 
+The corrected `f5deffc` delivery attempt passed through step 35, then failed
+shard 4 at step 36: existing JX hydration checks for DOM elements, DOM events and
+drag delivery exceeded their 20-second deadline. Nothing was pushed. A focused
+six-check run reproduced both DOM failures; drag passed. One-worker tracing
+passed, but two-worker tracing reproduced both failures with 41.8–41.9 seconds
+of synchronous renderer preparation before the first browser operation.
+
+A direct Node probe of the same built JX bundle imported it in 0.21 seconds with
+one process and 0.29–0.30 seconds with two processes; rendering the table cases
+took 0.06–0.22 seconds. The pinned Playwright loader was retranspiling the already
+built 10.7 MB JX and 3.7 MB native server bundles. The conformance configuration
+now uses the documented
+[build.external option](https://playwright.dev/docs/api/class-testconfig#test-config-build)
+for exactly those two generated `.cjs` files. Test sources, assertions, artifact
+hash checks, the 20-second deadline, two workers and zero retries remain active.
+
+On the same artifacts, all **six focused checks pass in 7.1 seconds** after that
+configuration change. The traced preparation intervals are now 0.25 and 0.39
+seconds. This is a local fixture-loading measurement, not application throughput
+evidence or new interaction coverage. Reproduce the check with:
+
+```sh
+npx playwright test -c tests/conformance/playwright.config.js \
+  --grep '(dom-elements:|dom-events:|drag-effects:)' \
+  --project=reference-hydrate --project=jx-hydrate --workers=2 --retries=0 --trace=on
+```
+
+The failed and passing traces were preserved locally. Earlier diagnostic
+attempts that encountered sandbox loopback interception or selected no tests
+provide no test evidence. The complete gate remains required on the new commit.
+
 Finish the remaining 4,216 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
