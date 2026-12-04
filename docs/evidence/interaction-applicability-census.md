@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,399 |
-| Applicable pairs with an authored contract and counterexample | 3,793 |
-| Individually justified non-applicable pairs | 606 |
-| Pairs still requiring assessment | 1,929 |
+| Individually assessed pairs | 4,522 |
+| Applicable pairs with an authored contract and counterexample | 3,914 |
+| Individually justified non-applicable pairs | 608 |
+| Pairs still requiring assessment | 1,806 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,600 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,529 |
-| Upper bound on qualified pairs after current exclusions | 5,722 |
+| Applicable assessed pairs still without a witness | 3,721 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,527 |
+| Upper bound on qualified pairs after current exclusions | 5,720 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -34,7 +34,8 @@ previously witnessed decisions and counting overlaps only once:
 - typed component children props;
 - conditional rendering and default/optional props;
 - dynamic, generic and namespace-qualified components;
-- props spreads, functional ref props and callback refs.
+- props spreads, functional ref props and callback refs;
+- text/entities and DOM attributes.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -54,8 +55,9 @@ applicable contracts and no exclusions. Conditional rendering and default props
 add 139 decisions: 136 applicable contracts and three exclusions. Dynamic,
 generic and namespace-qualified components add 201 applicable decisions with no
 exclusions. Props spreads, functional ref props and callback refs add another
-191 applicable decisions with no exclusions. In total the census adds 4,206
-decisions without changing any of the 193 executed witnesses.
+191 applicable decisions with no exclusions. Text/entities and DOM attributes
+add 123 decisions: 121 applicable contracts and two exclusions. In total the
+census adds 4,329 decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -125,9 +127,14 @@ applicable to element recognition because a valid component description must
 stay valid even when its actual render result is null; recognition must not
 invoke the component to determine that result.
 
+Two further exclusions concern text/entities and scalar DOM attributes with
+owner-stack capture. Neither operation creates a component owner. Rendering a
+diagnostic as text or storing it in an attribute supplies ordinary application
+data, not a distinct creation-ownership contract.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,722/6,328**, or
-about **90.42%**, 480 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,720/6,328**, or
+about **90.39%**, 482 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -286,6 +293,13 @@ those boundaries before importing them:
   detachment, with cleanup owned by each attachment even when one callback is
   reused across roots. Server rendering never attaches these browser refs, and
   shared resource cleanup does not imply deletion of the global resource.
+- Authored text and quoted attributes decode the currently supported named and
+  numeric entities once. Interpolated Java strings retain literal entity syntax;
+  ordinary text never becomes raw HTML. Host-specific text rules for titles,
+  styles, options and textareas still apply. Native DOM boolean attributes,
+  `aria-*`/`data-*` strings and control properties have different omission and
+  update rules. Resource contracts also compare declarative link/script
+  attributes with the imperative API's actual lookup and reuse behavior.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -470,7 +484,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,929 individual assessments before adding further
+Finish the remaining 1,806 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
