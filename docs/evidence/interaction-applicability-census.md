@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 5,168 |
-| Applicable pairs with an authored contract and counterexample | 4,501 |
-| Individually justified non-applicable pairs | 667 |
-| Pairs still requiring assessment | 1,160 |
+| Individually assessed pairs | 5,263 |
+| Applicable pairs with an authored contract and counterexample | 4,572 |
+| Individually justified non-applicable pairs | 691 |
+| Pairs still requiring assessment | 1,065 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,308 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,468 |
-| Upper bound on qualified pairs after current exclusions | 5,661 |
+| Applicable assessed pairs still without a witness | 4,379 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,444 |
+| Upper bound on qualified pairs after current exclusions | 5,637 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -41,7 +41,8 @@ previously witnessed decisions and counting overlaps only once:
 - uncontrolled inputs and radio/select/textarea controls;
 - form submission and function actions;
 - event payloads and default/propagation control;
-- capture-phase and mouse events.
+- capture-phase and mouse events;
+- keyboard events and the focus/pointer/touch/wheel family.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -70,8 +71,10 @@ contracts and two exclusions.
 Form submission and function actions add 106 decisions: 104 applicable contracts
 and two exclusions. Event payloads and default/propagation control add 101
 decisions: 78 applicable contracts and 23 exclusions. Capture-phase and mouse
-events add 97 decisions: 73 applicable contracts and 24 exclusions.
-In total the census adds 4,975 decisions without changing any of the 193 executed
+events add 97 decisions: 73 applicable contracts and 24 exclusions. Keyboard and
+focus/pointer/touch/wheel events add 95 decisions: 71 applicable contracts and
+24 exclusions.
+In total the census adds 5,070 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -184,9 +187,15 @@ diagnostic does not exercise event delivery. Browser mounting, hydration and
 lazy attachment remain applicable, with actual mouse actions and native-supported
 capture/replay behavior required rather than direct callback invocation.
 
+Another 24 exclusions pair keyboard and focus/pointer/touch/wheel events with
+the ten server operations, owner-stack capture and element recognition. Each
+names the missing native input/focus lifecycle or the diagnostic's inert nature.
+An HTML prelude cannot establish physical key delivery, related-target identity,
+contact data, passive listener behavior or actual scrolling defaults.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,661/6,328**, or
-about **89.46%**, 541 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,637/6,328**, or
+about **89.08%**, 565 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -398,6 +407,15 @@ those boundaries before importing them:
   Native disabled-control suppression applies to the specified HTML control
   handlers; it is not a universal policy for custom elements. Enter/leave
   relationships follow actual mounted hosts and native common-ancestor rules.
+- Keyboard contracts distinguish native normalized `key` from physical `code`,
+  modifiers and repeat policy. Actual keys establish editing/navigation defaults;
+  explicit KeyboardEvent probes establish only their stated dispatch behavior.
+  Composition uses supported start/end events and consumer-owned policy, not an
+  invented accessor or an untested OS IME claim. Focus is document-wide even
+  across independent roots; event listener ownership remains root-specific.
+  Pointer/touch/wheel contracts use existing typed fields and copied snapshots,
+  preserve native passive restrictions and never infer a full user gesture from
+  one scripted event. Activity reveal does not promise automatic focus recovery.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -582,7 +600,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,160 individual assessments before adding further
+Finish the remaining 1,065 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
