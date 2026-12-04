@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 5,071 |
-| Applicable pairs with an authored contract and counterexample | 4,428 |
-| Individually justified non-applicable pairs | 643 |
-| Pairs still requiring assessment | 1,257 |
+| Individually assessed pairs | 5,168 |
+| Applicable pairs with an authored contract and counterexample | 4,501 |
+| Individually justified non-applicable pairs | 667 |
+| Pairs still requiring assessment | 1,160 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,235 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,492 |
-| Upper bound on qualified pairs after current exclusions | 5,685 |
+| Applicable assessed pairs still without a witness | 4,308 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,468 |
+| Upper bound on qualified pairs after current exclusions | 5,661 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -40,7 +40,8 @@ previously witnessed decisions and counting overlaps only once:
 - controlled text/number inputs and controlled checkboxes;
 - uncontrolled inputs and radio/select/textarea controls;
 - form submission and function actions;
-- event payloads and default/propagation control.
+- event payloads and default/propagation control;
+- capture-phase and mouse events.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -68,8 +69,9 @@ Uncontrolled inputs and choice controls add 110 decisions: 108 applicable
 contracts and two exclusions.
 Form submission and function actions add 106 decisions: 104 applicable contracts
 and two exclusions. Event payloads and default/propagation control add 101
-decisions: 78 applicable contracts and 23 exclusions.
-In total the census adds 4,878 decisions without changing any of the 193 executed
+decisions: 78 applicable contracts and 23 exclusions. Capture-phase and mouse
+events add 97 decisions: 73 applicable contracts and 24 exclusions.
+In total the census adds 4,975 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -175,9 +177,16 @@ contracts. Owner diagnostics and inert element recognition do not execute event
 control. Payload classification remains applicable because actual Event and
 EventTarget objects must stay distinct from React element descriptions.
 
+Another 24 exclusions concern capture-phase and mouse events with the ten
+server operations, owner-stack capture and element recognition. Each explains
+why server output has no native phase/activation lifecycle or why the inert
+diagnostic does not exercise event delivery. Browser mounting, hydration and
+lazy attachment remain applicable, with actual mouse actions and native-supported
+capture/replay behavior required rather than direct callback invocation.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,685/6,328**, or
-about **89.84%**, 517 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,661/6,328**, or
+about **89.46%**, 541 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -382,6 +391,13 @@ those boundaries before importing them:
   passive listener restrictions still apply. Capture and bubble use separate
   React dispatch objects, so flags cannot be assumed to transfer between phases
   without native cancellation.
+- Capture contracts follow native event-family registration and listener lookup,
+  including target-only scroll bubbling, custom Capture listener removal and
+  synchronous changes between capture and bubble. Mouse contracts distinguish
+  real input, keyboard-generated activation and explicit scripted dispatch.
+  Native disabled-control suppression applies to the specified HTML control
+  handlers; it is not a universal policy for custom elements. Enter/leave
+  relationships follow actual mounted hosts and native common-ancestor rules.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -566,7 +582,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,257 individual assessments before adding further
+Finish the remaining 1,160 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
