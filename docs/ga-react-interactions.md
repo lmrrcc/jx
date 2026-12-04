@@ -82,20 +82,20 @@ intermediate result.
 | Candidate unordered pairs among those IDs | 6,328 |
 | Pairs with a passing witness in every declared mode, on both React and JX | 193 |
 | Pairs without qualification, including non-applicable pairs | 6,135 |
-| Pairs still awaiting complete evidence after current exclusions | 5,537 |
-| Individually assessed pairs in the current census | 3,351 |
-| Applicable assessed pairs | 2,753 |
-| Individually non-applicable pairs, retained in the denominator | 598 |
-| Pairs still requiring applicability assessment | 2,977 |
-| Upper bound on qualified pairs after current exclusions | 5,730 |
+| Pairs still awaiting complete evidence after current exclusions | 5,535 |
+| Individually assessed pairs in the current census | 3,578 |
+| Applicable assessed pairs | 2,978 |
+| Individually non-applicable pairs, retained in the denominator | 600 |
+| Pairs still requiring applicability assessment | 2,750 |
+| Upper bound on qualified pairs after current exclusions | 5,728 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
 
 The [applicability census](evidence/interaction-applicability-census.md) adds
-3,158 decisions and zero executable witnesses. It separates 598 non-applicable
-pairs from the preceding report's 6,135 missing pairs, leaving 5,537 awaiting
-evidence without reducing the denominator. The upper bound is now 5,730 pairs,
+3,385 decisions and zero executable witnesses. It separates 600 non-applicable
+pairs from the preceding report's 6,135 missing pairs, leaving 5,535 awaiting
+evidence without reducing the denominator. The upper bound is now 5,728 pairs,
 below the 6,202 target. Follow the approved fallback: qualify every applicable
 pair and report the 98% gate as unmet. Complete the remaining census
 before adding behavioral families, then implement state/Context/store/effect

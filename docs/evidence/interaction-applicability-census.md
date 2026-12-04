@@ -1,20 +1,20 @@
 # R-27 applicability census
 
-3 December 2026. This is an intermediate assessment record under the
+4 December 2026. This is an intermediate assessment record under the
 [approved campaign](../approved-interaction-plan.md), not executable qualification.
 The fixed baseline remains 113 features and 6,328 unordered pairs. PR104 merged
 as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 3,351 |
-| Applicable pairs with an authored contract and counterexample | 2,753 |
-| Individually justified non-applicable pairs | 598 |
-| Pairs still requiring assessment | 2,977 |
+| Individually assessed pairs | 3,578 |
+| Applicable pairs with an authored contract and counterexample | 2,978 |
+| Individually justified non-applicable pairs | 600 |
+| Pairs still requiring assessment | 2,750 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 2,560 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,537 |
-| Upper bound on qualified pairs after current exclusions | 5,730 |
+| Applicable assessed pairs still without a witness | 2,785 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,535 |
+| Upper bound on qualified pairs after current exclusions | 5,728 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -28,7 +28,8 @@ previously witnessed decisions and counting overlaps only once:
 - `useTransition`, `startTransition` and `useDeferredValue`;
 - `useOptimistic`, `useActionState` and `use`;
 - `Suspense`, Java async functions, `addTransitionType` and `.jx` keys;
-- list rendering, `Children`, `Fragment` and typed element cloning.
+- list rendering, `Children`, `Fragment` and typed element cloning;
+- component memoization, prop updates and function-valued props.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -40,7 +41,9 @@ contracts and four exclusions. Promise/Context resource reads add 85 decisions:
 83 applicable contracts and two exclusions. Suspense, Java async functions,
 transition types and keys add 325 decisions: 301 applicable contracts and 24
 exclusions. Lists, Children, Fragments and typed cloning add 313 decisions:
-311 applicable contracts and two exclusions. In total the census adds 3,158
+311 applicable contracts and two exclusions. Memoization, prop updates and
+function-valued props add 227 decisions: 225 applicable contracts and two
+exclusions. In total the census adds 3,385
 decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -91,9 +94,15 @@ diagnostic. Children mapping and typed cloning remain applicable because their
 description copies must preserve the original element-creation ownership,
 subject to native explicit ref-replacement rules.
 
+Two prop-update exclusions concern owner-stack capture and element recognition:
+neither defines an observation of changed prop values. Function-valued props
+remain applicable to both operations: descriptions created by a pure render
+callback belong to the active React creation owner, and recognizing a function
+must not invoke it or confuse it with the element it can return.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,730/6,328**, or
-about **90.55%**, 472 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,728/6,328**, or
+about **90.52%**, 474 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -199,6 +208,15 @@ those boundaries before importing them:
   props; raw class overrides distinguish omission, undefined and explicit null.
   Opaque Activity/portal/visual descriptions are exercised through cloned typed
   owner components, without adding unsupported clone overloads.
+- Memoization is an optimization, not a guarantee of a fixed render count.
+  Comparisons must preserve function/ref identity, current event behavior and
+  state/Context updates that bypass a parent bailout. The pinned Node renderers
+  render the wrapped component without invoking the memo comparator or retaining
+  a cross-request memo cache; the ten server contracts assert those boundaries.
+- Prop replacements are immutable snapshots. Queued actions keep the function
+  selected at dispatch, while later committed handlers adopt new props. Pure
+  render functions can create descriptions but do not acquire their own hook
+  scope; ordinary action functions run only when explicitly invoked.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -339,7 +357,18 @@ killed with passing baseline/restoration and no unusable outcomes. The matching
 passed on this exact commit. Later census commits need their own full delivery
 receipt.
 
-Finish the remaining 2,977 individual assessments before adding further
+The next delivery attempt on `b57d036` stopped at step 27: 16 hot-reload tests
+passed, but the fast-versus-clean-Maven qualification could not observe the
+initial fast worker becoming ready within 180 seconds. The initial Maven build
+had succeeded; no fast-versus-clean assertion had run yet. The push published
+nothing. Its logs and attached failure context were retained. The same case
+then passed in **30.7 seconds**, and the complete hot-reload suite passed all
+**17 tests in 6.4 minutes** with traces, unchanged deadlines and zero retries.
+The original startup delay was not reproduced or attributed to a confirmed
+cause; these diagnostic passes do not constitute a fix or replace the complete
+delivery gate on the next commit.
+
+Finish the remaining 2,750 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
