@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 33, 4 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 34, 4 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -25,10 +25,10 @@ suspended provider transitions and deferred search with rejection and recovery.
 PR103 then delivered the fixed inventory and strict execution gate. R-27-08 merged
 in PR104 as `bce7b0b` after all 41 local Verify steps and both CI runs passed,
 adding 36 composed-hook pairs and bringing accepted coverage to 193/6,328.
-The next census checkpoint contains 4,522 assessed pairs, including 608 justified
+The next census checkpoint contains 4,641 assessed pairs, including 614 justified
 exclusions that remain in the denominator, and zero new witnesses. Finish its
-1,806 outstanding assessments before further behavioral families. These exclusions
-limit qualification to at most 5,720 pairs, below the 6,202 target; follow the
+1,687 outstanding assessments before further behavioral families. These exclusions
+limit qualification to at most 5,714 pairs, below the 6,202 target; follow the
 approved fallback by qualifying every applicable pair and retaining the unmet
 98% gate.
 Every new pair needs named assertions
@@ -230,7 +230,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR103 infrastructure merged as 1d997c6; R-27-08 merged as bce7b0b after the complete gate and both Verify runs, reaching 193/6,328. Census checkpoint: 4,522 assessed, 1,806 unassessed, 608 excluded, no new witnesses. Current upper bound 5,720; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
+| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR103 infrastructure merged as 1d997c6; R-27-08 merged as bce7b0b after the complete gate and both Verify runs, reaching 193/6,328. Census checkpoint: 4,641 assessed, 1,687 unassessed, 614 excluded, no new witnesses. Current upper bound 5,714; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -874,7 +874,7 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-07 | External store and effect-event ownership; Context transitions; deferred search, Suspense, stale completion and error recovery | ✅ merged PR102 as dd7e31f: 43 new pairs; complete matrix 1,185 passes / 223 mode exclusions / 176 cases, all previous rows unchanged. Three scoped mutants killed after a passing baseline; 157/6,328 total, preserved by PR103's complete gate. [Evidence](evidence/store-concurrent-interactions.md) |
 | R-27-INFRA | Frozen inventory, mandatory assertion evidence, provenance-checked shards and shared Verify definition | ✅ merged PR103 as 1d997c6 after 41 local gate steps and both Verify runs; zero additional pair claims, 157/6,328 preserved; explicit 98% gate correctly rejects the incomplete campaign |
 | R-27-08 | Repeated custom-hook call slots, queued state/reducer snapshots, Context/store transfer and committed effect ownership | ✅ merged PR104 as bce7b0b after all 41 local steps and both Verify runs. 36 new pairs; 1,193 passes / 223 exclusions / 177 cases, all earlier outcomes unchanged; 193/6,328 total. Two scoped mutants killed with passing baseline and restoration. [Evidence](evidence/composed-hook-interactions.md) |
-| R-27-CENSUS | Individual applicability, observable contracts, counterexamples and required modes for every frozen pair | 🟡 4,522 assessed, including 3,914 applicable and 608 individually excluded; 1,806 unassessed. Existing 193 witnesses preserved, zero new pair credit. All pairs touching 13 state/effect/Context/store/custom-hook/debug features, five release getters, useRef, useId, useImperativeHandle, useTransition, startTransition, useDeferredValue, useOptimistic, useActionState, use, Suspense, Java async functions, addTransitionType, .jx keys, lists, Children, Fragment, typed clones, memoization, prop updates, function-valued props, element factories, child slots, child values, component children props, conditional rendering, default/optional props, dynamic components, generic components, qualified namespaces, props spreads, functional ref props, callback refs, text/entities and DOM attributes reviewed. [Assessment record](evidence/interaction-applicability-census.md) |
+| R-27-CENSUS | Individual applicability, observable contracts, counterexamples and required modes for every frozen pair | 🟡 4,641 assessed, including 4,027 applicable and 614 individually excluded; 1,687 unassessed. Existing 193 witnesses preserved, zero new pair credit. All pairs touching 13 state/effect/Context/store/custom-hook/debug features, five release getters, useRef, useId, useImperativeHandle, useTransition, startTransition, useDeferredValue, useOptimistic, useActionState, use, Suspense, Java async functions, addTransitionType, .jx keys, lists, Children, Fragment, typed clones, memoization, prop updates, function-valued props, element factories, child slots, child values, component children props, conditional rendering, default/optional props, dynamic components, generic components, qualified namespaces, props spreads, functional ref props, callback refs, text/entities, DOM attributes, styles and SVG reviewed. [Assessment record](evidence/interaction-applicability-census.md) |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
