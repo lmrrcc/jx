@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,754 |
-| Applicable pairs with an authored contract and counterexample | 4,138 |
-| Individually justified non-applicable pairs | 616 |
-| Pairs still requiring assessment | 1,574 |
+| Individually assessed pairs | 4,864 |
+| Applicable pairs with an authored contract and counterexample | 4,246 |
+| Individually justified non-applicable pairs | 618 |
+| Pairs still requiring assessment | 1,464 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,945 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,519 |
-| Upper bound on qualified pairs after current exclusions | 5,712 |
+| Applicable assessed pairs still without a witness | 4,053 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,517 |
+| Upper bound on qualified pairs after current exclusions | 5,710 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -37,7 +37,8 @@ previously witnessed decisions and counting overlaps only once:
 - props spreads, functional ref props and callback refs;
 - text/entities and DOM attributes;
 - typed styles and SVG;
-- controlled text/number inputs and controlled checkboxes.
+- controlled text/number inputs and controlled checkboxes;
+- uncontrolled inputs and radio/select/textarea controls.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -61,7 +62,9 @@ exclusions. Props spreads, functional ref props and callback refs add another
 add 123 decisions: 121 applicable contracts and two exclusions. Styles and SVG
 add 119 decisions: 113 applicable contracts and six exclusions. Controlled inputs
 and checkboxes add 113 decisions: 111 applicable contracts and two exclusions.
-In total the census adds 4,561 decisions without changing any of the 193 executed
+Uncontrolled inputs and choice controls add 110 decisions: 108 applicable
+contracts and two exclusions.
+In total the census adds 4,671 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -148,9 +151,14 @@ Two further exclusions concern controlled inputs and checkboxes with owner-stack
 capture. Native value/checked tracking and default actions do not create component
 owners; current control values in a diagnostic remain ordinary application data.
 
+Two further exclusions pair uncontrolled inputs and radio/select/textarea controls
+with owner-stack capture. Native draft ownership, grouping and selection do not
+create component owners; displaying a current value in a diagnostic does not
+establish a separate creation-ownership contract.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,712/6,328**, or
-about **90.27%**, 490 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,710/6,328**, or
+about **90.23%**, 492 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -331,6 +339,13 @@ those boundaries before importing them:
   snapshots. Checkbox reset contracts compare the model, immediate native
   `checked`/`defaultChecked` properties and a later explicit controlled render;
   they must not add synchronization or synthetic changes absent from React.
+- Uncontrolled drafts and native defaults are separate observations. Changing a
+  default prop does not universally replace a dirty live value; input, textarea
+  and select follow different native update/reset rules. Choice contracts use
+  the supported scalar select surface and distinguish radio grouping by native
+  form ownership from React event ancestry, including across portals. Hydration
+  and action completion compare native control-specific behavior instead of
+  imposing one generic initialization or reset rule on every field.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -515,7 +530,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,574 individual assessments before adding further
+Finish the remaining 1,464 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
