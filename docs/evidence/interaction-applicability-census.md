@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,641 |
-| Applicable pairs with an authored contract and counterexample | 4,027 |
-| Individually justified non-applicable pairs | 614 |
-| Pairs still requiring assessment | 1,687 |
+| Individually assessed pairs | 4,754 |
+| Applicable pairs with an authored contract and counterexample | 4,138 |
+| Individually justified non-applicable pairs | 616 |
+| Pairs still requiring assessment | 1,574 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,834 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,521 |
-| Upper bound on qualified pairs after current exclusions | 5,714 |
+| Applicable assessed pairs still without a witness | 3,945 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,519 |
+| Upper bound on qualified pairs after current exclusions | 5,712 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -36,7 +36,8 @@ previously witnessed decisions and counting overlaps only once:
 - dynamic, generic and namespace-qualified components;
 - props spreads, functional ref props and callback refs;
 - text/entities and DOM attributes;
-- typed styles and SVG.
+- typed styles and SVG;
+- controlled text/number inputs and controlled checkboxes.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -58,8 +59,10 @@ generic and namespace-qualified components add 201 applicable decisions with no
 exclusions. Props spreads, functional ref props and callback refs add another
 191 applicable decisions with no exclusions. Text/entities and DOM attributes
 add 123 decisions: 121 applicable contracts and two exclusions. Styles and SVG
-add 119 decisions: 113 applicable contracts and six exclusions. In total the
-census adds 4,448 decisions without changing any of the 193 executed witnesses.
+add 119 decisions: 113 applicable contracts and six exclusions. Controlled inputs
+and checkboxes add 113 decisions: 111 applicable contracts and two exclusions.
+In total the census adds 4,561 decisions without changing any of the 193 executed
+witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -141,9 +144,13 @@ namespaces also do not create component owners. Initialization/preload APIs that
 actually load resources remain applicable, with contracts observing CSS cascade,
 SVG image consumption or controlled modules installing styles/symbol definitions.
 
+Two further exclusions concern controlled inputs and checkboxes with owner-stack
+capture. Native value/checked tracking and default actions do not create component
+owners; current control values in a diagnostic remain ordinary application data.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,714/6,328**, or
-about **90.30%**, 488 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,712/6,328**, or
+about **90.27%**, 490 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -316,6 +323,14 @@ those boundaries before importing them:
   HTML inside `foreignObject`; SVG-local titles and resource-like tags are not
   automatically hoisted as HTML metadata/resources. Portals derive host context
   from their physical target, while events retain logical React ancestry.
+- Controlled editing compares native selection for the chosen normalization
+  policy rather than promising that arbitrary transformations preserve the caret.
+  Pre-hydration edits are observed before attachment and after later real events
+  or renders; tests must not invent replay of events React never received.
+  Submitted payloads, later local drafts and action result state remain separate
+  snapshots. Checkbox reset contracts compare the model, immediate native
+  `checked`/`defaultChecked` properties and a later explicit controlled render;
+  they must not add synchronization or synthetic changes absent from React.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -500,7 +515,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,687 individual assessments before adding further
+Finish the remaining 1,574 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
