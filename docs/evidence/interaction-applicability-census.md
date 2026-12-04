@@ -7,12 +7,12 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,208 |
-| Applicable pairs with an authored contract and counterexample | 3,602 |
+| Individually assessed pairs | 4,399 |
+| Applicable pairs with an authored contract and counterexample | 3,793 |
 | Individually justified non-applicable pairs | 606 |
-| Pairs still requiring assessment | 2,120 |
+| Pairs still requiring assessment | 1,929 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,409 |
+| Applicable assessed pairs still without a witness | 3,600 |
 | Unassessed or applicable pairs awaiting complete evidence | 5,529 |
 | Upper bound on qualified pairs after current exclusions | 5,722 |
 
@@ -33,7 +33,8 @@ previously witnessed decisions and counting overlaps only once:
 - element factories, child-slot identity and child-value normalization;
 - typed component children props;
 - conditional rendering and default/optional props;
-- dynamic, generic and namespace-qualified components.
+- dynamic, generic and namespace-qualified components;
+- props spreads, functional ref props and callback refs.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -52,8 +53,9 @@ exclusions. Element factories, child slots and child values add 219 decisions:
 applicable contracts and no exclusions. Conditional rendering and default props
 add 139 decisions: 136 applicable contracts and three exclusions. Dynamic,
 generic and namespace-qualified components add 201 applicable decisions with no
-exclusions. In total the census adds 4,015 decisions without changing any of the
-193 executed witnesses.
+exclusions. Props spreads, functional ref props and callback refs add another
+191 applicable decisions with no exclusions. In total the census adds 4,206
+decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -274,6 +276,16 @@ those boundaries before importing them:
   preserve its identity, while same-simple-name declarations in separate packages
   remain distinct. Native resource reuse still follows resource inputs rather
   than those component names or Java item types.
+- DOM spreads merge immutable `Attributes` in source order; component spreads
+  transport a complete typed Props record. They do not add field-by-field record
+  merging or deep style merging. Typed ref convenience methods with null inputs
+  add nothing; explicit removal is tested with a new snapshot omitting the ref.
+  Ref-prop and callback contracts observe actual native hosts, not Java wrapper
+  reference equality: the bridge can create separate borrowed Java handles for
+  the same browser node. Callback refs preserve either returned cleanup or null
+  detachment, with cleanup owned by each attachment even when one callback is
+  reused across roots. Server rendering never attaches these browser refs, and
+  shared resource cleanup does not imply deletion of the global resource.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -458,7 +470,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 2,120 individual assessments before adding further
+Finish the remaining 1,929 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
