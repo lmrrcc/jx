@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 5,263 |
-| Applicable pairs with an authored contract and counterexample | 4,572 |
-| Individually justified non-applicable pairs | 691 |
-| Pairs still requiring assessment | 1,065 |
+| Individually assessed pairs | 5,354 |
+| Applicable pairs with an authored contract and counterexample | 4,639 |
+| Individually justified non-applicable pairs | 715 |
+| Pairs still requiring assessment | 974 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,379 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,444 |
-| Upper bound on qualified pairs after current exclusions | 5,637 |
+| Applicable assessed pairs still without a witness | 4,446 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,420 |
+| Upper bound on qualified pairs after current exclusions | 5,613 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -42,7 +42,8 @@ previously witnessed decisions and counting overlaps only once:
 - form submission and function actions;
 - event payloads and default/propagation control;
 - capture-phase and mouse events;
-- keyboard events and the focus/pointer/touch/wheel family.
+- keyboard events and the focus/pointer/touch/wheel family;
+- composition/clipboard/drag and media/animation events.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -73,8 +74,9 @@ and two exclusions. Event payloads and default/propagation control add 101
 decisions: 78 applicable contracts and 23 exclusions. Capture-phase and mouse
 events add 97 decisions: 73 applicable contracts and 24 exclusions. Keyboard and
 focus/pointer/touch/wheel events add 95 decisions: 71 applicable contracts and
-24 exclusions.
-In total the census adds 5,070 decisions without changing any of the 193 executed
+24 exclusions. Composition/clipboard/drag and media/animation events add 91
+decisions: 67 applicable contracts and 24 exclusions.
+In total the census adds 5,161 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -193,9 +195,15 @@ names the missing native input/focus lifecycle or the diagnostic's inert nature.
 An HTML prelude cannot establish physical key delivery, related-target identity,
 contact data, passive listener behavior or actual scrolling defaults.
 
+The next 24 exclusions pair composition/clipboard/drag and media/animation events
+with the ten server operations, owner-stack capture and element recognition.
+Each identifies the missing native event store or browser-effect lifecycle, or
+the diagnostic's inert nature. Server readiness does not establish drag-store
+accessibility, clipboard lifetime, playback or animation completion.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,637/6,328**, or
-about **89.08%**, 565 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,613/6,328**, or
+about **88.70%**, 589 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -416,6 +424,17 @@ those boundaries before importing them:
   Pointer/touch/wheel contracts use existing typed fields and copied snapshots,
   preserve native passive restrictions and never infer a full user gesture from
   one scripted event. Activity reveal does not promise automatic focus recovery.
+- Specialized-input contracts use the existing immutable bounded file snapshots
+  and typed drag-effect accessors. Native stores can be protected or read-only;
+  readback, accepted operations and actual drop delivery determine success.
+  Snapshots remain independent of later source clearing/reset, with explicit
+  byte budgets for reads. Two stale feature-ledger notes claiming that files or
+  drag effects were absent have been corrected against the existing APIs and
+  dedicated consumers; this does not add a feature or a pair witness.
+  Media/animation contracts separate scripted callback probes from actual
+  resource, playback and CSS completion. Neither preload, server readiness nor
+  awaited act alone proves a browser effect completed. Removal or Activity hiding
+  does not automatically imply media pause.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -600,7 +619,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,065 individual assessments before adding further
+Finish the remaining 974 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
