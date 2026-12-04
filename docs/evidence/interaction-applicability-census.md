@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 3,578 |
-| Applicable pairs with an authored contract and counterexample | 2,978 |
-| Individually justified non-applicable pairs | 600 |
-| Pairs still requiring assessment | 2,750 |
+| Individually assessed pairs | 3,797 |
+| Applicable pairs with an authored contract and counterexample | 3,194 |
+| Individually justified non-applicable pairs | 603 |
+| Pairs still requiring assessment | 2,531 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 2,785 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,535 |
-| Upper bound on qualified pairs after current exclusions | 5,728 |
+| Applicable assessed pairs still without a witness | 3,001 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,532 |
+| Upper bound on qualified pairs after current exclusions | 5,725 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -29,7 +29,8 @@ previously witnessed decisions and counting overlaps only once:
 - `useOptimistic`, `useActionState` and `use`;
 - `Suspense`, Java async functions, `addTransitionType` and `.jx` keys;
 - list rendering, `Children`, `Fragment` and typed element cloning;
-- component memoization, prop updates and function-valued props.
+- component memoization, prop updates and function-valued props;
+- element factories, child-slot identity and child-value normalization.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -43,7 +44,8 @@ transition types and keys add 325 decisions: 301 applicable contracts and 24
 exclusions. Lists, Children, Fragments and typed cloning add 313 decisions:
 311 applicable contracts and two exclusions. Memoization, prop updates and
 function-valued props add 227 decisions: 225 applicable contracts and two
-exclusions. In total the census adds 3,385
+exclusions. Element factories, child slots and child values add 219 decisions:
+216 applicable contracts and three exclusions. In total the census adds 3,604
 decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -100,9 +102,16 @@ remain applicable to both operations: descriptions created by a pure render
 callback belong to the active React creation owner, and recognizing a function
 must not invoke it or confuse it with the element it can return.
 
+Three child-normalization exclusions concern child-slot identity with owner
+stacks and element recognition, and scalar/empty child values with owner stacks.
+Neither diagnostic observes a stable reconciliation index, and scalar values
+do not create component owners. Element recognition remains applicable to child
+values: text, empty values and collections must stay distinct from actual
+element descriptions, including singleton collections.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,728/6,328**, or
-about **90.52%**, 474 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,725/6,328**, or
+about **90.47%**, 477 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -217,6 +226,16 @@ those boundaries before importing them:
   selected at dispatch, while later committed handlers adopt new props. Pure
   render functions can create descriptions but do not acquire their own hook
   scope; ordinary action functions run only when explicitly invoked.
+- Element construction and child normalization must not invoke components,
+  attach refs, start lazy loaders or issue resource hints from unrendered owners.
+  Empty values and nested collections preserve their surrounding child slots.
+- The pinned native renderer validates supplied children before discarding
+  empty-looking values for void inputs and explicit-HTML hosts. Title, option,
+  textarea and resource text also have host-specific child rules. The current
+  Java normalizer maps booleans and null to `View.Empty`; new contracts require
+  checking that this does not erase native rejection/diagnostic distinctions.
+  Source inspection identified this verification gap; no new runtime result or
+  defect fix is claimed by the census.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -368,7 +387,18 @@ The original startup delay was not reproduced or attributed to a confirmed
 cause; these diagnostic passes do not constitute a fix or replace the complete
 delivery gate on the next commit.
 
-Finish the remaining 2,750 individual assessments before adding further
+The 3,578-assessment checkpoint was then pushed as `a86b8a5` after **all 41 local
+Verify steps passed in 1,091 seconds**, including all 17 hot-reload checks. Eight
+coherent shards account for 1,416 outcomes: 193 qualified, 5,535 missing, zero
+failed and 600 non-applicable pairs. All eight evidence-accounting mutants were
+killed with passing baseline/restoration, zero survivors and zero unusable
+outcomes. The matching
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/47296396381) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47296403561) were started on
+that exact head; their completion must be checked before claiming CI success.
+The later 3,797-assessment checkpoint does not inherit that execution receipt.
+
+Finish the remaining 2,531 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
