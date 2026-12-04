@@ -335,8 +335,9 @@ coherent shards account for 1,416 outcomes: 193 qualified, 5,563 missing, zero
 failed and 572 non-applicable pairs. All eight evidence-accounting mutants were
 killed with passing baseline/restoration and no unusable outcomes. The matching
 [push Verify](https://github.com/lmrrcc/jx/actions/runs/47204783505) and
-[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47204796204) are pending at
-this checkpoint. Later census commits need their own full delivery receipt.
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47204796204) both subsequently
+passed on this exact commit. Later census commits need their own full delivery
+receipt.
 
 Finish the remaining 2,977 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
