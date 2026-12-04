@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 3,868 |
-| Applicable pairs with an authored contract and counterexample | 3,265 |
-| Individually justified non-applicable pairs | 603 |
-| Pairs still requiring assessment | 2,460 |
+| Individually assessed pairs | 4,007 |
+| Applicable pairs with an authored contract and counterexample | 3,401 |
+| Individually justified non-applicable pairs | 606 |
+| Pairs still requiring assessment | 2,321 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,072 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,532 |
-| Upper bound on qualified pairs after current exclusions | 5,725 |
+| Applicable assessed pairs still without a witness | 3,208 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,529 |
+| Upper bound on qualified pairs after current exclusions | 5,722 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -31,7 +31,8 @@ previously witnessed decisions and counting overlaps only once:
 - list rendering, `Children`, `Fragment` and typed element cloning;
 - component memoization, prop updates and function-valued props;
 - element factories, child-slot identity and child-value normalization;
-- typed component children props.
+- typed component children props;
+- conditional rendering and default/optional props.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -47,7 +48,9 @@ exclusions. Lists, Children, Fragments and typed cloning add 313 decisions:
 function-valued props add 227 decisions: 225 applicable contracts and two
 exclusions. Element factories, child slots and child values add 219 decisions:
 216 applicable contracts and three exclusions. Component children props add 71
-applicable contracts and no exclusions. In total the census adds 3,675
+applicable contracts and no exclusions. Conditional rendering and default props
+add 139 decisions: 136 applicable contracts and three exclusions. In total the
+census adds 3,814
 decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -111,9 +114,16 @@ do not create component owners. Element recognition remains applicable to child
 values: text, empty values and collections must stay distinct from actual
 element descriptions, including singleton collections.
 
+Three further exclusions concern conditional rendering with owner stacks, and
+default props with owner stacks and element recognition. Neither diagnostic
+defines a branch-label/default-value protocol. Conditional rendering remains
+applicable to element recognition because a valid component description must
+stay valid even when its actual render result is null; recognition must not
+invoke the component to determine that result.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,725/6,328**, or
-about **90.47%**, 477 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,722/6,328**, or
+about **90.42%**, 480 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -238,6 +248,20 @@ those boundaries before importing them:
   checking that this does not erase native rejection/diagnostic distinctions.
   Source inspection identified this verification gap; no new runtime result or
   defect fix is claimed by the census.
+- A component returning null remains mounted: its state and class ref can
+  persist while its removed DOM refs clear. Actual component removal resets
+  that ownership. Native uncontrolled drafts belong to removed hosts and do not
+  survive merely because their rendering component remains mounted.
+- The existing [class-defaults contract](../../jx-core/src/main/java/jx/ClassComponentType.java)
+  is type-wide configuration, changed outside rendering; assignment schedules
+  no render. Native `createElement` can resolve defaults during construction.
+  Already resolved props keep those captures, while deliberately retained raw
+  own-undefined inputs receive current defaults when React resolves them. Two
+  earlier unwitnessed drafts were explicitly corrected: factory timing no longer
+  treats native creation-time resolution as a defect, and child-value default
+  assertions now identify native-default classes rather than implying every
+  functional Java constructor uses the same null policy. No executable witness
+  or frozen baseline changed.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -412,7 +436,17 @@ tracing, the original deadline and zero retries. No speculative runtime fix or
 timeout increase was introduced; a complete uninterrupted delivery gate remains
 required for the next pushed head.
 
-Finish the remaining 2,460 individual assessments before adding further
+The following attempt on `963f0b0` stopped in runtime-browser verification:
+89 checks passed and three simultaneously active checks exceeded their unchanged
+20-second deadlines, each reporting about 14.1 minutes. The host power log
+records clamshell sleep from **14:15:19 to 14:29:27 CET on 4 December**, an
+848-second interruption during those checks. Failure contexts and logs were
+preserved and no push occurred. The complete runtime suite then passed all
+**92 checks in 17.1 seconds** with tracing, unchanged deadlines and zero retries.
+The next full delivery gate requires an uninterrupted host interval; these
+standalone diagnostic results do not replace it.
+
+Finish the remaining 2,321 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
