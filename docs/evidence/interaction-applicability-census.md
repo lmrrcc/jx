@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,864 |
-| Applicable pairs with an authored contract and counterexample | 4,246 |
-| Individually justified non-applicable pairs | 618 |
-| Pairs still requiring assessment | 1,464 |
+| Individually assessed pairs | 4,970 |
+| Applicable pairs with an authored contract and counterexample | 4,350 |
+| Individually justified non-applicable pairs | 620 |
+| Pairs still requiring assessment | 1,358 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,053 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,517 |
-| Upper bound on qualified pairs after current exclusions | 5,710 |
+| Applicable assessed pairs still without a witness | 4,157 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,515 |
+| Upper bound on qualified pairs after current exclusions | 5,708 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -38,7 +38,8 @@ previously witnessed decisions and counting overlaps only once:
 - text/entities and DOM attributes;
 - typed styles and SVG;
 - controlled text/number inputs and controlled checkboxes;
-- uncontrolled inputs and radio/select/textarea controls.
+- uncontrolled inputs and radio/select/textarea controls;
+- form submission and function actions.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -64,7 +65,9 @@ add 119 decisions: 113 applicable contracts and six exclusions. Controlled input
 and checkboxes add 113 decisions: 111 applicable contracts and two exclusions.
 Uncontrolled inputs and choice controls add 110 decisions: 108 applicable
 contracts and two exclusions.
-In total the census adds 4,671 decisions without changing any of the 193 executed
+Form submission and function actions add 106 decisions: 104 applicable contracts
+and two exclusions.
+In total the census adds 4,777 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -156,9 +159,13 @@ with owner-stack capture. Native draft ownership, grouping and selection do not
 create component owners; displaying a current value in a diagnostic does not
 establish a separate creation-ownership contract.
 
+Two further exclusions concern form submission and function actions with
+owner-stack capture. Event dispatch and action promise lifetime do not define a
+new component owner or a stable submission-specific diagnostic protocol.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,710/6,328**, or
-about **90.23%**, 492 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,708/6,328**, or
+about **90.20%**, 494 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -346,6 +353,14 @@ those boundaries before importing them:
   form ownership from React event ancestry, including across portals. Hydration
   and action completion compare native control-specific behavior instead of
   imposing one generic initialization or reset rule on every field.
+- Submit contracts use actual browser validation, implicit submission and
+  submitter overrides. Preventing submission suppresses its function action,
+  but transition work started by the handler can still produce native form
+  status; a URL action remains distinct from a callable action. Action promises
+  retain their real settlement, reset and error behavior. Server contracts
+  compare native encoding of ordinary function actions without fabricating a
+  Server Function endpoint. Pre-hydration replay requires actual native capture
+  support, and no test may invent replay for an event React never observed.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -530,7 +545,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,464 individual assessments before adding further
+Finish the remaining 1,358 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
