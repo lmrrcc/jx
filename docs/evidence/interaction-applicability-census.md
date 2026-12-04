@@ -7,12 +7,12 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,007 |
-| Applicable pairs with an authored contract and counterexample | 3,401 |
+| Individually assessed pairs | 4,208 |
+| Applicable pairs with an authored contract and counterexample | 3,602 |
 | Individually justified non-applicable pairs | 606 |
-| Pairs still requiring assessment | 2,321 |
+| Pairs still requiring assessment | 2,120 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,208 |
+| Applicable assessed pairs still without a witness | 3,409 |
 | Unassessed or applicable pairs awaiting complete evidence | 5,529 |
 | Upper bound on qualified pairs after current exclusions | 5,722 |
 
@@ -32,7 +32,8 @@ previously witnessed decisions and counting overlaps only once:
 - component memoization, prop updates and function-valued props;
 - element factories, child-slot identity and child-value normalization;
 - typed component children props;
-- conditional rendering and default/optional props.
+- conditional rendering and default/optional props;
+- dynamic, generic and namespace-qualified components.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -49,9 +50,10 @@ function-valued props add 227 decisions: 225 applicable contracts and two
 exclusions. Element factories, child slots and child values add 219 decisions:
 216 applicable contracts and three exclusions. Component children props add 71
 applicable contracts and no exclusions. Conditional rendering and default props
-add 139 decisions: 136 applicable contracts and three exclusions. In total the
-census adds 3,814
-decisions without changing any of the 193 executed witnesses.
+add 139 decisions: 136 applicable contracts and three exclusions. Dynamic,
+generic and namespace-qualified components add 201 applicable decisions with no
+exclusions. In total the census adds 4,015 decisions without changing any of the
+193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
 with the immutable release getter. Version-valued props, labels, URLs, callback
@@ -262,6 +264,16 @@ those boundaries before importing them:
   assertions now identify native-default classes rather than implying every
   functional Java constructor uses the same null policy. No executable witness
   or frozen baseline changed.
+- Dynamic components use stable typed descriptors; selecting or constructing a
+  description never invokes the component. Equal display names or equal rendered
+  HTML do not make distinct types interchangeable. Generic components keep the
+  class non-generic, with typed `Props<T>` and `render<T>`; concurrent instances
+  and server requests must retain their own values and callbacks. Tests must not
+  change the type parameter of an existing stateful instance to bypass Java's
+  type contract. Imported and fully qualified references to one declaration
+  preserve its identity, while same-simple-name declarations in separate packages
+  remain distinct. Native resource reuse still follows resource inputs rather
+  than those component names or Java item types.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -446,7 +458,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 2,321 individual assessments before adding further
+Finish the remaining 2,120 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
