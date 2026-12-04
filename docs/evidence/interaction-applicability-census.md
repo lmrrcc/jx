@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 4,970 |
-| Applicable pairs with an authored contract and counterexample | 4,350 |
-| Individually justified non-applicable pairs | 620 |
-| Pairs still requiring assessment | 1,358 |
+| Individually assessed pairs | 5,071 |
+| Applicable pairs with an authored contract and counterexample | 4,428 |
+| Individually justified non-applicable pairs | 643 |
+| Pairs still requiring assessment | 1,257 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,157 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,515 |
-| Upper bound on qualified pairs after current exclusions | 5,708 |
+| Applicable assessed pairs still without a witness | 4,235 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,492 |
+| Upper bound on qualified pairs after current exclusions | 5,685 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -39,7 +39,8 @@ previously witnessed decisions and counting overlaps only once:
 - typed styles and SVG;
 - controlled text/number inputs and controlled checkboxes;
 - uncontrolled inputs and radio/select/textarea controls;
-- form submission and function actions.
+- form submission and function actions;
+- event payloads and default/propagation control.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -66,8 +67,9 @@ and checkboxes add 113 decisions: 111 applicable contracts and two exclusions.
 Uncontrolled inputs and choice controls add 110 decisions: 108 applicable
 contracts and two exclusions.
 Form submission and function actions add 106 decisions: 104 applicable contracts
-and two exclusions.
-In total the census adds 4,777 decisions without changing any of the 193 executed
+and two exclusions. Event payloads and default/propagation control add 101
+decisions: 78 applicable contracts and 23 exclusions.
+In total the census adds 4,878 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -163,9 +165,19 @@ Two further exclusions concern form submission and function actions with
 owner-stack capture. Event dispatch and action promise lifetime do not define a
 new component owner or a stable submission-specific diagnostic protocol.
 
+The next 23 exclusions concern event payloads and default/propagation control
+with ten server rendering operations each, both features with owner-stack
+capture, and propagation control with element recognition. Each server entry
+identifies the absent DOM dispatch/default lifecycle: emitted HTML or server
+stream cancellation cannot establish event payload, prevention or propagation
+semantics. Form serialization and function-action encoding remain separate
+contracts. Owner diagnostics and inert element recognition do not execute event
+control. Payload classification remains applicable because actual Event and
+EventTarget objects must stay distinct from React element descriptions.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,708/6,328**, or
-about **90.20%**, 494 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,685/6,328**, or
+about **89.84%**, 517 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -361,6 +373,15 @@ those boundaries before importing them:
   compare native encoding of ordinary function actions without fabricating a
   Server Function endpoint. Pre-hydration replay requires actual native capture
   support, and no test may invent replay for an event React never observed.
+- EventTarget identity follows the native node within one TeaVM generation;
+  equal HTML ids do not identify replacement nodes. This does not imply Java
+  identity between EventTarget and separately wrapped DomElement ref handles.
+  Event values are read during the handler and copied for deferred work. Tests
+  observe React cancellation flags and actual browser cancellation separately:
+  a prevention predicate can be true for a noncancelable event, and native
+  passive listener restrictions still apply. Capture and bubble use separate
+  React dispatch objects, so flags cannot be assumed to transfer between phases
+  without native cancellation.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -545,7 +566,7 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 1,358 individual assessments before adding further
+Finish the remaining 1,257 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
