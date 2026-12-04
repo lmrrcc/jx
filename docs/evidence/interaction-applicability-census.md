@@ -7,12 +7,12 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 3,797 |
-| Applicable pairs with an authored contract and counterexample | 3,194 |
+| Individually assessed pairs | 3,868 |
+| Applicable pairs with an authored contract and counterexample | 3,265 |
 | Individually justified non-applicable pairs | 603 |
-| Pairs still requiring assessment | 2,531 |
+| Pairs still requiring assessment | 2,460 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 3,001 |
+| Applicable assessed pairs still without a witness | 3,072 |
 | Unassessed or applicable pairs awaiting complete evidence | 5,532 |
 | Upper bound on qualified pairs after current exclusions | 5,725 |
 
@@ -30,7 +30,8 @@ previously witnessed decisions and counting overlaps only once:
 - `Suspense`, Java async functions, `addTransitionType` and `.jx` keys;
 - list rendering, `Children`, `Fragment` and typed element cloning;
 - component memoization, prop updates and function-valued props;
-- element factories, child-slot identity and child-value normalization.
+- element factories, child-slot identity and child-value normalization;
+- typed component children props.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -45,7 +46,8 @@ exclusions. Lists, Children, Fragments and typed cloning add 313 decisions:
 311 applicable contracts and two exclusions. Memoization, prop updates and
 function-valued props add 227 decisions: 225 applicable contracts and two
 exclusions. Element factories, child slots and child values add 219 decisions:
-216 applicable contracts and three exclusions. In total the census adds 3,604
+216 applicable contracts and three exclusions. Component children props add 71
+applicable contracts and no exclusions. In total the census adds 3,675
 decisions without changing any of the 193 executed witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -394,11 +396,23 @@ failed and 600 non-applicable pairs. All eight evidence-accounting mutants were
 killed with passing baseline/restoration, zero survivors and zero unusable
 outcomes. The matching
 [push Verify](https://github.com/lmrrcc/jx/actions/runs/47296396381) and
-[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47296403561) were started on
-that exact head; their completion must be checked before claiming CI success.
-The later 3,797-assessment checkpoint does not inherit that execution receipt.
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47296403561) both passed on
+that exact head. Later assessment checkpoints do not inherit that execution
+receipt.
 
-Finish the remaining 2,531 individual assessments before adding further
+The next local attempt on `0f69490` stopped at the 100-generation hot-reload test,
+which waited for the next `jx:hot-update` until its 600-second deadline. The
+other 16 hot tests passed and nothing was pushed. The retained page showed
+Revision 30, with the Java worker preparing the following generation. The host
+power log records system sleep from **09:38:08 to 09:52:33 CET on 4 December**,
+an 865-second interval overlapping that test; the development log and generated
+site resumed at 09:52:33. This execution cannot distinguish a code regression
+from the interrupted host. The isolated case then passed in **1.1 minutes** with
+tracing, the original deadline and zero retries. No speculative runtime fix or
+timeout increase was introduced; a complete uninterrupted delivery gate remains
+required for the next pushed head.
+
+Finish the remaining 2,460 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints

@@ -83,17 +83,17 @@ intermediate result.
 | Pairs with a passing witness in every declared mode, on both React and JX | 193 |
 | Pairs without qualification, including non-applicable pairs | 6,135 |
 | Pairs still awaiting complete evidence after current exclusions | 5,532 |
-| Individually assessed pairs in the current census | 3,797 |
-| Applicable assessed pairs | 3,194 |
+| Individually assessed pairs in the current census | 3,868 |
+| Applicable assessed pairs | 3,265 |
 | Individually non-applicable pairs, retained in the denominator | 603 |
-| Pairs still requiring applicability assessment | 2,531 |
+| Pairs still requiring applicability assessment | 2,460 |
 | Upper bound on qualified pairs after current exclusions | 5,725 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
 
 The [applicability census](evidence/interaction-applicability-census.md) adds
-3,604 decisions and zero executable witnesses. It separates 603 non-applicable
+3,675 decisions and zero executable witnesses. It separates 603 non-applicable
 pairs from the preceding report's 6,135 missing pairs, leaving 5,532 awaiting
 evidence without reducing the denominator. The upper bound is now 5,725 pairs,
 below the 6,202 target. Follow the approved fallback: qualify every applicable
