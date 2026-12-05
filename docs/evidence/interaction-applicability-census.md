@@ -740,8 +740,21 @@ non-applicable pairs. All eight evidence-accounting mutants were killed with
 passing baseline/restoration, zero survivors and zero unusable outcomes. The
 matching [push Verify](https://github.com/lmrrcc/jx/actions/runs/47500854727) and
 [PR Verify](https://github.com/lmrrcc/jx/actions/runs/47500858151) both passed on
-that exact head. This complete 6,328-assessment checkpoint does not inherit that
-delivery receipt.
+that exact head. Later checkpoints require their own delivery receipt.
+
+The complete 6,328-assessment census was pushed as
+`0f861034c766fcb18c652fa789626b0ceeec3b41` after **all 41 local Verify steps passed
+in 1,470 seconds**. Its eight coherent shards account for 1,416 outcomes:
+**193 qualified, 5,333 missing, zero failed and 802 non-applicable**. The
+eight evidence-accounting mutations again pass baseline, assertion detection
+and restoration with zero survivors or unusable results. The exact-head
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/47507846937) and matching
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47507850651) both pass,
+including all eight shards and both required `framework` aggregators.
+[PR105](https://github.com/lmrrcc/jx/pull/105) merged as
+`373ac7dbdb50b69f5b7dbcb2638e3d5612e376b9` on 5 December. The merged tree matches
+the tested source tree, its work branch was retired and the user's separate
+`App.jx` edit remains preserved.
 
 The applicability census is complete. Implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and

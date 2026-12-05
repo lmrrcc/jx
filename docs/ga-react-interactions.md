@@ -1,6 +1,6 @@
 # React interaction evidence — R-27
 
-3 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
+5 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
 R-27 is **partial**. R-27-01 implements the interaction register, executed assertion
 reporting and two combined scenarios. Its tested head `56e247d` merged as
 `f6018a4` in [PR #38](https://github.com/lmrrcc/jx/pull/38), with
@@ -69,20 +69,28 @@ counts do not close R-27.
 The [R-27-08 composed-hook consumer](evidence/composed-hook-interactions.md) adds
 36 individually reviewed and executed pairs. Its complete local matrix passes
 **1,193 checks, 223 exclusions and 177 cases**, preserving every prior case and
-witness result. The current total is **193/6,328** (about **3.05%**), with **6,135**
+witness result. That delivery reached **193/6,328** (about **3.05%**), with **6,135**
 pairs still missing evidence. Both scoped mutations were killed, with passing
 baseline and restored-source runs. It merged in
 [PR104](https://github.com/lmrrcc/jx/pull/104) as `bce7b0b`, after all 41 local
 Verify steps and both GitHub `framework` aggregators passed. This remains an
 intermediate result.
 
+The [R-27-09 insertion-ownership consumer](evidence/insertion-ownership-interactions.md)
+adds 29 individually selected pairs. Its complete local matrix passes **1,201
+checks, 223 exclusions and 178 cases**, preserving every prior result. Current
+executed coverage is **222/6,328** (about **3.51%**), with **5,304 applicable pairs
+still missing evidence**. All three scoped mutants are detected by assertions,
+with successful complete baseline and restoration runs. Exact-commit delivery
+gates remain required before accepting this tranche.
+
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 193 |
-| Pairs without qualification, including non-applicable pairs | 6,135 |
-| Pairs still awaiting complete evidence after current exclusions | 5,333 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 222 |
+| Pairs without qualification, including non-applicable pairs | 6,106 |
+| Pairs still awaiting complete evidence after current exclusions | 5,304 |
 | Individually assessed pairs in the completed census | 6,328 |
 | Applicable assessed pairs | 5,526 |
 | Individually non-applicable pairs, retained in the denominator | 802 |
@@ -97,7 +105,7 @@ The [applicability census](evidence/interaction-applicability-census.md) adds
 pairs from the preceding report's 6,135 missing pairs, leaving 5,333 awaiting
 evidence without reducing the denominator. The upper bound is now 5,526 pairs,
 below the 6,202 target. Follow the approved fallback: qualify every applicable
-pair and report the 98% gate as unmet. The census is complete; implement state/Context/store/effect
+pair and report the 98% gate as unmet. The census is complete; continue state/Context/store/effect
 contracts followed by the approved concurrency and boundary sequence. Advanced
 class-state preservation stays deferred. The earlier dated results below are
 historical and do not override the current totals.

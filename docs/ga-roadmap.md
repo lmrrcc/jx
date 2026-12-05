@@ -1,6 +1,6 @@
 # JX general availability roadmap
 
-Version: **0.4 — execution reconciliation**, 3 December 2026. Original plan: 19 November 2026.
+Version: **0.5 — interaction campaign**, 5 December 2026. Original plan: 19 November 2026.
 Original evidence baseline: repository commit `78c9836`; IntelliJ 0.3.2, VS Code 0.2.0,
 Java 25, TeaVM 0.16.0, React/React DOM 19.3.1. These are observed pins, not a
 promise to freeze upstream dependencies for a year.
@@ -30,7 +30,7 @@ remain; this changes scheduling, not React runtime parity acceptance.
 The later approved plan supersedes the earlier parity-first order. See the
 [updated development contract](ga-developer-experience.md#functional-components-are-the-default).
 
-## Current execution — 3 December 2026
+## Current execution — 5 December 2026
 
 The hierarchy is **GA roadmap → GA-18 React parity → R-27 interaction qualification**.
 The [current interaction evidence](ga-react-interactions.md#current-evidence-and-remaining-scope)
@@ -45,6 +45,16 @@ execution and an explicit 6,202-of-6,328 qualification gate. Implementation proc
 through individually reviewed contracts and real React/JX assertions, with checkpoints
 at 1,582, 3,164, 4,746 and 6,202 qualified pairs. These checkpoints do not replace
 the final target or the separate R-31 and GA acceptance gates.
+
+PR104 raised the accepted interaction count to **193/6,328**. R-27-09's complete
+local matrix now reaches **222/6,328**. All three scoped mutants pass assertion
+detection with complete baseline/restoration; exact-commit delivery is pending. The
+[complete applicability census](evidence/interaction-applicability-census.md)
+assesses every pair: 5,526 applicable and 802 individually excluded. Exclusions
+remain in the denominator, so the maximum is 87.33%, below the 98% target.
+The approved fallback is to qualify every applicable pair and report the
+shortfall. The census supplies no new execution credit; the behavioral campaign
+continues with state, Context, stores and effects.
 
 Application workflows, contracts, browser Java, production rendering, editors,
 ecosystem bindings and release/pilot qualification remain the broader workstreams
@@ -198,25 +208,25 @@ native editor qualification and class hot checkpoints are still open.
 | Work | Flag | Remaining acceptance |
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
-| React parity track / GA-18 | 🟡 Partial | Local header/resume slice passes 911 checks across 138 cases and 62/6328 pairs before subsequent class-policy integration; 6266 active and 575 deferred-feature pairs remain. Final header publication gates remain pending. Class runtime slices are merged through PR62. Complete remaining APIs, options, class qualifications, Flight and combined scenarios. |
+| React parity track / GA-18 | 🟡 Partial | PR104 accepts 193/6,328 interaction pairs; R-27-09's complete local matrix reaches 222/6,328 with all three scoped mutations detected and exact-commit delivery pending. There are 5,304 applicable pairs awaiting evidence and 802 justified exclusions; every applicable pair must be qualified under the approved fallback. Remaining API/options, class qualifications, Flight, browser/platform and final parity gates stay separate. [Current totals](ga-react-interactions.md). |
 | R-28 Java class runtime | 🟡 Partial | Runtime, direct authoring and lifecycle slices are joined by nullable state, native defaults and the bounded checkpoint journal through PR74 after green gates and both Verify checks. The latest integrated bench passes 975 checks and the runtime suite passes 39. Native editor qualification, remaining class options, Pure/hidden checkpoints, complete incoming ownership and candidate preflight remain open. |
 | R-31-01 responsive preload options | ✅ Done | PR #59 merged as a805810 after the 15-step gate and both Verify checks; integrated 903-check bench and both targeted mutants pass. Chrome evidence only; the broader R-31 parity gate remains open. |
 | R-16 actions | ✅ Done | The `useFormState` alias and its bench case were added on 23 November 2026. |
 | R-19 root options | ✅ Done | Error callbacks and identifier prefix, added on 23 November 2026. |
 | R-20 server rendering to a string | ✅ Done | `ReactServer.renderToString` and `renderToStaticMarkup` in a Node host (M1-24), added on 24 November 2026. |
 | R-21 hydration | ✅ Done | `React.hydrate` over Node-rendered HTML (M1-25), store server snapshots and matching `useId`, added on 24 November 2026. |
-| G0 foundation proofs | 🟡 Partial | Lazy modules, protected SSR→hydration, bounded shared/exact-value contracts, packaged Spring/session-CSRF, MV3/Rust-WASM feasibility, M1-28/29 editor proofs and the independent file-repository consumer are accepted. Native SDK undo at 101 retained files remains an explicit limit. Component JAR and the remaining G0 review are separately tracked. |
-| Shared contracts and complete Spring integration | 🟡 Partial | Shared Todo record/paths, generated String/bool/int codec, explicit exact-value vectors, empty-directory executable UI/API JAR and native session/CSRF in packaged/Maven-dev modes are accepted. Richer generated schemas/clients, starter/BOM, context prefixes, broader identity lifecycle and deployment policy remain open. |
+| G0 foundation proofs | ✅ Bounded review accepted | PR90 accepts the recorded foundation proof scope, including component JAR and independent consumer evidence. Native SDK undo at 101 retained files and other documented limits remain; this acceptance does not close the broader editor, platform or GA gates. |
+| Shared contracts and complete Spring integration | 🟡 Partial | Shared records/paths, generated bounded codecs and clients, exact-value vectors, packaged UI/API, native session/CSRF and the public-greeting starter/development path are accepted through PR98/PR99. Richer schemas, authenticated starter orchestration, broader identity lifecycle, distribution/BOM and deployment policy remain open. |
 | JX server rendering and hydration | 🟡 Partial | Node rendering and streaming/resume have bench evidence. M1-26's protected Spring route is accepted in PR82 after gate/Verify: two authenticated immutable snapshots, retained hydration nodes, no browser refetch and disconnect cleanup. [Evidence](evidence/protected-ssr.md). Progressive private streaming, in-flight backend-fetch abort, production hosting and the broader RSC protocol track remain open. |
 | IntelliJ and VS Code experience | 🟡 Partial | Existing packages work within documented limits; GA qualification, scale, remaining editing actions and browser debugging are open. |
 | TT-01 Cherry Test orchestration | 🟡 Partial | Unit coverage/CRAP delivered; integration and browser kinds still open. |
 | TT-04 PIT through Cherry Test | ⛔ Blocked | Installed Cherry Test update and first verified PIT run. |
 | Production pilots and GA release | ⬜ To do | Complete platform gates, qualify pilots, then pass RC/release evidence gates. |
-| React-style welcome and full-stack Maven creation | 🟡 Partial | The canonical contract/web/server template, typed HTTP generation, POM-free Maven creation, locked setup and standalone Boot JAR have local external-consumer evidence. One-command development, cold artifact onboarding, broader platforms and publication remain open. |
-| Fast compiler service and live editor buffers | 🟡 Partial | Saved-source compilation, CSS/static-text updates and compatible functional checkpoints are implemented. Counter/Todo/100-component measurements, clean-build comparisons and bounded retention checks are recorded locally. The reliable starter Java p95 and shared IntelliJ/VS Code/TurboJ buffer integration remain open. Advanced class checkpoints follow ST/HR. |
+| React-style welcome and full-stack Maven creation | 🟡 Partial | PR98 accepts the canonical template, POM-free creation, locked bootstrap, one-command public-greeting development and fresh empty-cache external-consumer rehearsal. Broader platforms, authenticated application profiles and public artifact publication remain open. |
+| Fast compiler service and live editor buffers | 🟡 Partial | PR98 accepts saved-source compilation, CSS/static-text updates, functional checkpoints, bounded retention and shared IntelliJ/VS Code preview adapters; TurboJ's adapter merged in its PR1. Reliable starter Java p95, broader unsaved-buffer/native editing and platform qualification remain open. Advanced class checkpoints stay deferred. |
 
-Current execution order follows the approved fast-development plan: hot reload,
-starter/generator, Spring development, editor integration, then final parity and
+The approved fast-development prerequisites are merged within their recorded
+scope. Current implementation prioritizes R-27, followed by remaining parity and
 GA qualification. Advanced class-state preservation remains deferred. R-27-01 and
 R-27-02a–02c merged with green Verify; Children landed in [PR #39](https://github.com/lmrrcc/jx/pull/39)
 at `413558b636679dd5926f4d7bf1c987ea707ed95c`.
@@ -662,9 +672,10 @@ owned by each editor.
 The [technical plan](ga-developer-experience.md) proposes starter p95 targets of
 200 ms for CSS and one second for Java/.jx, to be validated on a named reference
 machine. It preserves typed checkpoint transfer, clean Maven validation and
-explicit cache invalidation. The execution order clarified on 26 November first
-completes React runtime parity and G0, then implements the functional starter and
-fast development service. Advanced native class-state preservation remains open
+explicit cache invalidation. The later approved development plan supersedes the
+26 November parity-first sequence: the functional starter and fast development
+service are merged through PR98/PR99, and R-27 is the current priority.
+Advanced native class-state preservation remains open
 as an optional later extension and does not block those deliverables. M7 broadens
 editor and long-session qualification; milestone labels do
 not override that dependency order.

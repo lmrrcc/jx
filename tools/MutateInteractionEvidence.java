@@ -44,7 +44,8 @@ public final class MutateInteractionEvidence {
         Path scratch = Files.createTempDirectory("jx-evidence-mutations-");
         try {
             List<String> files = new ArrayList<>(List.of("package.json", "tools/Conformance.java", "tools/ConformanceChecks.java",
-                    "tools/GenerateInteractions.java", "tools/InteractionInventoryChecks.java", "tools/MutateBench.java"));
+                    "tools/GenerateInteractions.java", "tools/InteractionInventoryChecks.java", "tools/MutateBench.java",
+                    "tools/Verify.java"));
             for (String file : List.of("interaction-report.js", "interaction-report.test.js", "report.js", "report.test.js",
                     "baseline-features.tsv", "baseline-features.sha256", "pair-assessments.tsv", "pair-inventory.tsv", "interactions.tsv")) {
                 files.add("tests/conformance/" + file);

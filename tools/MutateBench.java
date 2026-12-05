@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,6 +34,7 @@ public final class MutateBench {
             "tests/conformance");
     private static final Pattern FAILED_CASE = Pattern.compile("(?m)^\\s+\\d+\\) \\[jx(?:-hydrate|-static|-lazy)?\\] › \\S+ › ([a-z0-9-]+): ");
     private static final long STEP_TIMEOUT_MINUTES = 6;
+    private static final int MAX_PROGRESS_BYTES = 4 * 1024 * 1024;
 
     private record Mutant(String id, String file, String find, String replace, String change) {}
 
@@ -40,6 +42,84 @@ public final class MutateBench {
 
     private record BenchAssessment(String result, String detail) {}
     private enum StepResult { PASSED, FAILED, TIMED_OUT, ABORTED }
+
+    /** An append-only native test lifecycle, independent of arbitrary console output. */
+    private static final class BenchProgress {
+        private final long started, idleNanos;
+        private long advanced, budgetNanos = Long.MAX_VALUE, timeoutMillis;
+        private String previous = "";
+        private final Set<String> selected = new TreeSet<>(), completed = new TreeSet<>();
+        private int workers, count;
+        private boolean ready;
+
+        BenchProgress(java.time.Duration idle, long now) {
+            started = advanced = now;
+            idleNanos = idle.toNanos();
+            require(idleNanos > 0, "Invalid inactivity limit");
+        }
+
+        void observe(String text, long now) {
+            require(text.length() <= MAX_PROGRESS_BYTES, "Oversized progress receipt");
+            // A concurrent append can end midway through a record.
+            String complete = text.substring(0, text.lastIndexOf('\n') + 1);
+            require(complete.startsWith(previous), "Progress receipt was rewritten");
+            String appended = complete.substring(previous.length());
+            for (String line : appended.split("\n")) {
+                if (line.isEmpty()) continue;
+                String[] row = line.split("\t", -1);
+                switch (row[0]) {
+                    case "suite" -> {
+                        require(row.length == 3 && count == 0 && selected.isEmpty(), "Duplicate/invalid suite header");
+                        workers = Integer.parseInt(row[1]); count = Integer.parseInt(row[2]);
+                        require(workers > 0 && workers <= 64 && count > 0 && count <= 32768, "Invalid suite bounds");
+                    }
+                    case "test" -> {
+                        require(row.length == 4 && count > 0 && !ready && selected.size() < count, "Unexpected test declaration");
+                        require(selected.add(key(row[1], row[2])), "Duplicate declared test");
+                        long timeout = Long.parseLong(row[3]);
+                        require(timeout > 0 && timeout <= java.time.Duration.ofHours(1).toMillis(), "Unbounded/invalid test timeout");
+                        timeoutMillis = Math.addExact(timeoutMillis, timeout);
+                    }
+                    case "ready" -> {
+                        require(row.length == 1 && !ready && count > 0 && selected.size() == count, "Incomplete suite declaration");
+                        // Allow each test its configured body and teardown budgets, shared
+                        // by the configured workers, plus startup and finalization grace.
+                        long workNanos = java.time.Duration.ofMillis(Math.multiplyExact(timeoutMillis, 2)).toNanos();
+                        budgetNanos = Math.addExact(workNanos / Math.min(workers, count), Math.multiplyExact(idleNanos, 2));
+                        ready = true; advanced = now;
+                    }
+                    case "result" -> {
+                        require(row.length == 5 && ready, "Result before suite declaration");
+                        String key = key(row[1], row[2]);
+                        require(selected.contains(key) && completed.add(key), "Unknown/duplicate completed test");
+                        require(Set.of("passed", "failed", "skipped", "timedOut", "interrupted").contains(row[3])
+                                && row[4].equals("0"), "Invalid/retried completion");
+                        advanced = now;
+                    }
+                    default -> throw new IllegalArgumentException("Unknown progress record");
+                }
+            }
+            previous = complete;
+        }
+
+        private static String key(String project, String id) {
+            require(Set.of("jx", "jx-hydrate", "jx-static", "jx-lazy").contains(project)
+                    && id.matches("[a-z0-9]+(?:-[a-z0-9]+)*"), "Invalid completed-test identity");
+            return project + "\t" + id;
+        }
+
+        String expired(long now) {
+            if (now - advanced >= idleNanos) return "no newly completed test within the inactivity limit";
+            if (now - started >= budgetNanos) return "suite exceeded its configured test/teardown budget";
+            return null;
+        }
+
+        boolean complete() { return ready && completed.size() == count; }
+
+        private static void require(boolean condition, String message) {
+            if (!condition) throw new IllegalArgumentException(message);
+        }
+    }
 
     /** Separates a completed failing test from a failed test harness. */
     private static BenchAssessment assessBench(StepResult result, String log) {
@@ -136,8 +216,50 @@ public final class MutateBench {
                 failure + "Test timeout of 20000ms exceeded.\n"));
         requireAssessment("fixture exception is not an assertion kill", "unusable", assessBench(StepResult.FAILED,
                 failure.replace("Error: expect(received).toBe(expected)", "Error: fixture did not initialize")));
+        checkProgress();
         checkProcesses();
-        System.out.println("PASS: mutation outcomes distinguish passing tests, assertions and infrastructure failures; real process exit and timeout checks pass");
+        System.out.println("PASS: mutation outcomes distinguish assertions from infrastructure failures; advancing suites, duplicate progress, finite budgets and real process timeout checks pass");
+    }
+
+    private static void checkProgress() {
+        var idle = java.time.Duration.ofSeconds(6);
+        long second = java.time.Duration.ofSeconds(1).toNanos();
+        String plan = "suite\t2\t3\ntest\tjx\tfirst\t20000\ntest\tjx\tsecond\t20000\ntest\tjx\tthird\t20000\nready\n";
+        var progress = new BenchProgress(idle, 0);
+        progress.observe(plan, 0);
+        String first = plan + "result\tjx\tfirst\tpassed\t0\n";
+        progress.observe(first, 5 * second);
+        String secondResult = first + "result\tjx\tsecond\tfailed\t0\n";
+        progress.observe(secondResult, 10 * second);
+        if (progress.expired(11 * second) != null || progress.complete())
+            throw new AssertionError("An advancing suite must outlive one inactivity interval without becoming complete");
+        progress.observe(secondResult + "result\tjx\tthird\tskipped\t0\n", 15 * second);
+        if (!progress.complete() || progress.expired(16 * second) != null)
+            throw new AssertionError("A slow complete suite must retain every result");
+        if (progress.expired(21 * second) == null) throw new AssertionError("Finalization must remain bounded");
+        var stalled = new BenchProgress(idle, 0);
+        stalled.observe(plan, 0);
+        stalled.observe(plan, 5 * second);
+        if (stalled.expired(6 * second) == null) throw new AssertionError("Repeated snapshots cannot renew progress");
+        for (String invalid : List.of(first + "result\tjx\tfirst\tpassed\t0\n",
+                plan + "result\tjx\tunknown\tpassed\t0\n", plan + "result\tjx\tfirst\tpassed\t1\n",
+                plan.replace("20000", "0"), plan + "arbitrary console output\n")) {
+            try { new BenchProgress(idle, 0).observe(invalid, 0); }
+            catch (IllegalArgumentException expected) { continue; }
+            throw new AssertionError("Invalid progress was accepted");
+        }
+        var partial = new BenchProgress(idle, 0);
+        partial.observe(plan + "result\tjx\tfirst", 0);
+        partial.observe(first, second);
+        if (partial.completed.size() != 1) throw new AssertionError("Partial appends must complete exactly once");
+        try { partial.observe(plan, second); throw new AssertionError("Rewritten progress was accepted"); }
+        catch (IllegalArgumentException expected) { /* append-only ownership */ }
+        var bounded = new BenchProgress(idle, 0);
+        String tiny = plan.replace("20000", "100");
+        bounded.observe(tiny, 0);
+        bounded.observe(tiny + "result\tjx\tfirst\tpassed\t0\n", 5 * second);
+        bounded.observe(tiny + "result\tjx\tfirst\tpassed\t0\nresult\tjx\tsecond\tpassed\t0\n", 10 * second);
+        if (bounded.expired(13 * second) == null) throw new AssertionError("Progress must not bypass the overall finite budget");
     }
 
     /** Exercises the same process boundary used by Maven and Playwright without running a mutation campaign. */
@@ -149,6 +271,14 @@ public final class MutateBench {
                     public final class MutationProbe {
                         public static void main(String[] args) throws Exception {
                             System.out.println("mutation process ready");
+                            if (args.length > 1) {
+                                var path = java.nio.file.Path.of(args[1]);
+                                java.nio.file.Files.writeString(path,
+                                    "suite\\t1\\t1\\ntest\\tjx\\tstate-counter\\t20000\\nready\\n");
+                                if (!args[0].equals("hang")) java.nio.file.Files.writeString(path,
+                                    "result\\tjx\\tstate-counter\\t" + (args[0].equals("failure") ? "failed" : "passed") + "\\t0\\n",
+                                    java.nio.file.StandardOpenOption.APPEND);
+                            }
                             if (args[0].equals("hang")) Thread.sleep(60_000);
                             if (args[0].equals("failure")) {
                                 System.out.println("  1) [jx] › tests/conformance/specs/bench.js:59:3 › state-counter: queues state updates");
@@ -175,6 +305,16 @@ public final class MutateBench {
                 if (mode.equals("hang") && (result != StepResult.TIMED_OUT
                         || !log.contains("mutation process ready") || !log.contains("probe timed out")))
                     throw new IllegalStateException("Timeout must preserve child output and append its reason");
+            }
+            for (String mode : List.of("pass", "failure", "hang")) {
+                Path progress = directory.resolve("progress-" + mode + ".tsv");
+                StepResult result = tool.step("progress probe", java.time.Duration.ofSeconds(mode.equals("hang") ? 3 : 20),
+                        progress, javaExecutable, "-cp", directory.toString(), "MutationProbe", mode, progress.toString());
+                String log = Files.readString(directory.resolve("mutation.log"));
+                requireAssessment("real progress process " + mode, mode.equals("pass") ? "survived" : mode.equals("failure") ? "killed" : "unusable",
+                        assessBench(result, log));
+                if (mode.equals("hang") && (result != StepResult.TIMED_OUT || !log.contains("no newly completed test")))
+                    throw new IllegalStateException("A stalled native lifecycle must terminate with its reason");
             }
         } finally {
             delete(directory);
@@ -300,7 +440,7 @@ public final class MutateBench {
     }
 
     private boolean build() throws Exception {
-        return step("build", "./mvnw", "-o", "-B", "-ntp", "-q", "-Dmaven.repo.local=.cache/maven-repository",
+        return step("build", Verify.STEP_TIMEOUT, "./mvnw", "-o", "-B", "-ntp", "-Dmaven.repo.local=.cache/maven-repository",
                 "-DskipTests", "-pl", String.join(",", MODULES), "install") == StepResult.PASSED
                 // Both bundles wrap compiled applications, so they follow every mutated build.
                 && step("server bundle", "npm", "run", "build:bench-server") == StepResult.PASSED
@@ -309,8 +449,10 @@ public final class MutateBench {
     }
 
     private StepResult bench() throws Exception {
-        return step("bench", "npx", "playwright", "test", "-c", "tests/conformance/playwright.config.js",
-                "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy");
+        Path progress = work.resolve("mutation-progress-" + UUID.randomUUID() + ".tsv");
+        return step("bench", java.time.Duration.ofMinutes(STEP_TIMEOUT_MINUTES), progress,
+                "npx", "playwright", "test", "-c", "tests/conformance/playwright.config.js",
+                "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy", "--workers=2", "--retries=0");
     }
 
     /** Runs one bounded step in the scratch copy; its output replaces the step log. */
@@ -319,21 +461,58 @@ public final class MutateBench {
     }
 
     private StepResult step(String name, java.time.Duration timeout, String... command) throws Exception {
+        return step(name, timeout, null, command);
+    }
+
+    private StepResult step(String name, java.time.Duration timeout, Path progressFile, String... command) throws Exception {
         Path log = work.resolve("mutation.log");
         var builder = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile());
         builder.environment().put("BENCH_NO_COMPARE", "1");
         builder.environment().put("CI", "1");
         builder.environment().put("BENCH_PORT", "4574");
+        builder.environment().remove("BENCH_MUTATION_PROGRESS");
+        if (progressFile != null) builder.environment().put("BENCH_MUTATION_PROGRESS", progressFile.toString());
         Process process = builder.start();
         try {
             process.getOutputStream().close();
-            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            String expired = null;
+            boolean invalid = false;
+            if (progressFile == null) {
+                if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) expired = "fixed step deadline";
+            } else {
+                var progress = new BenchProgress(timeout, System.nanoTime());
+                boolean announced = false;
+                while (true) {
+                    boolean ended = process.waitFor(250, TimeUnit.MILLISECONDS);
+                    try {
+                        if (Files.exists(progressFile) && Files.size(progressFile) > MAX_PROGRESS_BYTES)
+                            throw new IllegalArgumentException("Oversized progress receipt");
+                        progress.observe(Files.exists(progressFile) ? Files.readString(progressFile) : "", System.nanoTime());
+                        if (progress.ready && !announced) {
+                            System.out.printf("%s: %d declared tests, %d workers; inactivity %d s; configured overall budget %d s%n",
+                                    name, progress.count, progress.workers, timeout.toSeconds(),
+                                    java.time.Duration.ofNanos(progress.budgetNanos).toSeconds());
+                            announced = true;
+                        }
+                        if (ended) {
+                            if (!progress.complete()) throw new IllegalArgumentException("Process exited without every declared test result");
+                            break;
+                        }
+                        expired = progress.expired(System.nanoTime());
+                        if (expired != null) break;
+                    } catch (IllegalArgumentException | ArithmeticException malformed) {
+                        expired = malformed.getMessage(); invalid = true; break;
+                    }
+                }
+            }
+            if (expired != null) {
                 process.descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
                 if (!process.waitFor(10, TimeUnit.SECONDS)) throw new IOException("Could not stop timed-out " + name);
-                Files.writeString(log, "\n" + name + " timed out\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
-                return StepResult.TIMED_OUT;
+                Files.writeString(log, "\n" + name + (invalid ? " invalid progress: " : " timed out: ") + expired + "\n",
+                        StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+                return invalid ? StepResult.ABORTED : StepResult.TIMED_OUT;
             }
             return switch (process.exitValue()) {
                 case 0 -> StepResult.PASSED;

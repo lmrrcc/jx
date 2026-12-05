@@ -108,3 +108,31 @@ for (const scenario of scenarios) {
     if (!scenario.failed && scenario.complete) assert.match(reporter.interactions.summary(), /2\/6328 qualified/);
   });
 }
+
+test('native completion receipts preserve timeouts and cannot overwrite another run', async t => {
+  const scratch = await mkdtemp(join(tmpdir(), 'jx-mutation-progress-report-'));
+  t.after(() => rm(scratch, {recursive: true, force: true}));
+  const file = join(scratch, 'progress.tsv');
+  const progressBefore = process.env.BENCH_MUTATION_PROGRESS;
+  t.after(() => {
+    if (progressBefore === undefined) delete process.env.BENCH_MUTATION_PROGRESS;
+    else process.env.BENCH_MUTATION_PROGRESS = progressBefore;
+  });
+  process.env.BENCH_MUTATION_PROGRESS = file;
+  const Reporter = (await import('./report.js')).default;
+  const reporter = new Reporter({interactionData: {pairs: [], witnesses: []}});
+  const cases = ['first', 'second'].map((id, index) => ({title: id + ': behavior', timeout: 20_000 + index * 1000,
+    parent: {project: () => ({name: 'jx'})}}));
+  reporter.onBegin({workers: 2}, {allTests: () => cases});
+  const plan = await readFile(file, 'utf8');
+  assert.equal(plan, 'suite\t2\t2\ntest\tjx\tfirst\t20000\ntest\tjx\tsecond\t21000\nready\n');
+  reporter.onTestEnd(cases[0], {status: 'passed', retry: 0, annotations: [], steps: []});
+  reporter.onTestEnd(cases[1], {status: 'timedOut', retry: 0, annotations: [], steps: []});
+  const completed = await readFile(file, 'utf8');
+  assert.equal(completed, plan + 'result\tjx\tfirst\tpassed\t0\nresult\tjx\tsecond\ttimedOut\t0\n');
+  t.mock.method(console, 'log', () => {});
+  assert.equal(reporter.finish({status: 'failed'}).status, 'failed');
+  const other = new Reporter({interactionData: {pairs: [], witnesses: []}});
+  assert.throws(() => other.onBegin({workers: 2}, {allTests: () => cases}), {code: 'EEXIST'});
+  assert.equal(await readFile(file, 'utf8'), completed);
+});

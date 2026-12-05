@@ -1,0 +1,72 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.InsertedEditorHook;
+import jx.conformance.CommitSignals;
+import jx.conformance.InsertedEditorHook.Environment;
+import jx.conformance.InteractionStore;
+
+@Component
+public final class CombinedInsertionOwnership {
+    private record Stores(InteractionStore primary, InteractionStore secondary,
+                          CommitSignals primarySignals, CommitSignals secondarySignals) {}
+
+    public static View render() {
+        Stores stores = Hooks.useMemo(() -> new Stores(new InteractionStore("primary", 1),
+                new InteractionStore("secondary", 10), new CommitSignals("primary"), new CommitSignals("secondary")),
+                Dependencies.none());
+        State<Integer> step = Hooks.useState(1);
+        State<Integer> bias = Hooks.useState(0);
+        State<Boolean> alternate = Hooks.useState(false);
+        State<Boolean> reversed = Hooks.useState(false);
+        State<Boolean> shownA = Hooks.useState(true);
+        State<Boolean> shownB = Hooks.useState(true);
+        State<Boolean> shownAll = Hooks.useState(true);
+        State<Integer> epoch = Hooks.useState(0);
+        State<String> label = Hooks.useState("Editor");
+        State<String> audit = Hooks.useState("uninspected");
+        State<String> layoutAudit = Hooks.useState("uninspected");
+        Environment selected = Hooks.useMemo(() -> new Environment(
+                alternate.value() ? stores.secondary() : stores.primary(),
+                alternate.value() ? stores.secondarySignals() : stores.primarySignals(), step.value(),
+                step.value() == 1 ? "rgb(10, 20, 30)" : "rgb(40, 50, 60)"),
+                Dependencies.of(stores, alternate.value(), step.value()));
+        Environment sibling = Hooks.useMemo(() -> new Environment(stores.primary(), stores.primarySignals(), 3, "rgb(10, 20, 30)"),
+                Dependencies.of(stores));
+        Environment outer = Hooks.useMemo(() -> new Environment(stores.primary(), stores.primarySignals(), 9, "rgb(40, 50, 60)"),
+                Dependencies.of(stores));
+        List<String> owners = reversed.value() ? List.of("c", "b", "a") : List.of("a", "b", "c");
+        return InsertedEditorHook.ENVIRONMENT.provide(outer, <main>
+            <button onClick={event -> step.set(2)}>Change a policy</button>
+            <button onClick={event -> bias.set(4)}>Change a bias</button>
+            <button onClick={event -> label.set("Renamed")}>Rename a</button>
+            <button onClick={event -> alternate.set(true)}>Switch a source</button>
+            <button onClick={event -> stores.primary().increment()}>Publish primary</button>
+            <button onClick={event -> stores.secondary().increment()}>Publish secondary</button>
+            <button onClick={event -> stores.primary().notifyObservers("primary")}>Notify primary</button>
+            <button onClick={event -> stores.secondary().notifyObservers("secondary")}>Notify secondary</button>
+            <button onClick={event -> stores.primarySignals().emit()}>Signal primary</button>
+            <button onClick={event -> stores.secondarySignals().emit()}>Signal secondary</button>
+            <button onClick={event -> reversed.update(value -> !value)}>Reverse styles</button>
+            <button onClick={event -> shownA.update(value -> !value)}>Toggle a</button>
+            <button onClick={event -> shownB.update(value -> !value)}>Toggle b</button>
+            <button onClick={event -> shownAll.set(false)}>Clear owners</button>
+            <button onClick={event -> epoch.update(value -> value + 1)}>Replace a key</button>
+            <button onClick={event -> audit.set(stores.primary().audit() + "; " + stores.secondary().audit())}>Inspect stores</button>
+            <button onClick={event -> layoutAudit.set(stores.primarySignals().audit() + "; " + stores.secondarySignals().audit())}>Inspect layout</button>
+            <p data-testid="insertion-audit">{audit.value()}</p>
+            <p data-testid="layout-audit">{layoutAudit.value()}</p>
+            <ul>{owners.stream().filter(owner -> shownAll.value() && (!owner.equals("a") || shownA.value())
+                    && (!owner.equals("b") || shownB.value()))
+                .map(owner -> <InsertedEditorScope key={owner.equals("a") ? owner + ":" + epoch.value() : owner}
+                    owner={owner} label={owner.equals("a") ? label.value() : "Sibling"}
+                    bias={owner.equals("a") ? bias.value() : 0}
+                    environment={owner.equals("a") ? selected : sibling} />).toList()}</ul>
+        </main>);
+    }
+}
