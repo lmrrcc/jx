@@ -25,7 +25,7 @@ react:StrictMode	component	supported	effect-cleanup,state-lazy-init,memo-recompu
 react:Suspense	component	supported	use-promise,lazy-component,server-stream-suspense,combined-portal-suspense,combined-store-events,combined-deferred-search	React.suspense		Portal resuspension compares urgent hiding with transition retention of mounted state, DOM, refs and layout effects
 react:Activity	component	supported	activity,combined-activity-store,class-context	React.activity		A view factory with a visible flag
 react:Profiler	component	supported	profiler	React.profiler		A view factory, not a markup tag
-react:ViewTransition	component	supported	view-transition,view-transition-lifecycle,view-transition-shared,view-transition-errors	React.viewTransition		Name and classes only; the event callbacks are not offered
+react:ViewTransition	component	supported	view-transition,view-transition-lifecycle,view-transition-shared,view-transition-errors	React.viewTransition, ViewTransitions.Options, ViewTransitions.Events		Typed names, classes, refs and lifecycle callbacks are available; native lifecycle, shared transition and error cases pass in the PR104 matrix. Animation handles expose the documented time-based subset; broader GA qualification remains open
 react:addTransitionType	api	supported	view-transition	React.addTransitionType		
 react:lazy	api	equivalent	lazy-component,lazy-route-loading,lazy-route-retry	ComponentType.lazy, LazyModules.load		The bench loads a separately compiled route; ordinary application splitting still needs Maven plugin wiring
 react:memo	api	supported	memo-skip,memo-scalars,combined-keyed-context,combined-activity-store,functional-hook-interactions,combined-reducer-identity	@Memo, ComponentType.memo		Declared on the component with @Memo; a custom comparison is a static arePropsEqual method; native primitive values compare across boxed Java types; inexact native longs retain Java Long equality
@@ -93,7 +93,7 @@ jsx:ref-as-prop	markup	supported	ref-as-prop,combined-imperative-handles	ref as 
 jsx:ref-callback	markup	supported	ref-callback,combined-keyed-refs	RefCallback, Attributes.ref		The returned cleanup runs on removal
 jsx:namespace-components	markup	equivalent	namespace-components	Fully qualified component class name		Java has no component namespace objects; the dotted form is a qualified class name
 jsx:async-functions	markup	equivalent	async-function,transition-promise,combined-action-queue,combined-optimistic-store,combined-transition-cancel	Async.run, Async.await, Promise		JavaScript async functions and promises; await works only in code called from Async.run; the combined transition fixture settles local consumers on effect cleanup without cancelling transport
-dom:ref-on-element	dom	supported	dom-ref-focus,combined-portal-lifecycle,combined-portal-suspense,combined-store-events,combined-deferred-search,combined-composed-hooks	ref with Hooks.useDomRef		DomElement exposes focus and value only
+dom:ref-on-element	dom	supported	dom-ref-focus,combined-portal-lifecycle,combined-portal-suspense,combined-store-events,combined-deferred-search,combined-composed-hooks	ref with Hooks.useDomRef		DomElement exposes focus, value reads/writes, tagName and committed textContent; handles are borrowed while attached
 dom:attributes	dom	supported	attributes,dom-attributes	Markup attributes		Every name in React DOM table rendered on an HTML and an SVG element and compared with React; 16 names are covered by dedicated cases
 dom:style	dom	supported	attributes	Style		
 dom:svg	dom	supported	svg,dom-elements	svg		Every SVG element compared with React
@@ -103,14 +103,14 @@ dom:event-default-and-propagation	dom	supported	prevent-default,stop-propagation
 dom:event-payload	dom	supported	event-payload,combined-portal-lifecycle,event-dispatch,event-target-identity	Event and EventTarget accessors		One Event interface for all families; inapplicable accessors return empty values
 dom:capture-phase-events	dom	supported	capture-phase,dom-events,combined-portal-lifecycle	onClickCapture and every other Capture handler name		Includes capture order through logical ancestors of portal content
 dom:focus-pointer-touch-wheel-events	dom	supported	pointer-events	Event.relatedTarget, pointerType, deltaY, touches		
-dom:composition-clipboard-drag-events	dom	supported	transfer-events,event-files,drag-effects	Event.data, transferData, setTransferData		Files and drag effects are not exposed
+dom:composition-clipboard-drag-events	dom	supported	transfer-events,event-files,drag-effects	Event.data, transferData, setTransferData		Bounded immutable file snapshots and typed drag-effect accessors are exposed; actual browser drag checks enforce native store restrictions and accepted operations
 dom:media-and-animation-events	dom	supported	media-events,dom-events	Event.animationName, propertyName, EventTarget.paused		Every media handler name is called as in React
 dom:controlled-input	dom	supported	controlled-input,key-event,combined-keyed-context,combined-transition-cancel,combined-reducer-form,combined-reducer-identity,combined-store-events,combined-deferred-search,combined-composed-hooks			Keyed input drafts and DOM identity are checked together; urgent draft state commits while an independent async transition remains pending
 dom:controlled-checkbox	dom	supported	checkbox,combined-reducer-form	checked and Event.targetChecked		Reducer-owned boolean fields compose with memoized quotes, immutable submission and reset
 dom:radio-select-textarea	dom	supported	choice-inputs,combined-reducer-form	checked, value and onChange on radio, select and textarea		Combined form checks preserve independent reducer fields through quote updates, submission and reset
 dom:uncontrolled-inputs	dom	supported	uncontrolled-inputs,event-files	defaultValue and defaultChecked attributes		Native defaults seed uncontrolled inputs; captured file handles remain independent of later input replacement
 dom:form-submit	dom	supported	prevent-default,combined-reducer-form	onSubmit		Native submit captures the latest controlled reducer fields without navigation or implicit reset
-dom:form-actions	dom	supported	form-actions,action-state,combined-action-queue,form-files	FormAction, FormAction.async, FormData		File fields are not offered
+dom:form-actions	dom	supported	form-actions,action-state,combined-action-queue,form-files	FormAction, FormAction.async, FormData		Typed FormData values and ordered entries preserve files and duplicates; file reads require explicit byte budgets and remain separate from text projections
 dom:dangerously-set-inner-html	dom	supported	raw-html	RawHtml.unsanitized, dangerouslySetInnerHTML		Nothing is sanitized; a plain string is rejected
 dom:document-metadata	dom	supported	document-metadata	title and meta elements in markup		
 dom:resource-elements	dom	supported	resource-elements	style with href and precedence		Stylesheet links and async scripts are not covered

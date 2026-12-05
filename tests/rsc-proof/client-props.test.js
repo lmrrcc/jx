@@ -4,15 +4,17 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
+import {readFile, writeFile, mkdtemp, rm, copyFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 import {Counter} from './client/target/jx/references/ssr/counter-client.mjs';
 import {clientReferences, nullableClientModule, nullableClientElement, originalClientPropsFailure} from './client/target/browser/application.js';
 
 const require = createRequire(import.meta.url);
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const generated = new URL('./client/target/jx/references/', import.meta.url);
 const envelope = (props = '5\nalpha') => ({__jxClient: 'counter.client.v1', __jxSchema: 'counter-props-v1', __jxProps: props});
 const render = props => renderToStaticMarkup(createElement(Counter, props));
@@ -94,14 +96,36 @@ test('generated bootstrap rejects missing, extra and misattested runtime exports
   } finally { await rm(folder, {recursive: true, force: true}); }
 });
 
-test('late registry provenance detects modified compiled entry bytes before bundling', async () => {
+test('late registry provenance rejects modified entry bytes without rewriting shared artifacts', async () => {
   const config = require(fileURLToPath(new URL('config.cjs', generated)));
   config.verify();
   const entry = new URL('./client/target/browser/application.js', import.meta.url);
   const original = await readFile(entry);
+  const folder = await mkdtemp(join(tmpdir(), 'jx-client-entry-'));
   try {
-    await writeFile(entry, Buffer.concat([original, Buffer.from('\n// stale compiled entry\n')]));
-    assert.throws(() => config.verify(), /Stale reference input/);
-  } finally { await writeFile(entry, original); }
+    const originalLedger = await readFile(new URL('inputs.json', generated));
+    const inputs = JSON.parse(originalLedger);
+    const input = inputs.files.find(value => value.path === fileURLToPath(entry));
+    assert.ok(input, 'the generated ledger must bind the real compiled client entry');
+    // Other test files import the shared entry concurrently. Only this private
+    // copy may be changed by fault injection; the remaining inputs stay read-only.
+    input.path = join(folder, 'application.js');
+    await copyFile(entry, input.path);
+    const ledger = Buffer.from(JSON.stringify(inputs) + '\n');
+    const source = await readFile(new URL('config.cjs', generated), 'utf8');
+    await copyFile(new URL('manifest.json', generated), join(folder, 'manifest.json'));
+    await writeFile(join(folder, 'inputs.json'), ledger);
+    await writeFile(join(folder, 'config.cjs'), source.replace(hash(originalLedger), hash(ledger)));
+    const isolated = require(join(folder, 'config.cjs'));
+    assert.equal(isolated.verify().build, config.manifest.build);
+    const altered = Buffer.from(original);
+    altered[0] ^= 1; // Same length: rejection must inspect the bytes, not only file size.
+    await writeFile(input.path, altered);
+    assert.throws(() => isolated.verify(), /Stale reference input/);
+    assert.equal(hash(await readFile(entry)), hash(original), 'fault injection must leave the shared compiled module unchanged');
+    config.verify();
+    await writeFile(input.path, original);
+    assert.equal(isolated.verify().build, config.manifest.build);
+  } finally { await rm(folder, {recursive: true, force: true}); }
   config.verify();
 });

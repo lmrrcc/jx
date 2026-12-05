@@ -4,6 +4,12 @@ import {defineConfig} from '@playwright/test';
 const origin = 'http://127.0.0.1:' + (process.env.BENCH_PORT || 4573);
 const browser = {browserName: 'chromium', channel: 'chrome', headless: true};
 export default defineConfig({
+  // esbuild already emits executable Node bundles; transforming them again can
+  // block both workers before their first hydration assertion.
+  build: {external: [
+    '**/tests/conformance/target/jx-server/server.cjs',
+    '**/tests/conformance/target/reference-site/server.cjs'
+  ]},
   // Each worker may own both Chrome and a Node-hosted TeaVM application.
   testDir: './specs', timeout: 20_000, fullyParallel: true, workers: 2,
   projects: [

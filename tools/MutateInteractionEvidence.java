@@ -56,7 +56,7 @@ public final class MutateInteractionEvidence {
             }
             var commands = new LinkedHashSet<List<String>>();
             MUTANTS.forEach(mutant -> commands.add(mutant.command()));
-            for (List<String> command : commands) require(run(scratch, command) == 0, "Unmutated evidence checks failed");
+            for (List<String> command : commands) requirePassingCheck(scratch, command, "Unmutated evidence checks failed");
             StringBuilder results = new StringBuilder("mutant\tresult\tassertion-suite\tsource-sha256\n");
             for (Mutant mutant : MUTANTS) {
                 Path file = scratch.resolve(mutant.file());
@@ -76,7 +76,7 @@ public final class MutateInteractionEvidence {
                 } finally {
                     Files.writeString(file, original);
                 }
-                require(run(scratch, mutant.command()) == 0, "Restored check failed after " + mutant.id());
+                requirePassingCheck(scratch, mutant.command(), "Restored check failed after " + mutant.id());
                 System.out.println("PASS: " + mutant.id() + " killed by assertions; restored check passes");
             }
             Files.createDirectories(Path.of("target"));
@@ -87,6 +87,15 @@ public final class MutateInteractionEvidence {
                 for (Path file : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);
             }
         }
+    }
+
+    private static void requirePassingCheck(Path scratch, List<String> command, String failure) throws Exception {
+        int exit = run(scratch, command);
+        if (exit == 0) return;
+        String log = Files.readString(scratch.resolve("check.log"));
+        int limit = 32_768;
+        String excerpt = log.length() <= limit ? log : "[earlier output omitted]\n" + log.substring(log.length() - limit);
+        throw new IllegalStateException(failure + " (exit " + exit + "): " + String.join(" ", command) + "\n" + excerpt);
     }
 
     private static int run(Path scratch, List<String> command) throws Exception {

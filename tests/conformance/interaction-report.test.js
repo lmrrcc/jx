@@ -66,14 +66,16 @@ test('the checked-in baseline enumerates all fixed pairs and all existing obliga
   assert.equal(data.pairs.length, 6328);
   assert.equal(new Set(data.pairs.map(pair => pair.pair)).size, 6328);
   const report = new InteractionReport(data);
-  assert.equal(report.counts().qualified, 0);
-  assert.equal(report.counts().missing, 6328);
+  const excluded = data.pairs.filter(pair => pair.applicability === 'not-applicable').length;
+  assert.deepEqual(report.counts(), {
+    qualified: 0, missing: 6328 - excluded, failed: 0, 'not-applicable': excluded
+  });
   assert.ok(report.witnesses.size >= 157);
 });
 
 test('not applicable stays in the denominator and earns no credit', () => {
-  const report = new InteractionReport({witnesses: [], pairs: [{pair: 'react:version|react-dom:version',
-    applicability: 'not-applicable', rationale: 'Independent immutable version constants',
+  const report = new InteractionReport({witnesses: [], pairs: [{pair: 'react:useState|react:version',
+    applicability: 'not-applicable', rationale: 'Immutable release metadata has no state queue semantics',
     witnesses: '-', 'required-modes': '-'}]});
   assert.deepEqual(report.counts(), {qualified: 0, missing: 6327, failed: 0, 'not-applicable': 1});
 });

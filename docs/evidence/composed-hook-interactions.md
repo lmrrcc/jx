@@ -76,3 +76,16 @@ java tools/MutateBench.java --only composed-hook-snapshot-update,composed-hook-s
 The applicability census and behavioral campaign remain incomplete. This slice
 does not meet the 1,582-pair checkpoint or the final 6,202-pair qualification gate,
 and does not qualify additional browser/OS targets or close GA-18/R-31.
+
+Delivery accepted in [PR104](https://github.com/lmrrcc/jx/pull/104), merged as
+`bce7b0b` on 3 December. The exact pushed head
+`57db034b6a5aa03d4e651df2e59d29eec67fa1b3` passes all 41 local Verify steps in
+1,673 seconds and both GitHub Verify runs:
+[push](https://github.com/lmrrcc/jx/actions/runs/47148728861) and
+[pull request](https://github.com/lmrrcc/jx/actions/runs/47148934928).
+Both `framework` aggregators accept eight coherent shards, 1,416 outcomes and
+193 qualified pairs. The PR run verifies synthetic merge
+`b10cadba16adc0eb7bd41bbb3409471323b53bac`; the push run verifies the exact source
+head. Its last shard waited during Chrome installation, then passed without a
+test retry or timeout change. The merged tree matches the tested source tree,
+and the source branch was retired. The user's separate `App.jx` edit is preserved.
