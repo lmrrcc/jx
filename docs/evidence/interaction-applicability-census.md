@@ -1,20 +1,20 @@
 # R-27 applicability census
 
-5 December 2026. This is an intermediate assessment record under the
+5 December 2026. This is the complete applicability assessment under the
 [approved campaign](../approved-interaction-plan.md), not executable qualification.
 The fixed baseline remains 113 features and 6,328 unordered pairs. PR104 merged
 as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 5,931 |
-| Applicable pairs with an authored contract and counterexample | 5,186 |
-| Individually justified non-applicable pairs | 745 |
-| Pairs still requiring assessment | 397 |
+| Individually assessed pairs | 6,328 |
+| Applicable pairs with an authored contract and counterexample | 5,526 |
+| Individually justified non-applicable pairs | 802 |
+| Pairs still requiring assessment | 0 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,993 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,390 |
-| Upper bound on qualified pairs after current exclusions | 5,583 |
+| Applicable assessed pairs still without a witness | 5,333 |
+| Applicable pairs awaiting complete evidence | 5,333 |
+| Upper bound on qualified pairs after current exclusions | 5,526 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -48,7 +48,13 @@ previously witnessed decisions and counting overlaps only once:
 - document metadata, resource elements and error reporting;
 - fresh client roots and hydration;
 - portals, Component and PureComponent;
-- Activity, StrictMode, Profiler, lazy and ViewTransition.
+- Activity, StrictMode, Profiler, lazy and ViewTransition;
+- constructed and forwarded refs, element recognition and owner diagnostics;
+- all three JSX-runtime exports, act, flushing and batching;
+- form reset, legacy form state and nearest-form status;
+- all six resource commands and all ten server/static renderer operations.
+
+This covers all 113 frozen feature IDs, including every cross-family pair.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -85,7 +91,9 @@ Custom elements, raw HTML, element refs, metadata, resources, error reporting an
 fresh roots add 286 decisions: 273 applicable contracts and 13 exclusions.
 Hydration, portals, both class kinds and the five remaining rendering boundaries
 add 291 decisions: 274 applicable contracts and 17 exclusions.
-In total the census adds 5,738 decisions without changing any of the 193 executed
+The final refs, utilities, form aliases, resource commands and server-operation
+review adds 397 decisions: 340 applicable contracts and 57 exclusions.
+In total the census adds 6,135 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -225,9 +233,17 @@ transitions with owner stacks or connection/DNS hints. These native boundaries
 are distinguished from missing JX behavior. Browser portal attachment after
 hydration remains applicable, as do server ViewTransition metadata and naming.
 
-The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,583/6,328**, or
-about **88.23%**, 619 pairs below the target. The approved plan explicitly requires
+The final 57 exclusions concern constructed refs with owner diagnostics; pure
+element recognition and owner capture with unrelated commands/status operations;
+act, flushSync and batching with each of the ten server operations; and form
+reset with connection/DNS hints. Each names the absent native joint protocol.
+Client queue flushing does not establish server readiness, and a resource hint
+alone does not reset a form. These decisions remain distinct from missing JX
+implementations or evidence.
+
+The exclusions make the 6,202 target impossible on this fixed inventory:
+even if every applicable pair qualifies, the upper bound is **5,526/6,328**, or
+about **87.33%**, 676 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -502,6 +518,33 @@ those boundaries before importing them:
   callbacks and instance refs stay inactive. Browser contracts observe actual
   pseudo-element effects and explicitly settle owned animations; awaited `act`
   alone does not finish them.
+- Element recognition remains inert: it does not invoke a component, consume a
+  stream or start an action. Owner-stack contracts observe supported development
+  contexts and restoration, without equating owner chains with DOM ancestry or
+  requiring identical Java/native source frames.
+- Server form status is non-pending with null data, method and action. Server
+  suspension is not a pending form submission. Browser status uses the submitted
+  snapshot and nearest logical form; editing/resetting controls must not rewrite
+  captured data. Static-markup reset contracts embed parsed controls in a mounted
+  React-owned form, without pretending that static markup itself is hydratable.
+- Connection and DNS hints have distinct rel/credential identities. Their
+  presence is not proof of a network benefit. Resource consumption and actual
+  script/module effects are required where those are the shared behavior.
+- The pinned browser renderer shares URL-based script resource/preload keys
+  between classic and module commands. First-command selection and option
+  adoption must match native behavior; contracts do not assume both commands
+  create separate scripts. Server resource registries differ and must be tested
+  through their actual entry points.
+- Initial renderer header budgets can move hints between Link headers and body
+  output. All resume APIs reject initial-only header/import-map settings; static
+  APIs also reject request-specific renderer nonces. Continuations use genuine
+  opaque postponed state, retaining the latest stage's progress and resources.
+- Renderer-pair isolation contracts deliberately interrupt one request with
+  another using conflicting context, prefixes or resource inputs, then compare
+  the affected output against an isolated control. Two unrelated successful
+  renders do not satisfy those contracts. Producer/consumer contracts exercise
+  actual prelude/state handoff and explicitly hydrate when claiming browser
+  identity, events or request-time CSP effects.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -696,13 +739,13 @@ account for 1,416 outcomes: 193 qualified, 5,420 missing, zero failed and 715
 non-applicable pairs. All eight evidence-accounting mutants were killed with
 passing baseline/restoration, zero survivors and zero unusable outcomes. The
 matching [push Verify](https://github.com/lmrrcc/jx/actions/runs/47500854727) and
-[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47500858151) are running on
-that exact head. This later 5,931-assessment checkpoint does not inherit that
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47500858151) both passed on
+that exact head. This complete 6,328-assessment checkpoint does not inherit that
 delivery receipt.
 
-Finish the remaining 397 individual assessments before adding further
-behavioral families. Then implement the assessed contracts with independent
+The applicability census is complete. Implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
-relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
+relevant mutations, starting with state, Context, stores and effects. Keep the
+1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
 and final 98% gate separate from assessment counts. Neither this checkpoint nor
 the preceding 193-pair delivery completes R-27 or the broader GA roadmap.

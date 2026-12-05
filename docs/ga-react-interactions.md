@@ -82,23 +82,22 @@ intermediate result.
 | Candidate unordered pairs among those IDs | 6,328 |
 | Pairs with a passing witness in every declared mode, on both React and JX | 193 |
 | Pairs without qualification, including non-applicable pairs | 6,135 |
-| Pairs still awaiting complete evidence after current exclusions | 5,390 |
-| Individually assessed pairs in the current census | 5,931 |
-| Applicable assessed pairs | 5,186 |
-| Individually non-applicable pairs, retained in the denominator | 745 |
-| Pairs still requiring applicability assessment | 397 |
-| Upper bound on qualified pairs after current exclusions | 5,583 |
+| Pairs still awaiting complete evidence after current exclusions | 5,333 |
+| Individually assessed pairs in the completed census | 6,328 |
+| Applicable assessed pairs | 5,526 |
+| Individually non-applicable pairs, retained in the denominator | 802 |
+| Pairs still requiring applicability assessment | 0 |
+| Upper bound on qualified pairs after current exclusions | 5,526 |
 | Eventual application-feature IDs | 118 |
 | Eventual candidate pairs | 6,903 |
 | Additional pairs involving the 5 deferred feature IDs | 575 |
 
 The [applicability census](evidence/interaction-applicability-census.md) adds
-5,738 decisions and zero executable witnesses. It separates 745 non-applicable
-pairs from the preceding report's 6,135 missing pairs, leaving 5,390 awaiting
-evidence without reducing the denominator. The upper bound is now 5,583 pairs,
+6,135 decisions and zero executable witnesses. It separates 802 non-applicable
+pairs from the preceding report's 6,135 missing pairs, leaving 5,333 awaiting
+evidence without reducing the denominator. The upper bound is now 5,526 pairs,
 below the 6,202 target. Follow the approved fallback: qualify every applicable
-pair and report the 98% gate as unmet. Complete the remaining census
-before adding behavioral families, then implement state/Context/store/effect
+pair and report the 98% gate as unmet. The census is complete; implement state/Context/store/effect
 contracts followed by the approved concurrency and boundary sequence. Advanced
 class-state preservation stays deferred. The earlier dated results below are
 historical and do not override the current totals.
