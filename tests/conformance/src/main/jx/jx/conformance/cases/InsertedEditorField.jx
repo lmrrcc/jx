@@ -1,0 +1,25 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.InsertedEditorHook.Editor;
+
+@Component
+public final class InsertedEditorField {
+    public record Props(String name, String label, Editor editor) {}
+
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        return <section data-testid={props.name()}>
+            <label for={editor.id()}>{props.label() + " " + props.name()}</label>
+            <input type="number" min="0" max="20" id={editor.id()} ref={editor.input()}
+                data-width={editor.width()} value={Integer.toString(editor.draft().value())}
+                onChange={event -> editor.draft().set(Integer.parseInt(event.targetValue()))} />
+            <p data-testid={props.name() + "-count"}>{editor.count()}</p>
+            <p data-testid={props.name() + "-width"}>{editor.width()}</p>
+            <button onClick={event -> editor.queueState().run()}>Queue state</button>
+            <button onClick={event -> editor.queueReducer().run()}>Queue reducer</button>
+            <button onClick={event -> editor.inspect().run()}>Inspect rule</button>
+        </section>;
+    }
+}

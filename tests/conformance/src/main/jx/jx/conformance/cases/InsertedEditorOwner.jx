@@ -1,0 +1,20 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.InsertedEditorHook;
+import jx.conformance.InsertedEditorHook.Editor;
+
+@Component
+public final class InsertedEditorOwner {
+    public record Props(String owner, String label, int bias) {}
+
+    public static View render(Props props) {
+        Editor first = InsertedEditorHook.useEditor(props.owner() + "-first", props.label(), props.bias());
+        Editor second = InsertedEditorHook.useEditor(props.owner() + "-second", props.label(), props.bias());
+        return <li data-testid={"style-owner-" + props.owner()}>
+            <InsertedEditorField name={props.owner() + "-first"} label={props.label()} editor={first} />
+            <InsertedEditorField name={props.owner() + "-second"} label={props.label()} editor={second} />
+        </li>;
+    }
+}

@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 44, 5 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 45, 5 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -25,9 +25,13 @@ suspended provider transitions and deferred search with rejection and recovery.
 PR103 then delivered the fixed inventory and strict execution gate. R-27-08 merged
 in PR104 as `bce7b0b` after all 41 local Verify steps and both CI runs passed,
 adding 36 composed-hook pairs and bringing accepted coverage to 193/6,328.
-The completed census contains all 6,328 assessed pairs, including 802 justified
-exclusions that remain in the denominator, and zero new witnesses. Implement the
-state/Context/store/effect contracts next. These exclusions
+The completed census merged in PR105 as `373ac7d` after all 41 local steps and
+both Verify workflows passed. It contains all 6,328 assessed pairs, including 802
+justified exclusions that remain in the denominator, and zero new witnesses. R-27-09 now
+has a complete local matrix for 29 insertion-ownership pairs, raising executed
+coverage to 222/6,328. All three scoped mutants are detected with passing complete
+baseline/restoration; its exact-commit delivery checks remain required.
+Continue the state/Context/store/effect contracts. These exclusions
 limit qualification to at most 5,526 pairs, below the 6,202 target; follow the
 approved fallback by qualifying every applicable pair and retaining the unmet
 98% gate.
@@ -230,7 +234,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR103 infrastructure merged as 1d997c6; R-27-08 merged as bce7b0b after the complete gate and both Verify runs, reaching 193/6,328. Census complete: 6,328 assessed, zero unassessed, 802 excluded, no new witnesses. Current upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
+| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR104 accepted 193/6,328; the R-27-09 local matrix adds 29 pairs, reaching 222/6,328 with three scoped mutants detected and exact-commit delivery pending. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Current upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -874,7 +878,8 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-07 | External store and effect-event ownership; Context transitions; deferred search, Suspense, stale completion and error recovery | ✅ merged PR102 as dd7e31f: 43 new pairs; complete matrix 1,185 passes / 223 mode exclusions / 176 cases, all previous rows unchanged. Three scoped mutants killed after a passing baseline; 157/6,328 total, preserved by PR103's complete gate. [Evidence](evidence/store-concurrent-interactions.md) |
 | R-27-INFRA | Frozen inventory, mandatory assertion evidence, provenance-checked shards and shared Verify definition | ✅ merged PR103 as 1d997c6 after 41 local gate steps and both Verify runs; zero additional pair claims, 157/6,328 preserved; explicit 98% gate correctly rejects the incomplete campaign |
 | R-27-08 | Repeated custom-hook call slots, queued state/reducer snapshots, Context/store transfer and committed effect ownership | ✅ merged PR104 as bce7b0b after all 41 local steps and both Verify runs. 36 new pairs; 1,193 passes / 223 exclusions / 177 cases, all earlier outcomes unchanged; 193/6,328 total. Two scoped mutants killed with passing baseline and restoration. [Evidence](evidence/composed-hook-interactions.md) |
-| R-27-CENSUS | Individual applicability, observable contracts, counterexamples and required modes for every frozen pair | 🟡 All 6,328 pairs assessed: 5,526 applicable and 802 individually excluded; zero unassessed. Every relationship across all 113 frozen features is reviewed. Existing 193 witnesses preserved, zero new pair credit. Final-head delivery Verify remains required. [Assessment record](evidence/interaction-applicability-census.md) |
+| R-27-CENSUS | Individual applicability, observable contracts, counterexamples and required modes for every frozen pair | ✅ merged PR105 as 373ac7d after all 41 local steps and both Verify workflows. All 6,328 pairs assessed: 5,526 applicable and 802 individually excluded; zero unassessed. Every relationship across all 113 frozen features is reviewed. Existing 193 witnesses preserved, zero new pair credit. [Assessment record](evidence/interaction-applicability-census.md) |
+| R-27-09 | Insertion-owned CSS, commit phase ordering, retained callbacks and independent keyed custom-hook lifetimes | 🟡 Complete local matrix: 29 new pairs, 222/6,328 total; 1,201 passes / 223 exclusions / 178 cases, all earlier outcomes unchanged. Three scoped mutants detected with passing complete baseline/restoration; exact-commit delivery pending. [Evidence](evidence/insertion-ownership-interactions.md) |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
@@ -1115,8 +1120,8 @@ Boot JAR serving UI and API, session and CSRF journey in development and product
 | M2-05 | 10 | Wire schema file; an incompatible contract change fails the build | `./mvnw -pl jx-contract test` | ⬜ planned |
 | M2-06 | 12 | `jx-spring-boot-starter`: serves packaged assets, SPA fallback that never answers `/api` or missing assets | `./mvnw -pl jx-spring-boot-starter test` | ⬜ planned |
 | M2-07 | 12 | Starter backs off to user configuration; BOM module | same | ⬜ planned |
-| M2-08 | 12 | Complete generated JX/Spring application; decomposed into ST-01–ST-06 below: welcome example, standalone template, Maven create goal, one-command startup and external consumer | Introduce `npm run test:template` in ST-06; it is not available yet | ⬜ planned |
-| M2-09 | 13 | Same-origin development: the backend fronts the dev server; ST-05 owns frontend/backend lifecycle and uses the shared HR development service | `npm run test:auth` once introduced with the authenticated profile | ⬜ planned |
+| M2-08 | 12 | Complete generated JX/Spring application; decomposed into ST-01–ST-06 below: welcome example, standalone template, Maven create goal, one-command startup and external consumer | `npm run test:starter` and `npm run test:fresh-starter` | 🟡 public-greeting template and fresh-consumer rehearsal merged in PR98; public distribution and broader platform acceptance remain open |
+| M2-09 | 13 | Same-origin development; ST-05 owns frontend/backend lifecycle and uses the shared HR development service | `npm run test:spring-dev`; authenticated profile remains separate | 🟡 one-command public-greeting orchestration merged in PR98; authenticated application-profile qualification remains open |
 | M2-10 | 13 | Session expiry, logout and CSRF failure journeys, in development and from the packaged JAR | `npm run test:auth` | 🟡 partial: accepted M1-21 proves logout, stale tokens, invalidated session and CSRF failure in both modes; timed expiry, BFCache/cross-tab recovery and broader identity-generation disposal remain open |
 | M2-11 | 11 | Differential harness: the same vectors run on the JVM and in TeaVM | `npm run test:profile` | ⬜ planned |
 | M2-12 | 11 | First certified set: `BigDecimal`, `long`, selected `java.time` | `npm run test:profile` | ⬜ planned |
