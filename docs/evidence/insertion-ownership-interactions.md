@@ -76,6 +76,13 @@ zero. This JX-only fault campaign does not award pair credit by itself; the
 preceding complete differential matrix supplies the 29 new pairs. The exact
 delivery commit still requires all 41 Verify steps and the protected PR checks.
 
+The first delivery gate on `2de39fa` stops at step 7 before pushing: the isolated
+evidence-mutation workspace does not copy `Verify.java`, now needed by the shared
+build deadline. Its copy list is corrected. The focused evidence campaign then
+passes all eight assertion mutations with successful baseline/restoration and
+zero survivors or unusable outcomes. A fresh complete delivery gate is required
+on the corrected commit.
+
 The first scoped mutation campaign is **not accepted**. Its unmutated baseline
 passes and all three defects compile and fail explicit assertions:
 `insertion-stale-rule-factory` and `insertion-owned-sheet-leak` are detected by
