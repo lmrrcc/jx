@@ -74,14 +74,14 @@ The successful scratch receipt is
 baseline, three assertion kills and successful restoration, and the command exits
 zero. This JX-only fault campaign does not award pair credit by itself; the
 preceding complete differential matrix supplies the 29 new pairs. The exact
-delivery commit still requires all 41 Verify steps and the protected PR checks.
+delivery commit's acceptance is recorded below.
 
 The first delivery gate on `2de39fa` stops at step 7 before pushing: the isolated
 evidence-mutation workspace does not copy `Verify.java`, now needed by the shared
 build deadline. Its copy list is corrected. The focused evidence campaign then
 passes all eight assertion mutations with successful baseline/restoration and
-zero survivors or unusable outcomes. A fresh complete delivery gate is required
-on the corrected commit.
+zero survivors or unusable outcomes. A fresh complete gate on the corrected
+commit subsequently passes as recorded below.
 
 The first scoped mutation campaign is **not accepted**. Its unmutated baseline
 passes and all three defects compile and fail explicit assertions:
@@ -128,6 +128,23 @@ shorter mutation-only build limit, committed as `9f01b8b`. Maven's phase output 
 retained in the scratch log so an interruption identifies the last active module
 and goal. Other build commands and browser deadlines are unchanged. The fresh
 complete campaign recorded above passes with this shared bound.
+
+Final delivery: all **41 local Verify steps pass in 1,121 seconds** on
+`2fd6818513ca957329c20495eab69b00db731701`, including the complete Maven reactor,
+92 runtime browser checks, application/starter/hot-reload consumers and all eight
+coherent shards. The push gate passes without bypass. Both
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/47519209500) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47519268049) pass all eight
+shards and `framework`. The PR workflow's first attempt fails downloading Maven
+before compilation; its failed jobs pass on unchanged source after a rerun.
+[PR106](https://github.com/lmrrcc/jx/pull/106) merges as
+`9de3d4892df884249bd5059cc889df661fea69ab` at 16:27:49 UTC on 5 December 2026.
+The merged tree is identical to the verified head and the work branch is retired.
+
+The explicit `aggregate --qualify` gate on the same sealed head fails as expected:
+222 qualified, 5,304 missing, zero failed and 802 non-applicable remain below the
+6,202 target. Its run is `784665ef-eeb3-49eb-a177-d173dd5eebf7`, with source digest
+`77444bc00d3ba4252092ca3f284f4c77f1eb9c4cd4139e681d90f2d8809b7546`.
 
 This slice does not complete R-27, the first 1,582-pair checkpoint, the 98% gate,
 broader browser/platform parity or the GA roadmap. Native hook inspection for

@@ -18,6 +18,7 @@ maven.shade-plugin	3.6.1	jx-language-server/pom.xml
 teavm	0.16.0	pom.xml	
 react	19.3.1	package.json	exact; lockfile must agree
 react-dom	19.3.1	package.json	exact; lockfile must agree
+react-devtools-core	8.0.0	package.json	official inspector; test-only backend
 react-server-dom-webpack	19.3.1	package.json	Flight proof; exact React version alignment
 webpack	5.108.4	package.json	Flight proof only; official plugin requires the tested internal layout
 webpack-cli	7.3.1	package.json	Flight proof only

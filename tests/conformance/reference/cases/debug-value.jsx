@@ -3,6 +3,7 @@ import { useDebugValue, useState } from 'react';
 function useLabelled(initial) {
   const [value, setValue] = useState(initial);
   useDebugValue(value, current => 'value: ' + current);
+  useDebugValue('plain: ' + value);
   return [value, setValue];
 }
 

@@ -1,0 +1,47 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.InspectionHook;
+import jx.conformance.InteractionStore;
+
+@Component
+public final class CombinedDebugInspection {
+    private record Sources(InteractionStore primary, InteractionStore secondary) {}
+
+    public static View render() {
+        Sources sources = Hooks.useMemo(() -> new Sources(new InteractionStore("primary", 1),
+                new InteractionStore("secondary", 10)), Dependencies.none());
+        State<Integer> policy = Hooks.useState(1);
+        State<String> scope = Hooks.useState("inner");
+        State<Boolean> alternate = Hooks.useState(false);
+        State<Boolean> shown = Hooks.useState(true);
+        State<Boolean> fault = Hooks.useState(false);
+        State<String> audit = Hooks.useState("uninspected");
+        return <main>
+            <button onClick={event -> policy.set(2)}>Change policy</button>
+            <button onClick={event -> scope.set(null)}>Set null context</button>
+            <button onClick={event -> scope.set("changed")}>Change context</button>
+            <button onClick={event -> alternate.set(true)}>Switch source</button>
+            <button onClick={event -> sources.primary().increment()}>Publish primary</button>
+            <button onClick={event -> sources.secondary().increment()}>Publish secondary</button>
+            <button onClick={event -> sources.primary().notifyObservers("notice")}>Notify primary</button>
+            <button onClick={event -> sources.secondary().notifyObservers("notice")}>Notify secondary</button>
+            <button onClick={event -> audit.set(sources.primary().audit() + "; " + sources.secondary().audit())}>Audit sources</button>
+            <button onClick={event -> shown.set(false)}>Close inspected owners</button>
+            <button onClick={event -> fault.set(true)}>Fail formatter</button>
+            <button onClick={event -> fault.set(false)}>Recover formatter</button>
+            <p data-testid="debug-source-audit">{audit.value()}</p>
+            {shown.value() ? <>
+                {InspectionHook.SCOPE.provide("outer", InspectionHook.TAG.provide("tagged",
+                    InspectionHook.SCOPE.provide(scope.value(),
+                        <InspectionOwner name="a" source={alternate.value() ? sources.secondary() : sources.primary()}
+                            sourceName={alternate.value() ? "secondary" : "primary"} policy={policy.value()} fault={fault.value()} />)))}
+                <InspectionOwner name="b" source={sources.primary()} sourceName="primary" policy={3} fault={false} />
+            </> : null}
+        </main>;
+    }
+}

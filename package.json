@@ -51,6 +51,7 @@
     "@playwright/test": "1.65.1",
     "brotli-wasm": "3.0.1",
     "esbuild": "0.28.2",
+    "react-devtools-core": "8.0.0",
     "react-server-dom-webpack": "19.3.1",
     "webpack": "5.108.4",
     "webpack-cli": "7.3.1"

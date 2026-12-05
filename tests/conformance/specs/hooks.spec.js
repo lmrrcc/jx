@@ -1,4 +1,5 @@
 import {test, expect, log, interaction} from './bench.js';
+import {attachDevTools, inspectedLabels} from './devtools.js';
 
 test('state-counter: render snapshots and queued functional updates', async ({page, open}) => {
   await open('state-counter');
@@ -259,9 +260,39 @@ test('effect-event: an effect event reads the latest values without re-running t
 });
 
 test('debug-value: a hook labelled with useDebugValue behaves like the plain hook', async ({page, open}) => {
+  await attachDevTools(page);
   await open('debug-value');
-  await page.getByRole('button', {name: 'Increment'}).click();
+  const configured = () => page.evaluate(() => Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit'));
+  const inspectValue = async value => {
+    const before = await configured();
+    expect(await inspectedLabels(page, '[role="status"]', '')).toEqual(['plain: ' + value, 'value: ' + value]);
+    expect(await configured()).toEqual(before);
+  };
+  expect(await page.evaluate(() => Error.stackTraceLimit === __benchInitialStackLimit)).toBe(true);
+  await expect(page.getByRole('status')).toHaveText('1');
+  await inspectValue(1);
+  await page.getByRole('button', {name: 'Increment', exact: true}).click();
   await expect(page.getByRole('status')).toHaveText('2');
+  await inspectValue(2);
+
+  // Preserve a host's larger bound. React itself writes stackTraceLimit while
+  // creating development elements, so a read-only property is not supported by
+  // the native oracle and cannot establish a JX compatibility requirement.
+  await page.evaluate(() => { Error.stackTraceLimit = 512; });
+  await inspectValue(2);
+  await page.getByRole('button', {name: 'Increment', exact: true}).click();
+  await expect(page.getByRole('status')).toHaveText('3');
+  await inspectValue(3);
+  expect((await configured()).value).toBe(512);
+  expect((await configured()).writable).toBe(true);
+
+  // Opting out of V8 stacks must leave ordinary rendering usable. These branches
+  // make no inspection-label claim without usable stack traces.
+  await page.evaluate(() => Object.defineProperty(Error, 'stackTraceLimit', {value: 0, writable: true}));
+  await page.getByRole('button', {name: 'Increment', exact: true}).click();
+  await expect(page.getByRole('status')).toHaveText('4');
+  expect((await configured()).value).toBe(0);
+  await page.evaluate(() => { Error.stackTraceLimit = __benchInitialStackLimit; });
 });
 
 test('profiler: onRender reports the mount and each update', async ({page, open}) => {

@@ -27,11 +27,14 @@ in PR104 as `bce7b0b` after all 41 local Verify steps and both CI runs passed,
 adding 36 composed-hook pairs and bringing accepted coverage to 193/6,328.
 The completed census merged in PR105 as `373ac7d` after all 41 local steps and
 both Verify workflows passed. It contains all 6,328 assessed pairs, including 802
-justified exclusions that remain in the denominator, and zero new witnesses. R-27-09 now
-has a complete local matrix for 29 insertion-ownership pairs, raising executed
-coverage to 222/6,328. All three scoped mutants are detected with passing complete
-baseline/restoration; its exact-commit delivery checks remain required.
-Continue the state/Context/store/effect contracts. These exclusions
+justified exclusions that remain in the denominator, and zero new witnesses.
+R-27-09 merged in PR106 as `9de3d48`, adding 29 insertion-ownership pairs and
+raising accepted coverage to 222/6,328. All 41 local Verify steps, both CI workflows
+and three scoped mutants with complete baseline/restoration pass.
+R-27-10 now adds twelve native hook-inspection pairs, reaching 234/6,328 in its
+complete local matrix, with all three scoped mutants detected between passing
+complete baseline/restoration runs. Its exact-commit delivery gates remain required.
+Continue the approved state/concurrency contracts and cross-family sequence. These exclusions
 limit qualification to at most 5,526 pairs, below the 6,202 target; follow the
 approved fallback by qualifying every applicable pair and retaining the unmet
 98% gate.
@@ -234,7 +237,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR104 accepted 193/6,328; the R-27-09 local matrix adds 29 pairs, reaching 222/6,328 with three scoped mutants detected and exact-commit delivery pending. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Current upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
+| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR106 accepted 222/6,328; R-27-10's complete local matrix reaches 234/6,328 with three scoped mutants detected and delivery gates pending. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Current upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -879,7 +882,8 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-INFRA | Frozen inventory, mandatory assertion evidence, provenance-checked shards and shared Verify definition | ✅ merged PR103 as 1d997c6 after 41 local gate steps and both Verify runs; zero additional pair claims, 157/6,328 preserved; explicit 98% gate correctly rejects the incomplete campaign |
 | R-27-08 | Repeated custom-hook call slots, queued state/reducer snapshots, Context/store transfer and committed effect ownership | ✅ merged PR104 as bce7b0b after all 41 local steps and both Verify runs. 36 new pairs; 1,193 passes / 223 exclusions / 177 cases, all earlier outcomes unchanged; 193/6,328 total. Two scoped mutants killed with passing baseline and restoration. [Evidence](evidence/composed-hook-interactions.md) |
 | R-27-CENSUS | Individual applicability, observable contracts, counterexamples and required modes for every frozen pair | ✅ merged PR105 as 373ac7d after all 41 local steps and both Verify workflows. All 6,328 pairs assessed: 5,526 applicable and 802 individually excluded; zero unassessed. Every relationship across all 113 frozen features is reviewed. Existing 193 witnesses preserved, zero new pair credit. [Assessment record](evidence/interaction-applicability-census.md) |
-| R-27-09 | Insertion-owned CSS, commit phase ordering, retained callbacks and independent keyed custom-hook lifetimes | 🟡 Complete local matrix: 29 new pairs, 222/6,328 total; 1,201 passes / 223 exclusions / 178 cases, all earlier outcomes unchanged. Three scoped mutants detected with passing complete baseline/restoration; exact-commit delivery pending. [Evidence](evidence/insertion-ownership-interactions.md) |
+| R-27-09 | Insertion-owned CSS, commit phase ordering, retained callbacks and independent keyed custom-hook lifetimes | ✅ merged PR106 as 9de3d48 after all 41 local steps and both Verify workflows. 29 new pairs, 222/6,328 total; 1,201 passes / 223 exclusions / 178 cases, all earlier outcomes unchanged. Three scoped mutants detected with passing complete baseline/restoration. [Evidence](evidence/insertion-ownership-interactions.md) |
+| R-27-10 | Actual native DevTools labels for committed custom-hook state, Context, stores, effects and geometry | 🟡 complete local matrix: twelve new pairs, 234/6,328 total; 1,209 passes / 223 exclusions / 179 cases, all previous outcomes unchanged. Native stack-depth defect reproduced and corrected; all 16 focused outcomes and three scoped mutants pass with complete JX baseline/restoration. Exact-commit delivery gates remain required. [Evidence](evidence/hook-inspection-interactions.md) |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity

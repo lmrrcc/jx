@@ -1,4 +1,7 @@
 id	file	find	replace	change
+debug-stack-truncated	jx-react/src/main/java/jx/react/ReactHooks.java	if (restore) Error.stackTraceLimit = 128;	/* injected missing native stack depth */	The Java bridge loses custom hook debug labels at the default V8 stack depth
+debug-formatter-dropped	jx-react/src/main/java/jx/react/ReactHooks.java	return format();	return '';	Native inspection drops the application formatter and loses current typed hook labels
+debug-formatter-host-policy	jx-react/src/main/java/jx/react/ReactHooks.java	if (restore) { Error.stackTraceLimit = descriptor.value; restore = false; }	/* injected formatter observes temporary stack policy */	An application formatter sees the bridge diagnostic policy instead of its original host configuration
 insertion-stale-rule-factory	tests/conformance/src/main/java/jx/conformance/InsertedEditorHook.java	Dependencies.of(id, name, rule));	Dependencies.of(id, name));	The insertion factory retains the first rule after committed state or policy changes
 insertion-owned-sheet-leak	tests/conformance/src/main/java/jx/conformance/InsertionStyles.java	remove(node);	/* injected missing stylesheet disposal */	Insertion cleanup leaves old stylesheet nodes attached after rule replacement and owner removal
 composed-hook-snapshot-update	tests/conformance/src/main/java/jx/conformance/ComposedEditorHook.java	draft.update(previous -> previous + "!");	draft.set(draft.value() + "!");	A retained custom-hook callback overwrites queued draft updates from a stale render snapshot

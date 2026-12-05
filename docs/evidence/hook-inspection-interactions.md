@@ -1,0 +1,111 @@
+# Native hook inspection — R-27-10
+
+5 December 2026. This tranche follows PR106's accepted 222-pair baseline. It
+registers twelve individual `useDebugValue` relationships with custom hooks,
+Context descriptors/readers, state, reducers, memoized values/callbacks, effects,
+effect events, insertion/layout effects and external stores. Their existing
+contracts and required client/hydration/lazy modes remain unchanged. Registration
+does not award pair credit; static mode only compares initial HTML.
+
+The old `debug-value` case proved the counter still rendered but never inspected
+its label. The new test connects the unmodified official `react-devtools-core`
+8.0.0 backend before React starts, selects the mounted component through a real
+host node, and sends its native `inspectElement` request. It neither supplies a
+hook tree nor invokes formatters itself. The backend is an exact, test-only npm
+dependency; build receipts bind its installed bytes as well as the lockfile and
+version. It is not bundled into application artifacts or connected to a server.
+
+## Reproduced bridge defect
+
+At V8's normal ten-frame stack limit, native React reports `value: 1` and then
+`value: 2`. The JX counter renders and updates, but the official inspector loses
+the labels: its stack cannot reach the component through the Java/TeaVM hook
+bridge. The strengthened `debug-value` test fails on the unmodified JX artifact
+at the label assertion. No timeout or launch failure supplies that reproduction.
+
+`ReactHooks.debugNative` now allows 128 frames for the native `useDebugValue`
+call when DevTools is present and the host has a smaller positive, writable
+numeric bound. It restores that bound before invoking the application formatter
+and in `finally` if no formatter runs. It respects a larger bound and a zero
+opt-out. No public API, renderer, hook dispatcher or inspection result is replaced.
+Browser assertions cover default/larger/zero bounds, plain and formatted labels,
+and a throwing formatter followed by a successful inspection and normal updates.
+
+Native characterization also corrected two proposed test assumptions. DevTools
+returns a fresh candidate from `useCallback` while replaying hooks, even though
+its internal hook record contains the committed callback. The consumer therefore
+labels the action published by its real layout commit, through a retained ref.
+Actual callback calls and commit logs verify identity retention and dependency
+replacement. A read-only `Error.stackTraceLimit` breaks React's own development
+element creation; that unsupported host configuration is not a JX parity claim.
+
+## Observable pair contracts
+
+`combined-debug-inspection` has independent native React and Java/.jx owners.
+Each calls the same custom hook twice, with distinct initial state/reducer values.
+Separate owners use independent Context scopes and share a bounded external store.
+The assertions inspect the actual backend's labels while preserving exact DOM and
+stylesheet nodes, resource counts, hook calculations and callback/effect logs.
+
+| Witness | Shared observable behavior |
+| --- | --- |
+| `debug-custom` | Two calls retain distinct labels and state; updating one leaves the other unchanged. |
+| `debug-provider`, `debug-context` | Equal-default Context descriptors remain distinct; nearest, null and changed provider values appear in labels while the sibling retains defaults. |
+| `debug-state`, `debug-reducer` | Inspection reports committed values without initialization or dispatch; real updates change both labels and rendered snapshots. |
+| `debug-memo` | Inspection reports the cached derivation without recalculation; real state, reducer, policy and store changes update it. |
+| `debug-callback` | Inspection formats the published action without invoking it; unrelated state changes preserve its identity and policy replacement changes the labelled callable. |
+| `debug-effect`, `debug-store` | Labels follow committed source/snapshot changes without reopening subscriptions; transfer and final unmount close the correct listeners. |
+| `debug-event` | Labels reflect actual notifications with current policy; inspection itself delivers none and disconnected owners receive no later events. |
+| `debug-insertion`, `debug-layout` | Labels match real CSS and measured geometry; inspection retains exact stylesheet nodes and runs no insertion/layout setup or cleanup. |
+
+A deliberately throwing formatter produces the official inspector's user-error
+response. The test checks both expected diagnostics, unchanged resources and host
+configuration, then recovery. An unrelated failure is never ignored. Closing the
+owners removes every owned stylesheet, subscriber and notification listener.
+
+## Verification status
+
+The native characterization passes all four React modes. The finalized integrated
+run passes **sixteen focused outcomes in 18.1 seconds** for the combined consumer
+and the existing regression, including both plain and formatted labels, across all
+eight React/JX projects. It uses the configured two workers, 20-second test
+deadlines and zero retries. Selected Maven compilation/tests pass through `.jx`,
+Java, javac and TeaVM in 61 seconds. All **41 reporter checks** and the aggregation
+provenance checks pass.
+
+The final scoped mutation campaign **passes**: all three mutants compile and fail
+explicit assertions, with zero survivors and zero unusable outcomes. Complete
+baseline and restored-source runs pass all four JX projects; restoration accounts
+for **604 passing checks and 112 mode exclusions**, all 716 declared outcomes.
+
+| Mutant | Detecting cases |
+| --- | --- |
+| `debug-stack-truncated` | `combined-debug-inspection`, `debug-value` |
+| `debug-formatter-dropped` | `combined-debug-inspection`, `debug-value` |
+| `debug-formatter-host-policy` | `combined-debug-inspection` |
+
+The retained scratch receipt is `jx-mutation-6420304085200450115/mutation.log`.
+The command exits zero after reporting successful restoration. These JX-only
+mutations supply no pair credit by themselves. An initial campaign was stopped during
+consumer review to finalize the plain-label regression and assertion reporting;
+it supplies no accepted mutation evidence.
+
+Eight coherent shards pass **1,209 checks / 223 mode exclusions / 179 cases**,
+covering all 1,432 declared React/JX outcomes. The executed report qualifies
+**234/6,328 pairs**, an increase of **twelve**, with **5,292 missing, zero failed
+and 802 non-applicable**. The generated golden diff is exactly one case row and
+twelve witness rows; every preceding outcome remains unchanged. Static passes
+award no inspection/lifecycle pair credit.
+
+The pre-commit run is `8996c566-bd02-429b-9f01-2b0930a9ab7a`, based on
+`9de3d4892df884249bd5059cc889df661fea69ab` plus working source digest
+`4e92192912127ec14ef6e79d4a6c1c33604ee28330eb8a2fab58e8d1a3284bc1`.
+Its inventory digest is
+`bac839fda5169ee7026ed7529fb426c21371b4a79725ea167d656cbcd1b8b8be`, and its
+tool digest, including the installed official inspector bytes, is
+`95b218cdef0cf837606fe8dcce7be24840451a0fb26bee903f01403d28ca47d1`.
+
+The delivery commit still requires all 41 local Verify steps and the protected PR
+checks. This slice does not reach the first 1,582-pair checkpoint or the 98% gate.
+Java source-level DevTools navigation, all possible hook-tree names, other
+browsers and wider GA qualification remain separate work.
