@@ -3,7 +3,7 @@
 // Set BENCH_UPDATE=1 to record a deliberate change. The mutation runner sets
 // BENCH_NO_COMPARE=1 because it runs the JX side only.
 // The full npm command sets BENCH_REQUIRE_COMPLETE=1; focused Playwright runs do not.
-import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {appendFileSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {InteractionReport, PROJECTS, QUALIFICATION_TARGET} from './interaction-report.js';
 
@@ -15,10 +15,24 @@ export default class ConformanceReport {
     this.rows = new Map(); this.interactions = new InteractionReport(options.interactionData); this.failures = [];
   }
 
+  onBegin(config, suite) {
+    // Native lifecycle receipts let the Java mutation supervisor distinguish a
+    // growing suite from a stuck process. Console output is never a heartbeat.
+    this.progress = process.env.BENCH_MUTATION_PROGRESS;
+    if (this.progress) {
+      const tests = suite.allTests();
+      const lines = [`suite\t${config.workers}\t${tests.length}`,
+        ...tests.map(test => `test\t${test.parent.project().name}\t${test.title.split(':')[0]}\t${test.timeout}`), 'ready'];
+      writeFileSync(this.progress, lines.join('\n') + '\n', {flag: 'wx'});
+    }
+  }
+
   onError(error) { this.failures.push(error.message || String(error)); }
 
   onTestEnd(test, result) {
     const id = test.title.split(':')[0];
+    if (this.progress) appendFileSync(this.progress,
+      `result\t${test.parent.project().name}\t${id}\t${result.status}\t${result.retry}\n`);
     const row = this.rows.get(id) || {title: test.title.slice(id.length + 2)};
     const unsupported = (result.annotations || []).some(annotation => annotation.type === 'unsupported');
     row[test.parent.project().name] = result.status === 'skipped' ? 'n/a'
