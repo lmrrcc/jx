@@ -1,20 +1,20 @@
 # R-27 applicability census
 
-4 December 2026. This is an intermediate assessment record under the
+5 December 2026. This is an intermediate assessment record under the
 [approved campaign](../approved-interaction-plan.md), not executable qualification.
 The fixed baseline remains 113 features and 6,328 unordered pairs. PR104 merged
 as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 5,354 |
-| Applicable pairs with an authored contract and counterexample | 4,639 |
-| Individually justified non-applicable pairs | 715 |
-| Pairs still requiring assessment | 974 |
+| Individually assessed pairs | 5,640 |
+| Applicable pairs with an authored contract and counterexample | 4,912 |
+| Individually justified non-applicable pairs | 728 |
+| Pairs still requiring assessment | 688 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,446 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,420 |
-| Upper bound on qualified pairs after current exclusions | 5,613 |
+| Applicable assessed pairs still without a witness | 4,719 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,407 |
+| Upper bound on qualified pairs after current exclusions | 5,600 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -43,7 +43,10 @@ previously witnessed decisions and counting overlaps only once:
 - event payloads and default/propagation control;
 - capture-phase and mouse events;
 - keyboard events and the focus/pointer/touch/wheel family;
-- composition/clipboard/drag and media/animation events.
+- composition/clipboard/drag and media/animation events;
+- custom elements, explicit raw HTML and element refs;
+- document metadata, resource elements and error reporting;
+- fresh client roots.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -76,7 +79,9 @@ events add 97 decisions: 73 applicable contracts and 24 exclusions. Keyboard and
 focus/pointer/touch/wheel events add 95 decisions: 71 applicable contracts and
 24 exclusions. Composition/clipboard/drag and media/animation events add 91
 decisions: 67 applicable contracts and 24 exclusions.
-In total the census adds 5,161 decisions without changing any of the 193 executed
+Custom elements, raw HTML, element refs, metadata, resources, error reporting and
+fresh roots add 286 decisions: 273 applicable contracts and 13 exclusions.
+In total the census adds 5,447 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -201,9 +206,17 @@ Each identifies the missing native event store or browser-effect lifecycle, or
 the diagnostic's inert nature. Server readiness does not establish drag-store
 accessibility, clipboard lifetime, playback or animation completion.
 
+Thirteen further exclusions concern custom elements, raw markup and DOM refs
+with owner-stack capture; metadata with connection/DNS hints and form reset;
+resource elements with connection/DNS hints; and DOM error reporting with
+static-markup serialization and four fetch-only or connection hint APIs. Each
+names the absent joint lifecycle. Actual resource initialization exceptions,
+hydratable server failure instructions and metadata-established browser policy
+remain applicable; their contracts require observable effects, not tag presence.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,613/6,328**, or
-about **88.70%**, 589 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,600/6,328**, or
+about **88.50%**, 602 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -435,6 +448,27 @@ those boundaries before importing them:
   resource, playback and CSS completion. Neither preload, server readiness nor
   awaited act alone proves a browser effect completed. Removal or Activity hiding
   does not automatically imply media pause.
+- Custom-element contracts use supported scalar props and explicit native test
+  definitions. They distinguish property assignment from attributes, definition
+  before mount from later upgrade, and React event registrations from unknown
+  native custom listeners. No arbitrary-object prop or automatic form association
+  API is assumed.
+- `RawHtml.unsanitized` is an explicit trust boundary, not a sanitizer. Authored
+  fixtures keep raw descendants separate from React-owned children, refs and
+  hoisting. Native resource lookup can discover raw link/script nodes; finding an
+  inert innerHTML script is not proof that it executed.
+- DOM ref commands observe actual committed hosts. Java handle wrapper identity
+  is not native node identity, and old borrowed handles do not automatically
+  invalidate. Server serialization never constitutes ref attachment.
+- Metadata and resources require actual placement, ownership and browser effects.
+  Policy contracts install bounded CSP before controlled resources. Head placement
+  does not create a new logical React owner, and resource lifetime can outlive an
+  individual component or root.
+- Root error contracts distinguish handler/script errors, caught/uncaught render
+  failures and recoverable hydration diagnostics. Server failure contracts require
+  their actual Node/Web entry point and browser recovery; static-markup exceptions
+  alone do not prove DOM reporting. Fresh roots replace prior server hosts rather
+  than implicitly hydrating any nonempty container.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -619,7 +653,17 @@ preserved and no push occurred. The complete runtime suite then passed all
 The next full delivery gate requires an uninterrupted host interval; these
 standalone diagnostic results do not replace it.
 
-Finish the remaining 974 individual assessments before adding further
+The 5,354-assessment checkpoint was pushed as `24105e3` on 5 December after
+**all 41 local Verify steps passed in 1,508 seconds**. Eight coherent shards
+account for 1,416 outcomes: 193 qualified, 5,420 missing, zero failed and 715
+non-applicable pairs. All eight evidence-accounting mutants were killed with
+passing baseline/restoration, zero survivors and zero unusable outcomes. The
+matching [push Verify](https://github.com/lmrrcc/jx/actions/runs/47500854727) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47500858151) are running on
+that exact head. This later 5,640-assessment checkpoint does not inherit that
+delivery receipt.
+
+Finish the remaining 688 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
