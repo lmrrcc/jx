@@ -7,14 +7,14 @@ as `bce7b0b` with 193 qualified pairs; this census adds **zero** witnesses.
 
 | Current inventory measure | Count |
 | --- | ---: |
-| Individually assessed pairs | 5,640 |
-| Applicable pairs with an authored contract and counterexample | 4,912 |
-| Individually justified non-applicable pairs | 728 |
-| Pairs still requiring assessment | 688 |
+| Individually assessed pairs | 5,931 |
+| Applicable pairs with an authored contract and counterexample | 5,186 |
+| Individually justified non-applicable pairs | 745 |
+| Pairs still requiring assessment | 397 |
 | Existing executed pair witnesses, preserved unchanged | 193 |
-| Applicable assessed pairs still without a witness | 4,719 |
-| Unassessed or applicable pairs awaiting complete evidence | 5,407 |
-| Upper bound on qualified pairs after current exclusions | 5,600 |
+| Applicable assessed pairs still without a witness | 4,993 |
+| Unassessed or applicable pairs awaiting complete evidence | 5,390 |
+| Upper bound on qualified pairs after current exclusions | 5,583 |
 
 All 112 relationships of each feature below have been reviewed, preserving
 previously witnessed decisions and counting overlaps only once:
@@ -46,7 +46,9 @@ previously witnessed decisions and counting overlaps only once:
 - composition/clipboard/drag and media/animation events;
 - custom elements, explicit raw HTML and element refs;
 - document metadata, resource elements and error reporting;
-- fresh client roots.
+- fresh client roots and hydration;
+- portals, Component and PureComponent;
+- Activity, StrictMode, Profiler, lazy and ViewTransition.
 
 The first checkpoint added 1,255 decisions: 1,190 applicable contracts and 65
 exclusions. The release-getter review adds another 485 individual decisions:
@@ -81,7 +83,9 @@ focus/pointer/touch/wheel events add 95 decisions: 71 applicable contracts and
 decisions: 67 applicable contracts and 24 exclusions.
 Custom elements, raw HTML, element refs, metadata, resources, error reporting and
 fresh roots add 286 decisions: 273 applicable contracts and 13 exclusions.
-In total the census adds 5,447 decisions without changing any of the 193 executed
+Hydration, portals, both class kinds and the five remaining rendering boundaries
+add 291 decisions: 274 applicable contracts and 17 exclusions.
+In total the census adds 5,738 decisions without changing any of the 193 executed
 witnesses.
 
 Each exclusion explains why that particular operation has no joint contract
@@ -214,9 +218,16 @@ names the absent joint lifecycle. Actual resource initialization exceptions,
 hydratable server failure instructions and metadata-established browser policy
 remain applicable; their contracts require observable effects, not tag presence.
 
+Seventeen more exclusions concern hydration of native non-hydratable static
+markup; portals with the ten server operations, whose native renderers reject
+portals; Activity, StrictMode and Profiler with owner-stack capture; and visual
+transitions with owner stacks or connection/DNS hints. These native boundaries
+are distinguished from missing JX behavior. Browser portal attachment after
+hydration remains applicable, as do server ViewTransition metadata and naming.
+
 The exclusions already make the 6,202 target impossible on this fixed inventory:
-even if every remaining pair qualifies, the upper bound is **5,600/6,328**, or
-about **88.50%**, 602 pairs below the target. The approved plan explicitly requires
+even if every remaining pair qualifies, the upper bound is **5,583/6,328**, or
+about **88.23%**, 619 pairs below the target. The approved plan explicitly requires
 continuing until every applicable pair is qualified in this situation. The 98%
 gate must remain unmet; neither the denominator nor the exclusion rules change.
 
@@ -469,6 +480,28 @@ those boundaries before importing them:
   their actual Node/Web entry point and browser recovery; static-markup exceptions
   alone do not prove DOM reporting. Fresh roots replace prior server hosts rather
   than implicitly hydrating any nonempty container.
+- Hydration contracts use supported hydratable output and matching initial
+  inputs, preserving actual node identity. Attribute mismatches are not assumed
+  to repair eagerly. Native static markup is explicitly non-hydratable. Server
+  portals are unsupported by the pinned renderer; browser portals retain logical
+  React ownership despite separate physical targets/documents.
+- Class constructors, render and updaters remain pure. Hooks belong in functional
+  children, never class bodies. Pure bailouts do not cancel native completion
+  callbacks or independently scheduled descendant updates. Server requests do
+  not share mounted peers or browser comparison state.
+- `Activity` omits hidden children on the server; browser retention and effect/ref
+  disconnection are separate contracts. Strict probes do not double user actions,
+  and Profiler callbacks represent commits rather than render attempts, network
+  completion or animation end. No timing performance claim is assigned credit.
+- Lazy loaders cache component types rather than mounted state. The existing
+  `ComponentType.lazy` does not itself split code. Class cases load functional
+  wrappers containing typed classes; module-fetch cases use the existing split
+  consumer. The legacy Java `useFormState` alias only accepts local actions;
+  progressive Server Function/permalink overloads belong to `useActionState`.
+- Server ViewTransition emits native name/class/formatting metadata while browser
+  callbacks and instance refs stay inactive. Browser contracts observe actual
+  pseudo-element effects and explicitly settle owned animations; awaited `act`
+  alone does not finish them.
 
 Native restrictions were checked against the pinned implementation and primary
 documentation: [insertion effects](https://react.dev/reference/react/useInsertionEffect),
@@ -481,6 +514,10 @@ The ref and identity review also follows the documented constraints on
 [generated IDs](https://react.dev/reference/react/useId) and
 [Activity retention](https://react.dev/reference/react/Activity), checked against
 the pinned host-ref detachment and reconnection code.
+Root/portal review checks [hydration](https://react.dev/reference/react-dom/client/hydrateRoot)
+and [static output limits](https://react.dev/reference/react-dom/server/renderToStaticMarkup)
+against the pinned server portal rejection, Activity suppression and visual
+format-context implementations.
 The concurrency review uses the pinned server hook dispatcher and native
 deferred lane implementation together with the contracts for
 [hook transitions](https://react.dev/reference/react/useTransition),
@@ -660,10 +697,10 @@ non-applicable pairs. All eight evidence-accounting mutants were killed with
 passing baseline/restoration, zero survivors and zero unusable outcomes. The
 matching [push Verify](https://github.com/lmrrcc/jx/actions/runs/47500854727) and
 [PR Verify](https://github.com/lmrrcc/jx/actions/runs/47500858151) are running on
-that exact head. This later 5,640-assessment checkpoint does not inherit that
+that exact head. This later 5,931-assessment checkpoint does not inherit that
 delivery receipt.
 
-Finish the remaining 688 individual assessments before adding further
+Finish the remaining 397 individual assessments before adding further
 behavioral families. Then implement the assessed contracts with independent
 native React references, typed Java/.jx consumers, named shared assertions and
 relevant mutations. Keep the 1,582 / 3,164 / 4,746 / 6,202 qualification checkpoints
