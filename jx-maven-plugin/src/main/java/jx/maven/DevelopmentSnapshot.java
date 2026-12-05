@@ -1,6 +1,7 @@
 package jx.maven;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -12,6 +13,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Bounded content snapshot: editor saves with unchanged size/time still create a revision. */
 record DevelopmentSnapshot(Map<Path, String> files) {
@@ -19,11 +21,22 @@ record DevelopmentSnapshot(Map<Path, String> files) {
     DevelopmentSnapshot { files = Map.copyOf(files); }
 
     static DevelopmentSnapshot read(List<Path> roots) throws IOException {
+        return read(roots, Files::walk);
+    }
+
+    /** Lazy filesystem traversal is separate so failures during iteration can be exercised. */
+    @FunctionalInterface interface TreeWalker { Stream<Path> walk(Path root) throws IOException; }
+
+    static DevelopmentSnapshot read(List<Path> roots, TreeWalker walker) throws IOException {
         List<Path> paths = new ArrayList<>();
         for (Path root : roots) {
             if (Files.isRegularFile(root)) paths.add(root);
-            else if (Files.isDirectory(root)) try (var walk = Files.walk(root)) {
+            else if (Files.isDirectory(root)) try (var walk = walker.walk(root)) {
                 paths.addAll(walk.filter(Files::isRegularFile).limit(10_001).toList());
+            } catch (UncheckedIOException traversal) {
+                // Files.walk wraps failures during lazy iteration. Preserve the I/O
+                // type so the watcher discards atomic-save races, but not other errors.
+                throw traversal.getCause();
             }
         }
         paths = paths.stream().map(p -> p.toAbsolutePath().normalize()).distinct().sorted().toList();

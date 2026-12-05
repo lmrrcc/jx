@@ -105,7 +105,40 @@ Its inventory digest is
 tool digest, including the installed official inspector bytes, is
 `95b218cdef0cf837606fe8dcce7be24840451a0fb26bee903f01403d28ca47d1`.
 
-The delivery commit still requires all 41 local Verify steps and the protected PR
-checks. This slice does not reach the first 1,582-pair checkpoint or the 98% gate.
+## Delivery-gate regression
+
+The first exact-commit gate on `118d2037` stopped at conformance initialization:
+the independent verification checkout still had its preceding npm dependencies.
+Installing its committed lockfile with `npm ci` corrected that setup. The next
+gate passed steps 1–26, then one of 17 hot-reload tests failed after completing
+the 105 Java edits: the heading remained `Constant 7` instead of `Renamed 3`.
+The retained development log shows the server exited with `NoSuchFileException`
+for the removed `Label.java`; the other 16 hot-reload tests passed. This was a
+watcher race, not a slow build or justification for a larger timeout.
+
+`Files.walk` can wrap errors encountered during lazy directory iteration in
+`UncheckedIOException`. That wrapper bypassed the watcher's existing handling
+of atomic-save races. `DevelopmentSnapshot` now preserves the original checked
+I/O exception, so a vanished entry discards the entire scan and the next poll
+captures the replacement. Persistent errors such as access denial retain their
+own type and cause; no incomplete or successful-empty snapshot is returned.
+
+Two deterministic tests inject a failed lazy traversal after a real first file.
+They verify disposal, rejection of partial snapshots, preservation of the prior
+immutable generation, correct subsequent rename detection and access-denial
+propagation. Both assertions fail before the fix. The seven-module Maven reactor
+passes after it (29.310 seconds). A scoped mutation restoring the unchecked
+wrapper compiles and fails both assertions with zero test errors; restored-source
+tests pass again (2.304 seconds). The receipts are
+`jx-r27-hot-snapshot-{red,baseline,mutant,restored}.log`. An earlier sandbox run
+could not bind the local sockets; it is not accepted test evidence.
+The previously failing real-browser sequence then passes in 59.4 seconds,
+including all 105 generations, compiler-error recovery, deletion and final class
+rename with retained counter state. It uses the fixed installed plugin and the
+unchanged test in the isolated verification checkout; the receipt is
+`jx-r27-hot-snapshot-browser.log`.
+
+The corrected delivery commit still requires all 41 local Verify steps and the
+protected PR checks. This slice does not reach the first 1,582-pair checkpoint or the 98% gate.
 Java source-level DevTools navigation, all possible hook-tree names, other
 browsers and wider GA qualification remain separate work.
