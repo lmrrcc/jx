@@ -440,7 +440,7 @@ public final class MutateBench {
     }
 
     private boolean build() throws Exception {
-        return step("build", "./mvnw", "-o", "-B", "-ntp", "-q", "-Dmaven.repo.local=.cache/maven-repository",
+        return step("build", Verify.STEP_TIMEOUT, "./mvnw", "-o", "-B", "-ntp", "-Dmaven.repo.local=.cache/maven-repository",
                 "-DskipTests", "-pl", String.join(",", MODULES), "install") == StepResult.PASSED
                 // Both bundles wrap compiled applications, so they follow every mutated build.
                 && step("server bundle", "npm", "run", "build:bench-server") == StepResult.PASSED

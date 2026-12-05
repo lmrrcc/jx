@@ -7,6 +7,8 @@ import java.util.concurrent.TimeUnit;
 
 /** The single command definition consumed by CI and the local push gate. */
 public final class Verify {
+    /** The shared bound for one build/verification command, distinct from test deadlines. */
+    static final java.time.Duration STEP_TIMEOUT = java.time.Duration.ofMinutes(20);
     record Step(String phase, List<String> command) {
         Step { command = List.copyOf(command); }
         String display() { return String.join(" ", command); }
@@ -30,7 +32,7 @@ public final class Verify {
             System.out.printf("%nVerify [%d/%d] %s%n", index + 1, selected.size(), step.display());
             Process process = new ProcessBuilder(step.command()).inheritIO().start();
             try {
-                if (!process.waitFor(20, TimeUnit.MINUTES)) throw new IllegalStateException("Timed out: " + step.display());
+                if (!process.waitFor(STEP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) throw new IllegalStateException("Timed out: " + step.display());
                 if (process.exitValue() != 0) throw new IllegalStateException("Failed: " + step.display());
             } finally {
                 if (process.isAlive()) { process.descendants().forEach(ProcessHandle::destroyForcibly); process.destroyForcibly(); }
