@@ -1,0 +1,41 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.View;
+import jx.conformance.AsyncSnapshotHook.Editor;
+import jx.conformance.SnapshotTasks.Request;
+
+@Component
+public final class AsyncSnapshotField {
+    public record Props(Editor editor) {}
+
+    private static List<Request> allowed(String name) {
+        return switch (name) {
+            case "a-first" -> List.of(Request.FIRST, Request.UPDATED, Request.FAILED, Request.RECOVER,
+                    Request.SUPERSEDED, Request.REPLACEMENT);
+            case "a-second" -> List.of(Request.SECOND, Request.REMOVED, Request.FRESH);
+            case "b-second" -> List.of(Request.PEER);
+            default -> List.of();
+        };
+    }
+
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        return <section data-testid={"async-" + editor.name()}>
+            <div id={editor.id()} data-width={editor.quote().width()}
+                data-testid={"async-" + editor.name() + "-geometry"}>{editor.geometry()}</div>
+            <p data-testid={"async-" + editor.name() + "-value"}>{editor.value() + ":" + editor.count()}</p>
+            <p data-testid={"async-" + editor.name() + "-quote"}>{editor.quote().text()}</p>
+            <p data-testid={"async-" + editor.name() + "-policy"}>{editor.policy()}</p>
+            <p data-testid={"async-" + editor.name() + "-store"}>{editor.snapshot()}</p>
+            <p data-testid={"async-" + editor.name() + "-pending"}>{editor.pending()}</p>
+            <p data-testid={"async-" + editor.name() + "-receipt"}>{editor.receipt()}</p>
+            <p data-testid={"async-" + editor.name() + "-notification"}>{editor.notification()}</p>
+            <button onClick={event -> editor.edit().run()}>Edit value</button>
+            <button onClick={event -> editor.reduce().run()}>Dispatch action</button>
+            {allowed(editor.name()).stream().map(request -> <button key={request.name()} disabled={!editor.ready()}
+                onClick={event -> editor.start().accept(request)}>Start {request.name()}</button>).toList()}
+        </section>;
+    }
+}
