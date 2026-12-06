@@ -1,0 +1,22 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks;
+import jx.conformance.TransitionHook;
+import jx.conformance.TransitionHook.Editor;
+
+@Component
+public final class TransitionOwner {
+    public record Props(String name, SnapshotTasks tasks, InteractionStore source) {}
+
+    public static View render(Props props) {
+        Editor first = TransitionHook.useSelected(props.name() + "-first", 1, props.tasks(), props.source());
+        Editor second = TransitionHook.useSelected(props.name() + "-second", 10, props.tasks(), props.source());
+        return <article data-testid={"transition-owner-" + props.name()}>
+            {TransitionHook.SCENE.provide(first.scene(), <TransitionField editor={first} />)}
+            {TransitionHook.SCENE.provide(second.scene(), <TransitionField editor={second} />)}
+        </article>;
+    }
+}

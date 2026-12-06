@@ -175,9 +175,15 @@ pass. Receipts are `jx-r27-hot-evidence-{baseline,mutant,restored,ci-replay}.log
 All three real browser qualification scenarios pass with the ordered log in
 **2.1 minutes**: counter, Todo and 100 components, each retaining state through
 35 Java and 35 CSS saves. The receipt is `jx-r27-hot-evidence-browser-ordered.log`.
-The final delivery gates for this correction are pending.
-PR107 will also include the separately verified async-snapshot tranche; its final
-head must pass every local and protected CI gate before merge.
+The combined delivery with the async-snapshot tranche passes all 41 local steps
+in 1,447 seconds on `10e674c52832d2ce94fdd12150b132876f12afa7`, including all
+17 hot-reload tests, the full fresh-consumer proof and eight coherent shards.
+Both [push Verify](https://github.com/lmrrcc/jx/actions/runs/47646600185) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47646603485) pass, including
+every shard and `framework`. PR107 merged as `512b59fd`; its tree is identical to
+the tested head. The [async delivery receipt](async-snapshot-interactions.md)
+records the exact provenance, 246 qualified pairs and retained failed diagnostic
+attempts. The explicit 98% gate remains unmet.
 
 This slice does not reach the first 1,582-pair checkpoint or the 98% gate.
 Java source-level DevTools navigation, all possible hook-tree names, other

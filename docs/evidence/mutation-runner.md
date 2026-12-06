@@ -1,6 +1,51 @@
 # Mutation runner failure classification
 
-2 December 2026. Local implementation; full gate and Verify pending.
+6 December 2026. Current runner contract, followed by the historical classification
+receipt from 2 December.
+
+## Bounded progress and scoped mutants
+
+The browser suite has a six-minute **inactivity** limit, reset only by a newly
+completed declared test. Arbitrary console output and duplicate progress cannot
+extend it. A separate finite overall budget derives from the configured test and
+teardown deadlines, worker count, and startup/finalization grace. Thus an advancing
+full suite can run longer than six minutes without removing hang detection or
+changing individual test deadlines. Maven and other build steps keep their own
+finite limits. PR106 accepted this progress supervisor with its full delivery gates.
+
+For a scoped campaign, `--cases` selects only the intentionally mutated runs:
+
+```sh
+java tools/MutateBench.java --only transition-hook-promise-dropped,transition-hook-stale-starter,transition-hook-post-await-urgent,transition-hook-stale-observer,transition-hook-export-enabled,transition-hook-urgent-style --cases combined-transition-hooks --keep
+```
+
+The unmutated baseline and restored-source runs always execute all four complete
+JX projects. The baseline's actual native test declarations define the required
+case/mode set. Each mutant must declare exactly the selected cases in every one
+of those modes, and restoration must declare the entire original set. Unknown
+cases, missing modes, extra cases, substituted identities and filtered restoration
+are rejected. The default without `--cases` still executes the full suite for
+every mutant. `--cases` requires `--only`, so scoped results cannot replace the
+historical global mutation register.
+
+With `--keep`, the scratch directory retains `baseline.log`, a separate
+`mutant-<id>.log` for each attempted mutation, and `restored.log`. Later builds
+cannot overwrite the assertion or timeout evidence from an earlier attempt.
+
+The selection guard's deterministic checks and real child-process omission check
+pass in the isolated prototype and integrated runner. Removing the guard compiles
+and fails its negative assertion; restoration passes. Receipts are
+`jx-r27-mutation-selection-{check,mutant,restored}.log` and
+`jx-r27-transition-runner-confirmation.log`.
+
+The integrated [transition campaign](transition-hook-interactions.md) passes with
+six assertion-detected mutants, zero survivors and zero unusable outcomes. Its
+baseline and restoration each pass all 724 declared outcomes: 612 checks and 112
+mode exclusions. Every selected mutated case retains all four baseline modes.
+The retained separate logs preserve each actual assertion failure after later
+builds and restoration. Exact-commit delivery verification remains required.
+
+## Historical classification change — 2 December 2026
 
 The runner previously counted any nonzero browser-suite result as a killed
 mutation, including its own six-minute timeout. Its timeout handler also replaced

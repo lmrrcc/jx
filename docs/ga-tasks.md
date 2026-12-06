@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 46, 6 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 47, 6 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -32,11 +32,19 @@ R-27-09 merged in PR106 as `9de3d48`, adding 29 insertion-ownership pairs and
 raising accepted coverage to 222/6,328. All 41 local Verify steps, both CI workflows
 and three scoped mutants with complete baseline/restoration pass.
 R-27-10 adds twelve native hook-inspection pairs and R-27-11 adds twelve async
-snapshot pairs. Their combined complete local matrix reaches **246/6,328**, with
+snapshot pairs. Their combined accepted matrix reaches **246/6,328**, with
 1,217 passing checks, 223 mode exclusions and all previous outcomes preserved.
 All seven scoped mutants are detected between passing complete baseline/restoration
-runs. Their combined [PR107](https://github.com/lmrrcc/jx/pull/107) still requires
-the final exact-commit local and CI delivery gates.
+runs. Their combined [PR107](https://github.com/lmrrcc/jx/pull/107) merged as
+`512b59fd` after all 41 local steps passed in 1,447 seconds and both CI workflows,
+including all eight shards and `framework`, passed on `10e674c5`. The merged tree
+is identical to that tested head. Its accepted report qualifies all 78 pairs
+internal to the state/Context/store/effects family; cross-family contracts remain.
+R-27-12 adds fifteen transition ownership pairs. Its complete local matrix reaches
+**261/6,328**, with 1,225 passing checks, 223 mode exclusions and every preceding
+outcome preserved. All six compiled mutants are assertion-detected between full
+passing JX baseline/restoration runs. The [transition evidence](evidence/transition-hook-interactions.md)
+records the remaining exact-commit local and CI delivery gates.
 Continue the approved state/concurrency contracts and cross-family sequence. These exclusions
 limit qualification to at most 5,526 pairs, below the 6,202 target; follow the
 approved fallback by qualifying every applicable pair and retaining the unmet

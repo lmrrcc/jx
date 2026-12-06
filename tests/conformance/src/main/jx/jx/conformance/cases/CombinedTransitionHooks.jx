@@ -1,0 +1,47 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks;
+import jx.conformance.SnapshotTasks.Request;
+import jx.conformance.TransitionHook;
+import jx.conformance.TransitionHook.Policy;
+
+@Component
+public final class CombinedTransitionHooks {
+    private record Resources(SnapshotTasks tasks, InteractionStore source) {}
+
+    public static View render() {
+        Resources resources = Hooks.useMemo(() -> new Resources(new SnapshotTasks(),
+                new InteractionStore("source", 1)), Dependencies.none());
+        State<Policy> policy = Hooks.useStateLazy(() -> new Policy("alpha", 2));
+        Policy beta = Hooks.useMemo(() -> new Policy("beta", 5), Dependencies.none());
+        State<Boolean> a = Hooks.useState(true), b = Hooks.useState(true);
+        State<String> audit = Hooks.useState("uninspected");
+        return <main>
+            <button onClick={event -> policy.set(new Policy("alpha", 4))}>Change alpha policy</button>
+            <button onClick={event -> resources.source().increment()}>Publish source</button>
+            <button onClick={event -> audit.set(resources.tasks().audit() + "; " + resources.source().audit())}>Audit tasks</button>
+            <button onClick={event -> resources.source().notifyObservers("probe")}>Notify status</button>
+            <button onClick={event -> a.set(false)}>Remove alpha</button>
+            <button onClick={event -> a.set(true)}>Restore alpha</button>
+            <button onClick={event -> { a.set(false); b.set(false); }}>Close all</button>
+            <p data-testid="transition-audit">{audit.value()}</p>
+            <section aria-label="Transition transport controls">
+                {List.of(Request.values()).stream().map(request -> <div key={request.name()}>
+                    <button onClick={event -> resources.tasks().resolve(request)}>Resolve {request.name()}</button>
+                    <button onClick={event -> resources.tasks().reject(request)}>Reject {request.name()}</button>
+                </div>).toList()}
+            </section>
+            {a.value() ? TransitionHook.POLICY.provide(policy.value(),
+                <TransitionOwner name="a" tasks={resources.tasks()} source={resources.source()} />) : null}
+            {b.value() ? TransitionHook.POLICY.provide(beta,
+                <TransitionOwner name="b" tasks={resources.tasks()} source={resources.source()} />) : null}
+        </main>;
+    }
+}

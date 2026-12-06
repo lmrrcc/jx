@@ -97,20 +97,31 @@ and restoration runs.
 The [R-27-11 async snapshot consumer](evidence/async-snapshot-interactions.md)
 adds twelve individually asserted relationships. Its complete combined matrix
 passes **1,217 checks, 223 exclusions and 180 cases**, preserving every prior
-outcome. Current executed coverage is **246/6,328** (about **3.89%**), with **5,280
+outcome. Executed coverage at that delivery is **246/6,328** (about **3.89%**), with **5,280
 applicable pairs missing evidence**, zero failed and 802 individually excluded.
 All four scoped mutants are assertion-detected with passing complete baseline and
-restoration runs. The final exact-commit local and CI gates for the combined
-[PR107](https://github.com/lmrrcc/jx/pull/107) remain required; PR106's accepted
-baseline is 222 pairs.
+restoration runs. The combined [PR107](https://github.com/lmrrcc/jx/pull/107) merged
+as `512b59fd` after all 41 local steps and both CI workflows passed on `10e674c5`.
+The merged tree is identical to the tested head. The accepted CI pair report
+qualifies all **78 pairs internal to the state/Context/store/effects family**;
+this does not close its cross-family contracts or broader React parity.
+
+The [R-27-12 transition ownership consumer](evidence/transition-hook-interactions.md)
+adds fifteen individually asserted relationships. Its complete local matrix
+passes **1,225 checks, 223 mode exclusions and 181 cases / 1,448 outcomes**,
+preserving every previous case and witness. Current executed coverage is
+**261/6,328** (about **4.12%**), with **5,265 applicable pairs missing evidence**,
+zero failed and 802 individually excluded. Six compiled mutants are detected by
+assertions, with passing full JX baseline and restoration. Exact-commit local and
+CI delivery gates remain required; PR107's accepted baseline is 246 pairs.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 246 |
-| Pairs without qualification, including non-applicable pairs | 6,082 |
-| Pairs still awaiting complete evidence after current exclusions | 5,280 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 261 |
+| Pairs without qualification, including non-applicable pairs | 6,067 |
+| Pairs still awaiting complete evidence after current exclusions | 5,265 |
 | Individually assessed pairs in the completed census | 6,328 |
 | Applicable assessed pairs | 5,526 |
 | Individually non-applicable pairs, retained in the denominator | 802 |
