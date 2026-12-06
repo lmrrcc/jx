@@ -32,6 +32,7 @@ import { CombinedComposedHooks } from './cases/combined-composed-hooks.jsx';
 import { CombinedInsertionOwnership } from './cases/combined-insertion-ownership.jsx';
 import { CombinedDebugInspection } from './cases/combined-debug-inspection.jsx';
 import { CombinedAsyncSnapshots } from './cases/combined-async-snapshots.jsx';
+import { CombinedTransitionHooks } from './cases/combined-transition-hooks.jsx';
 import { CombinedDeferredSearch } from './cases/combined-deferred-search.jsx';
 import { UseId } from './cases/use-id.jsx';
 import { ExternalStoreCase } from './cases/external-store.jsx';
@@ -252,6 +253,7 @@ export const cases = {
   'combined-insertion-ownership': CombinedInsertionOwnership,
   'combined-debug-inspection': CombinedDebugInspection,
   'combined-async-snapshots': CombinedAsyncSnapshots,
+  'combined-transition-hooks': CombinedTransitionHooks,
   'combined-deferred-search': CombinedDeferredSearch,
   'transition-pending': TransitionPending,
   'start-transition': StartTransition,

@@ -127,7 +127,32 @@ Its inventory digest is
 The receipt is `jx-r27-async-matrix.log`.
 
 [PR107](https://github.com/lmrrcc/jx/pull/107) combines this tranche with R-27-10
-and the delivery-gate regressions documented there. Its final exact-commit local
-and CI gates remain required. Relative to PR106's accepted baseline, the combined
-local matrix adds 24 qualified pairs. The 98% target and the remaining applicable
-contracts stay open.
+and the delivery-gate regressions documented there. All **41 local Verify steps
+pass in 1,447 seconds** on `10e674c52832d2ce94fdd12150b132876f12afa7`; the push
+succeeds. Both [push Verify](https://github.com/lmrrcc/jx/actions/runs/47646600185)
+and [PR Verify](https://github.com/lmrrcc/jx/actions/runs/47646603485) pass every
+shard and `framework`. The PR merged as `512b59fd7dd5bdf60eae459bd95b60460c403a12`.
+Both tested and merged trees are `1f66c2a438038b8d0c7dca222890512ac2e0591c`.
+
+The final local run is `b7686153-5bd1-4faa-818c-64ad74fa2111`, source digest
+`8728cd8f4a27771000f4dcbae61689f902bd76ffb3b0b90df18bb1d7f8296ff3`, and build digest
+`5f75088912c7bd67265c1799efcb5c9d5892505f790d350e7b457195e2913e38`, with the same
+inventory and local tool digests above. The PR CI report uses GitHub's test-merge
+commit `7cca68c8baca7132bbb63b761e71ffc24094c025`, run
+`9aae9f5d-66d3-4df1-92c0-277a5de73fdb`, and the identical source digest. Both
+reports qualify **246 pairs**, with 5,280 missing, zero failed and 802 excluded.
+The explicit final `Conformance aggregate --qualify` fails solely because 246 is
+below 6,202. Receipts: `jx-r27-combined-push-confirmation.log`,
+`jx-r27-combined-98-gate.log`, and the CI `interaction-qualification` artifact.
+
+An earlier complete local attempt failed the fresh consumer's 15-second Java
+hot-edit assertion; an unchanged diagnostic invocation reproduced it. The worker
+was running in javac, and no deadlock or source defect was established. Separate
+measurements completed that edit in 1.82 and 1.35 seconds. The final complete gate
+passes the original cold/warm/offline/packaged proof without source, deadline,
+worker-count or retry changes. The earlier failed attempts receive no gate credit;
+their records remain in `jx-r27-combined-push.log` and
+`jx-r27-fresh-diagnosis.md`.
+
+Relative to PR106, the accepted combined delivery adds 24 qualified pairs. The
+98% target and the remaining applicable contracts stay open.

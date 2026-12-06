@@ -1,0 +1,47 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Hooks;
+import jx.Style;
+import jx.View;
+import jx.conformance.Bench;
+import jx.conformance.SnapshotTasks.Request;
+import jx.conformance.TransitionHook;
+import jx.conformance.TransitionHook.Editor;
+import jx.conformance.TransitionHook.Scene;
+
+@Component
+public final class TransitionField {
+    public record Props(Editor editor) {}
+
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        Scene scene = Hooks.useContext(TransitionHook.SCENE);
+        List<Request> requests = switch (editor.name()) {
+            case "a-first" -> List.of(Request.FIRST, Request.UPDATED, Request.FAILED,
+                    Request.RECOVER, Request.SUPERSEDED, Request.REPLACEMENT);
+            case "a-second" -> List.of(Request.SECOND, Request.REMOVED, Request.FRESH);
+            case "b-second" -> List.of(Request.PEER);
+            default -> List.of();
+        };
+        return <section data-testid={"transition-" + editor.name()} aria-busy={editor.pending()}>
+            <div id={editor.id()} data-width={editor.quote().width()}
+                style={Style.create().property("marginLeft", scene.policy().delta())}
+                data-testid={"transition-" + editor.name() + "-geometry"}>{editor.geometry()}</div>
+            <p data-testid={"transition-" + editor.name() + "-value"}>{editor.value() + ":" + editor.count()}</p>
+            <p data-testid={"transition-" + editor.name() + "-scene"}>{scene.text()}</p>
+            <p data-testid={"transition-" + editor.name() + "-quote"}>{editor.quote().text()}</p>
+            <p data-testid={"transition-" + editor.name() + "-policy"}>{editor.policy()}</p>
+            <p data-testid={"transition-" + editor.name() + "-store"}>{editor.snapshot()}</p>
+            <p data-testid={"transition-" + editor.name() + "-pending"}>{editor.pending() ? "pending" : "idle"}</p>
+            <p data-testid={"transition-" + editor.name() + "-failure"}>{editor.failure()}</p>
+            <button onClick={event -> editor.edit().run()}>Edit value</button>
+            <button onClick={event -> editor.reduce().run()}>Dispatch action</button>
+            <button disabled={editor.pending()}
+                onClick={event -> Bench.log("transition export " + editor.name() + " " + scene.text())}>Export scene</button>
+            {requests.stream().map(request -> <button key={request.name()} disabled={!editor.ready()}
+                onClick={event -> editor.start().accept(request)}>Start {request.name()}</button>).toList()}
+        </section>;
+    }
+}

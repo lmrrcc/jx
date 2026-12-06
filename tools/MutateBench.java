@@ -24,8 +24,11 @@ import java.util.regex.Pattern;
  * the bench: a failing bench kills the mutant, a passing bench means a case is missing.
  *
  * <p>The working tree and its Maven repository are never modified. The run takes
- * a build and all applicable JX rendering modes per mutant. Run it without
- * concurrent builds or browser suites to avoid resource contention and timeouts.
+ * a build and all applicable JX rendering modes per mutant. With {@code --only},
+ * optional {@code --cases} limits mutated runs to named cases while retaining
+ * each baseline mode; both baseline and restoration always run the complete bench.
+ * Run it without concurrent builds or browser suites to avoid resource contention
+ * and timeouts.
  */
 public final class MutateBench {
     private static final String MUTANTS = "tests/conformance/mutants.tsv";
@@ -42,10 +45,14 @@ public final class MutateBench {
 
     private record BenchAssessment(String result, String detail) {}
     private enum StepResult { PASSED, FAILED, TIMED_OUT, ABORTED }
+    private record BenchRun(StepResult result, Set<String> declarations) {
+        BenchRun { declarations = Set.copyOf(declarations); }
+    }
 
     /** An append-only native test lifecycle, independent of arbitrary console output. */
     private static final class BenchProgress {
         private final long started, idleNanos;
+        private final Set<String> expected;
         private long advanced, budgetNanos = Long.MAX_VALUE, timeoutMillis;
         private String previous = "";
         private final Set<String> selected = new TreeSet<>(), completed = new TreeSet<>();
@@ -53,8 +60,13 @@ public final class MutateBench {
         private boolean ready;
 
         BenchProgress(java.time.Duration idle, long now) {
+            this(idle, now, null);
+        }
+
+        BenchProgress(java.time.Duration idle, long now, Set<String> expected) {
             started = advanced = now;
             idleNanos = idle.toNanos();
+            this.expected = expected == null ? null : Set.copyOf(expected);
             require(idleNanos > 0, "Invalid inactivity limit");
         }
 
@@ -82,6 +94,7 @@ public final class MutateBench {
                     }
                     case "ready" -> {
                         require(row.length == 1 && !ready && count > 0 && selected.size() == count, "Incomplete suite declaration");
+                        require(expected == null || selected.equals(expected), "Declared tests differ from the required case/mode selection");
                         // Allow each test its configured body and teardown budgets, shared
                         // by the configured workers, plus startup and finalization grace.
                         long workNanos = java.time.Duration.ofMillis(Math.multiplyExact(timeoutMillis, 2)).toNanos();
@@ -165,23 +178,30 @@ public final class MutateBench {
             return;
         }
         Set<String> only = new TreeSet<>();
+        Set<String> cases = new TreeSet<>();
         boolean keep = false;
         for (int index = 0; index < args.length; index++) {
             if (args[index].equals("--only") && index + 1 < args.length) {
                 only.addAll(Arrays.asList(args[++index].split(",")));
+            } else if (args[index].equals("--cases") && index + 1 < args.length) {
+                for (String id : args[++index].split(",", -1)) {
+                    if (!id.matches("[a-z0-9]+(?:-[a-z0-9]+)*")) throw new IllegalArgumentException("Invalid case id: " + id);
+                    cases.add(id);
+                }
             } else if (args[index].equals("--keep")) {
                 keep = true;
             } else {
-                System.err.println("Usage: java tools/MutateBench.java [--only id,id] [--keep] | --check");
+                System.err.println("Usage: java tools/MutateBench.java [--only id,id [--cases case,case]] [--keep] | --check");
                 System.exit(2);
             }
         }
+        if (!cases.isEmpty() && only.isEmpty()) throw new IllegalArgumentException("--cases requires --only; scoped runs cannot replace the global mutation report");
         Path root = Path.of(".").toRealPath();
         Path work = Files.createTempDirectory("jx-mutation-");
         var tool = new MutateBench(root, work);
         int status;
         try {
-            status = tool.run(only);
+            status = tool.run(only, cases);
         } finally {
             if (keep) {
                 System.out.println("Scratch copy kept at " + work);
@@ -217,8 +237,9 @@ public final class MutateBench {
         requireAssessment("fixture exception is not an assertion kill", "unusable", assessBench(StepResult.FAILED,
                 failure.replace("Error: expect(received).toBe(expected)", "Error: fixture did not initialize")));
         checkProgress();
+        checkSelection();
         checkProcesses();
-        System.out.println("PASS: mutation outcomes distinguish assertions from infrastructure failures; advancing suites, duplicate progress, finite budgets and real process timeout checks pass");
+        System.out.println("PASS: mutation outcomes distinguish assertions from infrastructure failures; complete baseline/restoration selection, advancing suites, finite budgets and real process boundary checks pass");
     }
 
     private static void checkProgress() {
@@ -260,6 +281,46 @@ public final class MutateBench {
         bounded.observe(tiny + "result\tjx\tfirst\tpassed\t0\n", 5 * second);
         bounded.observe(tiny + "result\tjx\tfirst\tpassed\t0\nresult\tjx\tsecond\tpassed\t0\n", 10 * second);
         if (bounded.expired(13 * second) == null) throw new AssertionError("Progress must not bypass the overall finite budget");
+    }
+
+    /** A case filter must retain every baseline mode and cannot silently weaken restoration. */
+    private static void checkSelection() {
+        Set<String> full = new TreeSet<>();
+        for (String project : List.of("jx", "jx-hydrate", "jx-static", "jx-lazy")) {
+            full.add(project + "\tselected");
+            full.add(project + "\tunrelated");
+        }
+        Set<String> selected = selectCases(full, Set.of("selected"));
+        if (selected.size() != 4 || !selectCases(full, Set.of()).equals(full))
+            throw new AssertionError("Filtering must retain all native baseline modes and leave the default complete");
+        try { selectCases(full, Set.of("selected", "unknown")); throw new AssertionError("Unknown cases were ignored"); }
+        catch (IllegalArgumentException expected) { /* no silent subset */ }
+        var idle = java.time.Duration.ofSeconds(6);
+        String scoped = selectionPlan(selected);
+        var progress = new BenchProgress(idle, 0, selected);
+        progress.observe(scoped, 0);
+        StringBuilder completed = new StringBuilder(scoped);
+        for (String identity : selected) completed.append("result\t").append(identity).append("\tpassed\t0\n");
+        progress.observe(completed.toString(), 1);
+        if (!progress.complete()) throw new AssertionError("Complete selected modes were rejected");
+        Set<String> missing = new TreeSet<>(selected);
+        missing.remove("jx-hydrate\tselected");
+        Set<String> wrongCase = new TreeSet<>(selected);
+        wrongCase.remove("jx-lazy\tselected");
+        wrongCase.add("jx-lazy\tunrelated");
+        for (String invalid : List.of(selectionPlan(missing), selectionPlan(wrongCase), selectionPlan(full))) {
+            try { new BenchProgress(idle, 0, selected).observe(invalid, 0); }
+            catch (IllegalArgumentException expected) { continue; }
+            throw new AssertionError("A changed case/mode selection was accepted");
+        }
+        try { new BenchProgress(idle, 0, full).observe(scoped, 0); throw new AssertionError("A filtered restoration was accepted"); }
+        catch (IllegalArgumentException expected) { /* restoration owns the entire original declaration */ }
+    }
+
+    private static String selectionPlan(Set<String> identities) {
+        StringBuilder plan = new StringBuilder("suite\t2\t" + identities.size() + "\n");
+        for (String identity : new TreeSet<>(identities)) plan.append("test\t").append(identity).append("\t20000\n");
+        return plan.append("ready\n").toString();
     }
 
     /** Exercises the same process boundary used by Maven and Playwright without running a mutation campaign. */
@@ -316,6 +377,14 @@ public final class MutateBench {
                 if (mode.equals("hang") && (result != StepResult.TIMED_OUT || !log.contains("no newly completed test")))
                     throw new IllegalStateException("A stalled native lifecycle must terminate with its reason");
             }
+            Path filtered = directory.resolve("filtered-restoration.tsv");
+            StepResult filteredResult = tool.step("selection probe", java.time.Duration.ofSeconds(20), filtered,
+                    Set.of("jx\tstate-counter", "jx-hydrate\tstate-counter"), javaExecutable, "-cp", directory.toString(),
+                    "MutationProbe", "hang", filtered.toString());
+            String filteredLog = Files.readString(directory.resolve("mutation.log"));
+            if (filteredResult != StepResult.ABORTED || !filteredLog.contains("Declared tests differ"))
+                throw new AssertionError("A process omitting a required mode must be rejected before its deadline");
+            requireAssessment("filtered restoration process", "unusable", assessBench(filteredResult, filteredLog));
         } finally {
             delete(directory);
         }
@@ -326,7 +395,7 @@ public final class MutateBench {
                 + expected + ", got " + actual.result() + " (" + actual.detail() + ")");
     }
 
-    private int run(Set<String> only) throws Exception {
+    private int run(Set<String> only, Set<String> cases) throws Exception {
         List<Mutant> mutants = readMutants().stream().filter(mutant -> only.isEmpty() || only.contains(mutant.id())).toList();
         if (mutants.isEmpty()) {
             System.err.println("FAIL: no mutants selected");
@@ -338,10 +407,17 @@ public final class MutateBench {
             System.err.println("FAIL: the reference build failed in the scratch copy; see " + work.resolve("mutation.log"));
             return 1;
         }
-        if (!build() || bench() != StepResult.PASSED) {
+        if (!build()) {
             System.err.println("FAIL: the unmutated bench does not pass; fix that first. Log: " + work.resolve("mutation.log"));
             return 1;
         }
+        BenchRun baseline = bench(Set.of(), null);
+        Files.copy(work.resolve("mutation.log"), work.resolve("baseline.log"), StandardCopyOption.REPLACE_EXISTING);
+        if (baseline.result() != StepResult.PASSED) {
+            System.err.println("FAIL: the complete unmutated bench does not pass; fix that first. Log: " + work.resolve("mutation.log"));
+            return 1;
+        }
+        Set<String> selected = selectCases(baseline.declarations(), cases);
         System.out.println("Unmutated bench passes. Running " + mutants.size() + " mutants.");
         List<Outcome> outcomes = new ArrayList<>();
         for (Mutant mutant : mutants) {
@@ -356,13 +432,15 @@ public final class MutateBench {
                     if (!build()) {
                         outcome = new Outcome(mutant, "invalid", "does not compile");
                     } else {
-                        StepResult result = bench();
+                        StepResult result = bench(cases, selected).result();
                         BenchAssessment assessment = assessBench(result, Files.readString(work.resolve("mutation.log")));
                         outcome = new Outcome(mutant, assessment.result(), assessment.detail());
                     }
                 } finally {
                     Files.writeString(file, original, StandardCharsets.UTF_8);
                 }
+                Files.copy(work.resolve("mutation.log"), work.resolve("mutant-" + mutant.id() + ".log"),
+                        StandardCopyOption.REPLACE_EXISTING);
             }
             outcomes.add(outcome);
             System.out.printf("%-9s %-28s %s%n", outcome.result(), mutant.id(), outcome.detail());
@@ -372,7 +450,9 @@ public final class MutateBench {
         long unusable = outcomes.size() - killed - survived;
         System.out.printf("Mutation result: %d killed, %d survived, %d unusable of %d.%n",
                 killed, survived, unusable, outcomes.size());
-        if (!build() || bench() != StepResult.PASSED) {
+        boolean restored = build() && bench(Set.of(), baseline.declarations()).result() == StepResult.PASSED;
+        Files.copy(work.resolve("mutation.log"), work.resolve("restored.log"), StandardCopyOption.REPLACE_EXISTING);
+        if (!restored) {
             System.err.println("FAIL: restored sources do not pass the unmutated bench; no mutation result is accepted. Log: " + work.resolve("mutation.log"));
             return 1;
         }
@@ -448,11 +528,39 @@ public final class MutateBench {
                 && step("production bundles", "npm", "run", "build:bench-production") == StepResult.PASSED;
     }
 
-    private StepResult bench() throws Exception {
+    /** The baseline's native declarations own the mode set; a filter cannot drop a required mode. */
+    private static Set<String> selectCases(Set<String> all, Set<String> cases) {
+        if (cases.isEmpty()) return Set.copyOf(all);
+        Set<String> seen = new TreeSet<>(), selected = new TreeSet<>();
+        for (String declaration : all) {
+            String id = declaration.substring(declaration.indexOf('\t') + 1);
+            if (cases.contains(id)) { seen.add(id); selected.add(declaration); }
+        }
+        if (!seen.equals(cases)) {
+            Set<String> unknown = new TreeSet<>(cases);
+            unknown.removeAll(seen);
+            throw new IllegalArgumentException("Unknown case ids in complete baseline: " + unknown);
+        }
+        return Set.copyOf(selected);
+    }
+
+    private BenchRun bench(Set<String> cases, Set<String> expected) throws Exception {
         Path progress = work.resolve("mutation-progress-" + UUID.randomUUID() + ".tsv");
-        return step("bench", java.time.Duration.ofMinutes(STEP_TIMEOUT_MINUTES), progress,
-                "npx", "playwright", "test", "-c", "tests/conformance/playwright.config.js",
-                "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy", "--workers=2", "--retries=0");
+        var command = new ArrayList<>(List.of("npx", "playwright", "test", "-c", "tests/conformance/playwright.config.js",
+                "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy", "--workers=2", "--retries=0"));
+        if (!cases.isEmpty()) {
+            command.add("--grep");
+            // Canonical IDs contain only lowercase letters, digits and single hyphens,
+            // so they are literal alternatives in Playwright's JavaScript regex.
+            command.add("(?:^|\\s)(?:" + String.join("|", new TreeSet<>(cases)) + "):");
+        }
+        var idle = java.time.Duration.ofMinutes(STEP_TIMEOUT_MINUTES);
+        StepResult result = step("bench", idle, progress, expected, command.toArray(String[]::new));
+        if (result != StepResult.PASSED && result != StepResult.FAILED) return new BenchRun(result, Set.of());
+        var receipt = new BenchProgress(idle, 0, expected);
+        receipt.observe(Files.readString(progress), 0);
+        if (!receipt.complete()) throw new IllegalStateException("Bench returned without complete progress");
+        return new BenchRun(result, receipt.selected);
     }
 
     /** Runs one bounded step in the scratch copy; its output replaces the step log. */
@@ -465,6 +573,11 @@ public final class MutateBench {
     }
 
     private StepResult step(String name, java.time.Duration timeout, Path progressFile, String... command) throws Exception {
+        return step(name, timeout, progressFile, null, command);
+    }
+
+    private StepResult step(String name, java.time.Duration timeout, Path progressFile, Set<String> expected,
+                            String... command) throws Exception {
         Path log = work.resolve("mutation.log");
         var builder = new ProcessBuilder(command).directory(work.toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile());
@@ -481,7 +594,7 @@ public final class MutateBench {
             if (progressFile == null) {
                 if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) expired = "fixed step deadline";
             } else {
-                var progress = new BenchProgress(timeout, System.nanoTime());
+                var progress = new BenchProgress(timeout, System.nanoTime(), expected);
                 boolean announced = false;
                 while (true) {
                     boolean ended = process.waitFor(250, TimeUnit.MILLISECONDS);
