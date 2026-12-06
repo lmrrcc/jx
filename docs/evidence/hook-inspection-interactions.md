@@ -138,7 +138,47 @@ rename with retained counter state. It uses the fixed installed plugin and the
 unchanged test in the isolated verification checkout; the receipt is
 `jx-r27-hot-snapshot-browser.log`.
 
-The corrected delivery commit still requires all 41 local Verify steps and the
-protected PR checks. This slice does not reach the first 1,582-pair checkpoint or the 98% gate.
+All **41 local Verify steps pass in 1,139 seconds** on published commit
+`a26cba1af46fe87b620bd0293533f1267c398780`, including all 17 hot-reload tests.
+The exact-commit matrix passes **1,209 checks / 223 exclusions / 179 cases**, all
+1,432 declared outcomes, and qualifies **234/6,328** with zero failed pairs.
+The run is `bd2a92af-4dc7-49f3-ba9d-df4f53f99e04`, source
+`fdaa2c6f11761256235884705ef6a9fc43eae17c4b3dffeef7fb5c1c52810e33` and build
+`d9ccaa62a97d34ee9897b23f8374dcd0cc5c8854b171457825ac0ac2717b9847`.
+The explicit 98% gate evaluated that complete receipt and correctly failed at
+234 rather than 6,202. [Push CI](https://github.com/lmrrcc/jx/actions/runs/47577907780)
+also passed on that commit.
+
+The initial [PR107 CI](https://github.com/lmrrcc/jx/actions/runs/47578022163)
+exposed a separate qualification-test defect. The 100-component browser scenario
+completed its 35 Java edits with correct state and DOM, but counted 36 timing
+entries. Its attached development log explicitly records one superseded javac
+attempt at version 17, with no TeaVM compilation, no bundling and no publication.
+The next valid revision advances to version 18. A discarded attempt is valid
+watcher behavior, not another measured browser update.
+
+Qualification now retains every attempt and its costs while matching only actual
+publications against the exact browser-observed version sequence. A discarded
+attempt must have a matching revision receipt, preserve the published version and
+have zero publication time. Unexplained failures, duplicate/skipped versions,
+missing compiler receipts and incomplete logs are rejected. Compiler work from
+discarded attempts still participates in the memory checks and output report.
+The browser harness gives stdout and stderr the same owned file descriptor so
+compiler and parent receipts retain their causal order rather than racing through
+separate Node pipe drains. The descriptor is closed when the development session ends.
+
+Six deterministic evidence checks pass and now run within `npm run test:hot`.
+Replaying the actual failing CI artifact yields 36 attempts, 35 publications and
+36 compiler receipts including startup. A scoped mutation counting discarded
+attempts as publications fails assertions; baseline and restored-source checks
+pass. Receipts are `jx-r27-hot-evidence-{baseline,mutant,restored,ci-replay}.log`.
+All three real browser qualification scenarios pass with the ordered log in
+**2.1 minutes**: counter, Todo and 100 components, each retaining state through
+35 Java and 35 CSS saves. The receipt is `jx-r27-hot-evidence-browser-ordered.log`.
+The final delivery gates for this correction are pending.
+PR107 will also include the separately verified async-snapshot tranche; its final
+head must pass every local and protected CI gate before merge.
+
+This slice does not reach the first 1,582-pair checkpoint or the 98% gate.
 Java source-level DevTools navigation, all possible hook-tree names, other
 browsers and wider GA qualification remain separate work.

@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cp, mkdir, mkdtemp, readFile, writeFile, unlink, rename } from 'node:fs/promises';
-import { createWriteStream } from 'node:fs';
+import { cp, mkdir, mkdtemp, readFile, writeFile, unlink, rename, open } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import path from 'node:path';
@@ -34,14 +33,16 @@ async function development(example, port, run, { sourceRuntime = false, mode = '
   await mkdir(path.join(project, 'target/site'), { recursive: true });
   await writeFile(path.join(project, 'target/site/application.js'), 'production artifact sentinel');
   const logPath = path.join(project, 'development.log');
-  const log = createWriteStream(logPath);
+  // Both channels share the same owned file descriptor: the worker's compiler
+  // receipt must precede the parent's timing receipt without pipe-drain races.
+  const log = await open(logPath, 'w');
   const startup = performance.now();
-  const server = spawn(path.join(root, 'mvnw'), ['-B', '-ntp', '-Dmaven.repo.local=' + path.join(root, '.cache/maven-repository'),
-    '-f', path.join(project, 'pom.xml'), 'dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev', '-Djx.port=' + port, '-Djx.devMode=' + mode],
-    { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
-  server.stdout.pipe(log); server.stderr.pipe(log);
+  let server;
   const url = 'http://127.0.0.1:' + port;
   try {
+    server = spawn(path.join(root, 'mvnw'), ['-B', '-ntp', '-Dmaven.repo.local=' + path.join(root, '.cache/maven-repository'),
+      '-f', path.join(project, 'pom.xml'), 'dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:dev', '-Djx.port=' + port, '-Djx.devMode=' + mode],
+      { cwd: root, stdio: ['ignore', log.fd, log.fd] });
     await expect.poll(async () => {
       if (server.exitCode != null) throw new Error('Maven dev exited: ' + await readFile(logPath, 'utf8'));
       try { return (await (await fetch(url + '/__jx_dev/version')).json()).state; } catch { return 'starting'; }
@@ -53,13 +54,13 @@ async function development(example, port, run, { sourceRuntime = false, mode = '
     await test.info().attach('development.log', { path: logPath, contentType: 'text/plain' });
     throw failure;
   } finally {
-    if (server.exitCode == null) {
+    if (server && server.exitCode == null) {
       const closed = once(server, 'exit'); server.kill('SIGTERM');
       let timeout;
       try { await Promise.race([closed, new Promise(resolve => { timeout = setTimeout(() => { server.kill('SIGKILL'); resolve(); }, 10_000); })]); }
       finally { clearTimeout(timeout); }
     }
-    log.end();
+    await log.close();
   }
 }
 
