@@ -94,6 +94,16 @@ deferred-controlled-input	pass	pass	pass	pass	n/a	n/a	pass	pass
 deferred-dom-ref	pass	pass	pass	pass	n/a	n/a	pass	pass
 deferred-error-boundary	pass	pass	pass	pass	n/a	n/a	pass	pass
 deferred-generated-id	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-attributes	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-callback	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-custom	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-debug	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-event	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-insertion	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-mouse	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-reducer	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-store	pass	pass	pass	pass	n/a	n/a	pass	pass
+deferred-hook-style	pass	pass	pass	pass	n/a	n/a	pass	pass
 deferred-key-owner	pass	pass	pass	pass	n/a	n/a	pass	pass
 deferred-layout	pass	pass	pass	pass	n/a	n/a	pass	pass
 deferred-local-state	pass	pass	pass	pass	n/a	n/a	pass	pass

@@ -1,0 +1,20 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.DeferredHook;
+import jx.conformance.DeferredHook.Editor;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks;
+
+@Component
+public final class DeferredOwner {
+    public record Props(String name, SnapshotTasks tasks, InteractionStore source) {}
+    public static View render(Props props) {
+        Editor first = DeferredHook.usePreview(props.name() + "-first", 1, props.tasks(), props.source());
+        Editor second = DeferredHook.usePreview(props.name() + "-second", 10, props.tasks(), props.source());
+        return <article data-testid={"deferred-owner-" + props.name()}>
+            <DeferredField editor={first} /><DeferredField editor={second} />
+        </article>;
+    }
+}

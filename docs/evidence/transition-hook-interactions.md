@@ -131,5 +131,36 @@ Receipt: `jx-r27-transition-matrix.log`.
 
 PR107 merged as `512b59fd` after its final 41-step local gate and both CI workflows
 passed; its tree matches the tested head. This new tranche is carried forward
-unchanged on that accepted baseline. Its own exact-commit local and CI delivery
-gates remain required. The 98% target and broader GA gates remain open.
+unchanged on that accepted baseline.
+
+## Accepted delivery
+
+[PR108](https://github.com/lmrrcc/jx/pull/108) merged as `bede6881` after all
+**41 local Verify steps passed in 1,360 seconds** on
+`47d718e359e8799df23aa754abfcd51b38bfa754`. Both
+[push Verify](https://github.com/lmrrcc/jx/actions/runs/47674569248) and
+[PR Verify](https://github.com/lmrrcc/jx/actions/runs/47674645865) pass, including
+all eight shards and `framework`. The merged tree equals the tested head:
+`0d3bdeaab56769c42a1eefd97f13934b2bdb5140`.
+
+The exact local receipt is run `7e5e7cf6-1058-4f86-9c2e-9a1355a39b48`, source
+`4aef495c1e8178bfe66d9cb82872ac1c24a56cb7b4a84d0ca2816da968b352c8` and build
+`d54f69bf2658f09811868cfd4703d772dbaaab36095a075b73e42bdf5bfef113`; inventory
+and local tools match the pre-commit digests above. The PR test-merge report at
+`0aac93047eb4d7e23189eaa3045c8560f4d47ccb` has the identical source/inventory,
+run `e137dd05-b000-4c8c-bb69-f56f515c3142`, tools
+`f2bf4ad9269d56e16d13f0ef64e0eef66528f16fc988244e22c2d3dc90984eaf`, and build
+`18428a577afae00485daf44d92cfa96be65ecebd9a193d240c5af41ea35a1815`.
+Both receipts confirm 261 qualified, 5,265 missing, zero failed and 802 excluded.
+
+The first push attempt correctly failed at fresh-starter artifact staging with
+`No space left on device`, before that browser check. A bounded cleanup removed
+only enumerated regenerable caches in earlier proof copies. All 14,592 noncache
+files retained matching SHA-256 hashes. The full unchanged-commit confirmation
+then passed; no runtime, deadline or retry change was made for this failure.
+Receipts: `jx-r27-transition-push.log`, `jx-r27-cache-cleanup.log` and
+`jx-r27-transition-push-confirmation.log`.
+
+The explicit exact-commit `aggregate --qualify` check correctly fails solely
+because 261 is below 6,202 (`jx-r27-transition-98-gate.log`). The 98% target,
+remaining R-27 campaign and broader GA gates stay open.
