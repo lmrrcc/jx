@@ -1,0 +1,24 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.InspectionHook.Editor;
+
+@Component
+public final class InspectionField {
+    public record Props(Editor editor) {}
+
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        return <section data-testid={editor.owner()}>
+            <div id={editor.id()} data-width={editor.derived().width()}
+                data-testid={editor.owner() + "-geometry"}>{editor.geometry()}</div>
+            <p data-testid={editor.owner() + "-snapshot"}>{editor.value() + ":" + editor.count() + ":" + editor.derived().text()}</p>
+            <p data-testid={editor.owner() + "-context"}>{String.valueOf(editor.scope()) + "|" + String.valueOf(editor.tag())}</p>
+            <p data-testid={editor.owner() + "-status"}>{editor.status() + "|" + editor.receipt()}</p>
+            <button onClick={event -> editor.increment().run()}>Advance state</button>
+            <button onClick={event -> editor.dispatch().run()}>Dispatch action</button>
+            <button onClick={event -> editor.callback().run()}>Call callback</button>
+        </section>;
+    }
+}

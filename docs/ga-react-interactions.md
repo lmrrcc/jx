@@ -1,6 +1,6 @@
 # React interaction evidence — R-27
 
-5 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
+6 December 2026. Parent: [implementation sequence](ga-tasks.md#r-27-implementation-slices).
 R-27 is **partial**. R-27-01 implements the interaction register, executed assertion
 reporting and two combined scenarios. Its tested head `56e247d` merged as
 `f6018a4` in [PR #38](https://github.com/lmrrcc/jx/pull/38), with
@@ -79,18 +79,38 @@ intermediate result.
 The [R-27-09 insertion-ownership consumer](evidence/insertion-ownership-interactions.md)
 adds 29 individually selected pairs. Its complete local matrix passes **1,201
 checks, 223 exclusions and 178 cases**, preserving every prior result. Current
-executed coverage is **222/6,328** (about **3.51%**), with **5,304 applicable pairs
-still missing evidence**. All three scoped mutants are detected by assertions,
-with successful complete baseline and restoration runs. Exact-commit delivery
-gates remain required before accepting this tranche.
+executed coverage at that delivery is **222/6,328** (about **3.51%**), with **5,304
+applicable pairs still missing evidence**. All three scoped mutants are detected by assertions,
+with successful complete baseline and restoration runs. It merged in
+[PR106](https://github.com/lmrrcc/jx/pull/106) as `9de3d48` after all 41 local Verify
+steps and both CI workflows passed, including every shard and `framework`.
+
+The [R-27-10 native hook-inspection consumer](evidence/hook-inspection-interactions.md)
+adds twelve state/diagnostic pairs and corrects a Java bridge defect that lost
+DevTools labels at the default native stack depth. The complete local matrix
+passes **1,209 checks, 223 exclusions and 179 cases**, preserving all earlier
+outcomes. Executed coverage at that stage is **234/6,328** (about **3.70%**), with
+**5,292 applicable pairs missing evidence**, zero failed and 802 individually
+excluded. Three scoped mutants are detected between complete passing baseline
+and restoration runs.
+
+The [R-27-11 async snapshot consumer](evidence/async-snapshot-interactions.md)
+adds twelve individually asserted relationships. Its complete combined matrix
+passes **1,217 checks, 223 exclusions and 180 cases**, preserving every prior
+outcome. Current executed coverage is **246/6,328** (about **3.89%**), with **5,280
+applicable pairs missing evidence**, zero failed and 802 individually excluded.
+All four scoped mutants are assertion-detected with passing complete baseline and
+restoration runs. The final exact-commit local and CI gates for the combined
+[PR107](https://github.com/lmrrcc/jx/pull/107) remain required; PR106's accepted
+baseline is 222 pairs.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 222 |
-| Pairs without qualification, including non-applicable pairs | 6,106 |
-| Pairs still awaiting complete evidence after current exclusions | 5,304 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 246 |
+| Pairs without qualification, including non-applicable pairs | 6,082 |
+| Pairs still awaiting complete evidence after current exclusions | 5,280 |
 | Individually assessed pairs in the completed census | 6,328 |
 | Applicable assessed pairs | 5,526 |
 | Individually non-applicable pairs, retained in the denominator | 802 |

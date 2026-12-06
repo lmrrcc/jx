@@ -92,7 +92,29 @@ final class ReactHooks implements HookRuntime {
     @JSBody(params = "callback", script = "return React.useEffectEvent(function(argument) { callback(argument); });", imports = @JSBodyImport(alias = "React", fromModule = "react"))
     private static native JSObject effectEventNative(Call callback);
     @JSBody(params = {"event", "argument"}, script = "event(argument);") private static native void callEvent(JSObject event, Object argument);
-    @JSBody(params = {"value", "format"}, script = "if (format) React.useDebugValue(value, function() { return format(); }); else React.useDebugValue(value);", imports = @JSBodyImport(alias = "React", fromModule = "react"))
+    // DevTools locates custom hooks by their native stacks. TeaVM's Java bridge
+    // exceeds V8's default depth, so preserve enough frames for this native hook
+    // call only. Restore the host policy before application formatters run, even
+    // when they throw; do not override an opted-out or larger host stack limit.
+    @JSBody(params = {"value", "format"}, script = """
+            var descriptor = globalThis.__REACT_DEVTOOLS_GLOBAL_HOOK__
+                && Object.getOwnPropertyDescriptor(Error, 'stackTraceLimit');
+            var restore = descriptor && descriptor.writable
+                && typeof descriptor.value === 'number' && descriptor.value > 0 && descriptor.value < 128;
+            if (restore) Error.stackTraceLimit = 128;
+            try {
+                if (format) React.useDebugValue(value, function() {
+                    if (restore) { Error.stackTraceLimit = descriptor.value; restore = false; }
+                    return format();
+                });
+                else React.useDebugValue(value);
+            } finally {
+                if (restore) {
+                    Error.stackTraceLimit = descriptor.value;
+                    restore = false;
+                }
+            }
+            """, imports = @JSBodyImport(alias = "React", fromModule = "react"))
     private static native void debugNative(JSObject value, Format format);
     @JSFunctor interface AsyncAction extends JSObject { void run(JSObject resolve); }
     @Override public TransitionState transition() {

@@ -1,0 +1,21 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.AsyncSnapshotHook;
+import jx.conformance.AsyncSnapshotHook.Editor;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks;
+
+@Component
+public final class AsyncSnapshotOwner {
+    public record Props(String name, SnapshotTasks tasks, InteractionStore source) {}
+
+    public static View render(Props props) {
+        Editor first = AsyncSnapshotHook.useCaptured(props.name() + "-first", 1, props.tasks(), props.source());
+        Editor second = AsyncSnapshotHook.useCaptured(props.name() + "-second", 10, props.tasks(), props.source());
+        return <article data-testid={"async-owner-" + props.name()}>
+            <AsyncSnapshotField editor={first} /><AsyncSnapshotField editor={second} />
+        </article>;
+    }
+}

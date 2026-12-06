@@ -40,10 +40,12 @@ class-sparse-authoring	pass	pass	pass	pass	pass	pass	pass	pass
 clone-element	pass	pass	pass	pass	pass	pass	pass	pass
 combined-action-queue	pass	pass	pass	pass	pass	pass	pass	pass
 combined-activity-store	pass	pass	pass	pass	pass	pass	pass	pass
+combined-async-snapshots	pass	pass	pass	pass	pass	pass	pass	pass
 combined-children-contract	pass	pass	pass	pass	pass	pass	pass	pass
 combined-children-list	pass	pass	pass	pass	pass	pass	pass	pass
 combined-children-map	pass	pass	pass	pass	pass	pass	pass	pass
 combined-composed-hooks	pass	pass	pass	pass	pass	pass	pass	pass
+combined-debug-inspection	pass	pass	pass	pass	pass	pass	pass	pass
 combined-deferred-search	pass	pass	pass	pass	pass	pass	pass	pass
 combined-imperative-handles	pass	pass	pass	pass	pass	pass	pass	pass
 combined-insertion-ownership	pass	pass	pass	pass	pass	pass	pass	pass

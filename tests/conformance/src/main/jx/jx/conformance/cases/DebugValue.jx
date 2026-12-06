@@ -21,6 +21,7 @@ public final class DebugValue {
     private static State<Integer> useLabelled(int initial) {
         State<Integer> value = Hooks.useState(initial);
         Hooks.useDebugValue(value.value(), current -> "value: " + current);
+        Hooks.useDebugValue("plain: " + value.value());
         return value;
     }
 }

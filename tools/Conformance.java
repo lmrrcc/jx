@@ -147,7 +147,7 @@ public final class Conformance {
         result.put("lock", hash(Path.of("package-lock.json")));
         result.put("versions", hash(Path.of("docs/evidence/versions.tsv")));
         List<String> packages = new ArrayList<>();
-        for (String name : List.of("react", "react-dom", "@playwright/test", "esbuild")) {
+        for (String name : List.of("react", "react-dom", "react-devtools-core", "@playwright/test", "esbuild")) {
             String json = Files.readString(Path.of("node_modules", name, "package.json"));
             var version = java.util.regex.Pattern.compile("\"version\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
             require(version.find(), "Installed package has no version: " + name);
@@ -162,7 +162,9 @@ public final class Conformance {
                     ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome";
             result.put("chrome", output(chrome, "--version"));
             String tools = String.join("\n", List.of(result.get("node"), result.get("java"), result.get("os"),
-                    result.get("chrome"), result.get("lock"), result.get("versions"), result.get("packages")));
+                    result.get("chrome"), result.get("lock"), result.get("versions"), result.get("packages"),
+                    // The inspector is injected at execution, so bind its actual bytes as well as its version.
+                    hash(Path.of("node_modules/react-devtools-core/dist/backend.js"))));
             result.put("tools", digest(tools.getBytes(StandardCharsets.UTF_8)));
         }
         return result;

@@ -10,6 +10,8 @@ import jx.conformance.cases.CombinedReducerIdentity;
 import jx.conformance.cases.CombinedStoreEvents;
 import jx.conformance.cases.CombinedComposedHooks;
 import jx.conformance.cases.CombinedInsertionOwnership;
+import jx.conformance.cases.CombinedDebugInspection;
+import jx.conformance.cases.CombinedAsyncSnapshots;
 import jx.conformance.cases.CombinedDeferredSearch;
 import jx.conformance.cases.CheckboxCase;
 import jx.conformance.cases.ChildValues;
@@ -222,6 +224,8 @@ public final class Main {
             case "combined-store-events" -> CombinedStoreEvents.JX;
             case "combined-composed-hooks" -> CombinedComposedHooks.JX;
             case "combined-insertion-ownership" -> CombinedInsertionOwnership.JX;
+            case "combined-debug-inspection" -> CombinedDebugInspection.JX;
+            case "combined-async-snapshots" -> CombinedAsyncSnapshots.JX;
             case "combined-deferred-search" -> CombinedDeferredSearch.JX;
             case "imperative-handle" -> ImperativeHandle.JX;
             case "forward-ref" -> ForwardRef.JX;

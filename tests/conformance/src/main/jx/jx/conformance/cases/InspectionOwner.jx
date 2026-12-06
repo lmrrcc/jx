@@ -1,0 +1,22 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.InspectionHook;
+import jx.conformance.InspectionHook.Editor;
+import jx.conformance.InteractionStore;
+
+@Component
+public final class InspectionOwner {
+    public record Props(String name, InteractionStore source, String sourceName, int policy, boolean fault) {}
+
+    public static View render(Props props) {
+        Editor first = InspectionHook.useInspectable(props.name() + "-first", 1,
+                props.source(), props.sourceName(), props.policy(), props.fault());
+        Editor second = InspectionHook.useInspectable(props.name() + "-second", 10,
+                props.source(), props.sourceName(), props.policy(), props.fault());
+        return <article data-testid={"debug-" + props.name()}>
+            <InspectionField editor={first} /><InspectionField editor={second} />
+        </article>;
+    }
+}

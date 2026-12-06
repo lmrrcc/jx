@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import os from 'node:os';
+import {qualificationEvidence} from './qualification-evidence.js';
 
 const execute = promisify(execFile);
 const warmup = 5;
@@ -100,6 +101,7 @@ export function qualifyHotReload({ development, root, port }) {
         const source = path.join(project, 'src/main/jx/jx/example', scenario === 'todo' ? 'todo/Page.jx' : 'counter/App.jx');
         const original = await readFile(source, 'utf8');
         const timings = { java: [], css: [] };
+        const initialVersion = (await (await fetch(url + '/__jx_dev/version')).json()).version;
         for (let index = 0; index < warmup + measured; index++) {
           const label = 'Measured revision ' + index;
           const content = scenario === 'todo' ? original.replace('One thing at a time.', label)
@@ -125,16 +127,10 @@ export function qualifyHotReload({ development, root, port }) {
         const log = await readFile(path.join(project, 'development.log'), 'utf8');
         expect((log.match(/Building JX browser assets with/g) || []).length).toBe(1);
         expect(log).not.toContain('fallback');
-        const stages = [...log.matchAll(/JX fast timing revision=([a-f0-9]+) javaMs=(\d+) teaVmMs=(\d+) bundleMs=(\d+) version=(\d+) scanMs=(\d+) quietMs=(\d+) publishMs=(\d+)/g)]
-          .map(([, revision, javaMs, teaVmMs, bundleMs, version, scanMs, quietMs, publishMs]) => ({ revision,
-            javaMs: +javaMs, teaVmMs: +teaVmMs, bundleMs: +bundleMs, version: +version, scanMs: +scanMs, quietMs: +quietMs, publishMs: +publishMs }));
+        const {attempts, stages, compiler} = qualificationEvidence(log, initialVersion);
         expect(stages.length).toBe(warmup + measured);
         expect(stages.map(stage => stage.version)).toEqual(timings.java.map(sample => sample.version));
-        const compiler = [...log.matchAll(/JX TeaVM stages: prepareMs=(\d+) dependencyMs=(\d+) compileMs=(\d+) mapMs=(\d+) commitMs=(\d+) heapUsedBytes=(\d+) heapMaxBytes=(\d+)/g)]
-          .map(([, prepareMs, dependencyMs, compileMs, mapMs, commitMs, heapUsedBytes, heapMaxBytes]) =>
-            ({ prepareMs: +prepareMs, dependencyMs: +dependencyMs, compileMs: +compileMs, mapMs: +mapMs, commitMs: +commitMs,
-              heapUsedBytes: +heapUsedBytes, heapMaxBytes: +heapMaxBytes }));
-        expect(compiler.length).toBe(warmup + measured + 1);
+        expect(compiler.length).toBe(1 + attempts.filter(attempt => attempt.compiler !== null).length);
         expect(Math.max(...compiler.map(sample => sample.heapMaxBytes))).toBeLessThanOrEqual(768 * 1024 * 1024);
         const jdk = await execute('java', ['-version'], { cwd: root });
         const java = distribution(timings.java), cssSummary = distribution(timings.css);
@@ -142,7 +138,7 @@ export function qualifyHotReload({ development, root, port }) {
         const report = { scenario, machine: { system: os.type(), release: os.release(), arch: os.arch(), cpus: os.cpus().length,
           model: os.cpus()[0]?.model, load: os.loadavg(), java: jdk.stderr.trim(), node: process.version, browser: browser.version() }, coldVisibleMs,
           warmup, java: { ...java, targetP95Ms: javaBudget, targetMet: java.p95 <= javaBudget },
-          css: { ...cssSummary, targetP95Ms: 200, targetMet: cssSummary.p95 <= 200 }, timings, stages, compiler };
+          css: { ...cssSummary, targetP95Ms: 200, targetMet: cssSummary.p95 <= 200 }, timings, stages, attempts, compiler };
         const file = test.info().outputPath('qualification-timings.json');
         await writeFile(file, JSON.stringify(report, null, 2));
         await test.info().attach('qualification-timings.json', { path: file, contentType: 'application/json' });
