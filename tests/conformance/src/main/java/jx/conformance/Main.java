@@ -15,6 +15,7 @@ import jx.conformance.cases.CombinedAsyncSnapshots;
 import jx.conformance.cases.CombinedTransitionHooks;
 import jx.conformance.cases.CombinedDeferredHooks;
 import jx.conformance.cases.CombinedActionHooks;
+import jx.conformance.cases.CombinedOptimisticHooks;
 import jx.conformance.cases.CombinedDeferredSearch;
 import jx.conformance.cases.CheckboxCase;
 import jx.conformance.cases.ChildValues;
@@ -232,6 +233,7 @@ public final class Main {
             case "combined-transition-hooks" -> CombinedTransitionHooks.JX;
             case "combined-deferred-hooks" -> CombinedDeferredHooks.JX;
             case "combined-action-hooks" -> CombinedActionHooks.JX;
+            case "combined-optimistic-hooks" -> CombinedOptimisticHooks.JX;
             case "combined-deferred-search" -> CombinedDeferredSearch.JX;
             case "imperative-handle" -> ImperativeHandle.JX;
             case "forward-ref" -> ForwardRef.JX;

@@ -1,0 +1,20 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.OptimisticHook;
+import jx.conformance.OptimisticHook.Editor;
+import jx.conformance.OptimisticTasks;
+
+@Component
+public final class OptimisticOwner {
+    public record Props(String name, OptimisticTasks tasks, InteractionStore source) {}
+    public static View render(Props props) {
+        Editor first = OptimisticHook.useProjection(props.name() + "-first", 1, props.tasks(), props.source());
+        Editor second = OptimisticHook.useProjection(props.name() + "-second", 10, props.tasks(), props.source());
+        return <article data-testid={"optimistic-owner-" + props.name()}>
+            <OptimisticField editor={first} /><OptimisticField editor={second} />
+        </article>;
+    }
+}

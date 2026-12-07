@@ -1,0 +1,50 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.OptimisticHook;
+import jx.conformance.OptimisticHook.Policy;
+import jx.conformance.OptimisticTasks;
+import jx.conformance.OptimisticTasks.Request;
+import jx.react.React;
+
+@Component
+public final class CombinedOptimisticHooks {
+    private record Resources(OptimisticTasks tasks, InteractionStore source) {}
+    public static View render() {
+        Resources resources = Hooks.useMemo(() -> new Resources(new OptimisticTasks(), new InteractionStore("source", 1)), Dependencies.none());
+        State<Policy> alpha = Hooks.useStateLazy(() -> new Policy("alpha", 10, 2));
+        Policy beta = Hooks.useMemo(() -> new Policy("beta", 100, 5), Dependencies.none());
+        State<Boolean> a = Hooks.useState(true), b = Hooks.useState(true);
+        State<Integer> epoch = Hooks.useState(0);
+        State<String> audit = Hooks.useState("uninspected");
+        return <main>
+            <button onClick={event -> alpha.set(new Policy("alpha", 20, 4))}>Change policy</button>
+            <button onClick={event -> alpha.set(new Policy("alpha", 30, 4))}>Advance base</button>
+            <button onClick={event -> resources.source().notifyObservers("probe")}>Notify</button>
+            <button onClick={event -> audit.set(resources.tasks().audit() + "; " + resources.source().audit())}>Audit</button>
+            <button onClick={event -> a.set(false)}>Remove alpha</button>
+            <button onClick={event -> a.set(true)}>Restore alpha</button>
+            <button onClick={event -> { epoch.update(previous -> previous + 1); a.set(true); }}>Reset alpha</button>
+            <button onClick={event -> { a.set(false); b.set(false); }}>Close all</button>
+            <p data-testid="optimistic-audit">{audit.value()}</p>
+            {List.of(Request.values()).stream().map(request -> <div key={request.name()}>
+                <button onClick={event -> resources.tasks().resolve(request)}>Resolve {request.name()}</button>
+                <button onClick={event -> resources.tasks().reject(request)}>Reject {request.name()}</button>
+            </div>).toList()}
+            {a.value() ? OptimisticHook.POLICY.provide(alpha.value(), <section key={epoch.value()}>
+                {React.boundary(<OptimisticOwner name="a" tasks={resources.tasks()} source={resources.source()} />,
+                    error -> <p role="alert">{"failed alpha: " + error.getMessage()}</p>)}
+            </section>) : null}
+            {b.value() ? OptimisticHook.POLICY.provide(beta, <section>
+                {React.boundary(<OptimisticOwner name="b" tasks={resources.tasks()} source={resources.source()} />,
+                    error -> <p role="alert">{"failed beta: " + error.getMessage()}</p>)}
+            </section>) : null}
+        </main>;
+    }
+}

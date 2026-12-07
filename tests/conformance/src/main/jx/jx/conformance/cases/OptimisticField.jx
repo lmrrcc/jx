@@ -1,0 +1,59 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Hooks;
+import jx.State;
+import jx.Style;
+import jx.View;
+import jx.conformance.OptimisticHook.Editor;
+import jx.conformance.OptimisticTasks.Request;
+
+@Component
+public final class OptimisticField {
+    public record Props(Editor editor) {}
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        List<Request> allowed = switch (editor.name()) {
+            case "a-first" -> List.of(Request.FIRST, Request.SECOND, Request.HANDLED, Request.FAILED, Request.RECOVER);
+            case "a-second" -> List.of(Request.REMOVED, Request.FRESH);
+            case "b-second" -> List.of(Request.PEER);
+            default -> List.of();
+        };
+        State<Request> request = Hooks.useState(allowed.isEmpty() ? Request.FIRST : allowed.getFirst());
+        Style style = Style.create().property("marginLeft", editor.view().total());
+        if (editor.pending()) style = style.property("paddingLeft", 7);
+        return <form data-testid={"optimistic-" + editor.name()} aria-busy={editor.pending()}
+            aria-description={"Projection " + editor.view().total()} onSubmit={event -> {
+            event.preventDefault(); editor.execute().accept(request.value(), editor.draft());
+        }}>
+            <label>{editor.name() + " amount"}<input name="amount" maxLength={2} value={editor.draft()}
+                onChange={event -> editor.edit().accept(event.targetValue())} /></label>
+            <p data-testid={"optimistic-" + editor.name() + "-draft"}>{editor.draft() + ":" + editor.count() + ":" + editor.confirmed()}</p>
+            <p data-testid={"optimistic-" + editor.name() + "-base"}>{editor.base().text()}</p>
+            <p data-testid={"optimistic-" + editor.name() + "-projection"}>{editor.view().text()}</p>
+            <p data-testid={"optimistic-" + editor.name() + "-diagnostic"}>{editor.diagnostic()}</p>
+            <p data-testid={"optimistic-" + editor.name() + "-failure"}>{editor.failure()}</p>
+            <p data-testid={"optimistic-" + editor.name() + "-geometry"}>{editor.geometry()}</p>
+            <div style={style} data-testid={"optimistic-" + editor.name() + "-style"}>
+                <p id={editor.id() + "-base"} data-width={editor.view().width()}
+                    data-testid={"optimistic-" + editor.name() + "-row-base"}>{"Current base " + editor.base().total()}</p>
+                {editor.view().rows().stream().map(row -> <p key={row.request().name()}
+                    id={editor.id() + "-" + row.request().name()} data-width={editor.view().width()}
+                    data-testid={"optimistic-" + editor.name() + "-row-" + row.request().name()}
+                    data-phase={editor.base().contains(row.request()) ? "confirmed" : "provisional"}>{row.text()}</p>).toList()}
+            </div>
+            <button type="button" onClick={event -> editor.confirm().run()}>Confirm base</button>
+            <button type="button" onClick={event -> editor.reduce().run()}>Reduce base</button>
+            <button type="button" disabled={editor.pending() || editor.view().total() > 55}
+                onClick={event -> editor.export().run()}>Export projection</button>
+            {allowed.isEmpty() ? null : <>
+                <select aria-label={editor.name() + " request"} name="request" value={request.value().name()}
+                    onChange={event -> request.set(Request.valueOf(event.targetValue()))}>
+                    {allowed.stream().map(value -> <option key={value.name()} value={value.name()}>{value.name()}</option>).toList()}
+                </select>
+                <button type="submit" disabled={!editor.ready()}>{"Queue " + request.value().name()}</button>
+            </>}
+        </form>;
+    }
+}

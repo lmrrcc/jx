@@ -53,6 +53,7 @@ combined-imperative-handles	pass	pass	pass	pass	pass	pass	pass	pass
 combined-insertion-ownership	pass	pass	pass	pass	pass	pass	pass	pass
 combined-keyed-context	pass	pass	pass	pass	pass	pass	pass	pass
 combined-keyed-refs	pass	pass	pass	pass	pass	pass	pass	pass
+combined-optimistic-hooks	pass	pass	pass	pass	pass	pass	pass	pass
 combined-optimistic-store	pass	pass	pass	pass	pass	pass	pass	pass
 combined-portal-lifecycle	pass	pass	pass	pass	pass	pass	pass	pass
 combined-portal-suspense	pass	pass	pass	pass	pass	pass	pass	pass
