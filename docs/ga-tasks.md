@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 49, 7 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 50, 7 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -57,7 +57,15 @@ workflows passed on `729db546`, including all shards and `framework`. R-27-14's
 contracts. Its complete local matrix reaches **289/6,328**, with 1,241 passing
 checks, 223 mode exclusions and every previous result unchanged. All sixteen
 focused outcomes and eight compiled mutations pass with full baseline/restoration.
-Exact-commit local and CI delivery gates remain required.
+[PR110](https://github.com/lmrrcc/jx/pull/110) accepts that matrix, merged as
+`c4d3e771` after all 41 local Verify steps passed in 1,320 seconds and both CI
+workflows passed on `17d7abd0`, including all shards and `framework`. R-27-15's
+[optimistic projection consumer](evidence/optimistic-hook-interactions.md) adds
+seventeen assessed contracts. Its complete local matrix reaches **306/6,328**,
+with 1,249 passing checks, 223 mode exclusions and every previous result unchanged.
+All sixteen focused outcomes and eight meaningful compiled mutations pass with
+full baseline/restoration. Exact-commit local and CI gates remain required for
+the optimistic tranche.
 Continue the approved state/concurrency contracts and cross-family sequence. These exclusions
 limit qualification to at most 5,526 pairs, below the 6,202 target; follow the
 approved fallback by qualifying every applicable pair and retaining the unmet
@@ -261,7 +269,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR109 accepts 271/6,328; R-27-14's complete local matrix reaches 289/6,328 with eight meaningful mutants detected and exact-commit delivery gates pending. 5,237 applicable pairs still need evidence. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
+| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR110 accepts 289/6,328; R-27-15's complete local matrix reaches 306/6,328 with eight meaningful mutants detected and exact-commit delivery gates pending. 5,220 applicable pairs still need evidence. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -911,7 +919,8 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-11 | Async render snapshots, current functional updates, reverse completion, rejection/recovery and disposable consumers | ✅ merged PR107 at 512b59fd after all 41 local steps and both CI workflows. Twelve new pairs, 246/6,328 total; 1,217 passes / 223 exclusions / 180 cases, all previous outcomes unchanged. Eight focused outcomes and four assertion-detected mutants pass with complete JX baseline/restoration. [Evidence](evidence/async-snapshot-interactions.md) |
 | R-27-12 | Transition-owned selected scenes, urgent state and store edits, Context, committed diagnostics, effects, CSS and DOM policies | ✅ merged PR108 at bede6881 after all 41 local steps and both CI workflows. Fifteen new pairs, 261/6,328 total; 1,225 passes / 223 exclusions / 181 cases, all previous outcomes unchanged. Six compiled mutants are assertion-detected with complete baseline/restoration. [Evidence](evidence/transition-hook-interactions.md) |
 | R-27-13 | Deferred hook snapshots, current urgent inputs, committed preview callbacks, diagnostics, notifications, CSS and DOM staleness | ✅ merged PR109 at ec7ff0fb after all 41 local steps and both CI workflows. Ten new pairs, 271/6,328 total; 1,233 passes / 223 exclusions / 182 cases, all earlier outcomes unchanged. Six compiled mutations are meaningfully detected with full baseline/restoration. [Evidence](evidence/deferred-hook-interactions.md) |
-| R-27-14 | Captured action submissions, ordered prior results, current urgent drafts, Context/store snapshots, committed observers, diagnostics, styles and returned validation | 🟡 eighteen new pairs, 289/6,328 total; 1,241 passes / 223 exclusions / 183 cases, all previous outcomes unchanged. Sixteen focused outcomes and eight compiled mutations pass with full baseline/restoration. Exact-commit delivery gates remain required. [Evidence](evidence/action-hook-interactions.md) |
+| R-27-14 | Captured action submissions, ordered prior results, current urgent drafts, Context/store snapshots, committed observers, diagnostics, styles and returned validation | ✅ merged PR110 at c4d3e771 after all 41 local steps and both CI workflows. Eighteen new pairs, 289/6,328 total; 1,241 passes / 223 exclusions / 183 cases, all previous outcomes unchanged. Sixteen focused outcomes and eight compiled mutations pass with full baseline/restoration. [Evidence](evidence/action-hook-interactions.md) |
+| R-27-15 | Current optimistic authority, pure rebasing, distinct command captures, reverse confirmation, handled rollback, committed observers, CSS and scoped recovery | 🟡 seventeen new pairs, 306/6,328 total; 1,249 passes / 223 exclusions / 184 cases, all previous outcomes unchanged. Sixteen focused outcomes and eight meaningful compiled mutations pass with full baseline/restoration. Exact-commit delivery gates remain required. [Evidence](evidence/optimistic-hook-interactions.md) |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity

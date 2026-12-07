@@ -35,6 +35,7 @@ import { CombinedAsyncSnapshots } from './cases/combined-async-snapshots.jsx';
 import { CombinedTransitionHooks } from './cases/combined-transition-hooks.jsx';
 import { CombinedDeferredHooks } from './cases/combined-deferred-hooks.jsx';
 import { CombinedActionHooks } from './cases/combined-action-hooks.jsx';
+import { CombinedOptimisticHooks } from './cases/combined-optimistic-hooks.jsx';
 import { CombinedDeferredSearch } from './cases/combined-deferred-search.jsx';
 import { UseId } from './cases/use-id.jsx';
 import { ExternalStoreCase } from './cases/external-store.jsx';
@@ -258,6 +259,7 @@ export const cases = {
   'combined-transition-hooks': CombinedTransitionHooks,
   'combined-deferred-hooks': CombinedDeferredHooks,
   'combined-action-hooks': CombinedActionHooks,
+  'combined-optimistic-hooks': CombinedOptimisticHooks,
   'combined-deferred-search': CombinedDeferredSearch,
   'transition-pending': TransitionPending,
   'start-transition': StartTransition,

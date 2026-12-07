@@ -146,6 +146,28 @@ the preserved user edit. Its inventory digest is
 Receipt: `jx-r27-action-matrix.log`; preservation audit:
 `jx-r27-action-golden-audit.java`.
 
-Exact-commit local and CI delivery gates remain required. The unrelated `App.jx`
-edit stays outside the delivery commit. R-27, the explicit 98% target and broader
-GA gates remain open.
+The exact delivery commit `17d7abd076b5ca96a26486582b6159508fb22572` passes all
+**41 local Verify steps in 1,320 seconds**, and its push succeeds. All eight coherent
+shards preserve the same 1,464 outcomes and 289 qualified pairs. The unrelated
+`App.jx` edit is excluded. Exact receipt: run `3348d5bd-41cb-465b-bb46-f96f97a55695`,
+source `d65fe7edcc574b53a8f3272e65d195225da389a1de94ac525e6c65bdf10e0ec1`, the
+same inventory and tools digests above, and build
+`80b8ea054c19d732fd3ee33c8c54803cdb0287f9de25b608b9281c9927a87532`.
+The explicit `aggregate --qualify` gate fails solely because 289 is below 6,202.
+Logs: `jx-r27-action-push.log` and `jx-r27-action-98-gate.log`.
+
+[PR110](https://github.com/lmrrcc/jx/pull/110) merged as
+`c4d3e7718b321c8229acee8fafe49be0215f3f1d` after both exact-head workflows passed,
+including all eight shards and `framework`: [push](https://github.com/lmrrcc/jx/actions/runs/47785130944)
+and [PR](https://github.com/lmrrcc/jx/actions/runs/47785390995). The merged tree
+`c55ffcc0bc2baa68a7267b421e52e762308ef376` is identical to the tested head.
+The accepted baseline is **289/6,328**.
+
+The CI report records test-merge commit `8925571820fcd583edc2c8a4388832d68cdadfd7`,
+run `8ab9f733-5aa8-40d2-a69f-da9361f13401`, the same source/inventory digests,
+tools `f2bf4ad9269d56e16d13f0ef64e0eef66528f16fc988244e22c2d3dc90984eaf` and
+build `644cb363a8799e6e46d61f3882877e50a880676469e5896c1480db561dc6ff3c`.
+It preserves 289 qualified, 5,237 missing, zero failed and 802 excluded pairs.
+All 21 subsequent local edits, including `App.jx`, were hash-checked unchanged
+through the branch handoff; the merged working branch was retired. R-27, the
+explicit 98% target and broader GA gates remain open.
