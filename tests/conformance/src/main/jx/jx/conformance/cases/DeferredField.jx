@@ -1,0 +1,36 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Style;
+import jx.View;
+import jx.conformance.SnapshotTasks.Request;
+import jx.conformance.DeferredHook.Editor;
+
+@Component
+public final class DeferredField {
+    public record Props(Editor editor) {}
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        List<Request> requests = switch (editor.name()) {
+            case "a-first" -> List.of(Request.FIRST, Request.UPDATED, Request.FAILED,
+                    Request.RECOVER, Request.SUPERSEDED, Request.REPLACEMENT);
+            case "a-second" -> List.of(Request.SECOND, Request.REMOVED, Request.FRESH);
+            case "b-second" -> List.of(Request.PEER);
+            default -> List.of();
+        };
+        return <section data-testid={"deferred-" + editor.name()} aria-busy={editor.stale()}>
+            <p data-testid={"deferred-" + editor.name() + "-value"}>{editor.value() + ":" + editor.count()}</p>
+            <p data-testid={"deferred-" + editor.name() + "-current"}>{editor.current()}</p>
+            <div id={editor.id()} data-width={editor.width()} data-preview={editor.preview()}
+                style={Style.create().property("opacity", editor.stale() ? 0.5 : 1.0)}
+                data-testid={"deferred-" + editor.name() + "-preview"}>{editor.preview()}</div>
+            <p data-testid={"deferred-" + editor.name() + "-geometry"}>{editor.geometry()}</p>
+            <button onClick={event -> editor.edit().run()}>Edit value</button>
+            <button onClick={event -> editor.reduce().run()}>Dispatch action</button>
+            <button onClick={event -> editor.action().run()}>Preview action</button>
+            {requests.stream().map(request -> <button key={request.name()} disabled={!editor.ready()}
+                onClick={event -> editor.start().accept(request)}>Start {request.name()}</button>).toList()}
+        </section>;
+    }
+}

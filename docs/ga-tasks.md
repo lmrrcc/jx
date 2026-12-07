@@ -1,6 +1,6 @@
 # GA implementation sequence
 
-Revision 47, 6 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
+Revision 48, 6 December 2026. Parent: [GA roadmap](ga-roadmap.md). This file turns
 the [work package register](ga-execution.md) into an ordered list of tasks, grouped
 by the roadmap's milestones. Work proceeds down this list, one task at a time.
 
@@ -44,7 +44,13 @@ R-27-12 adds fifteen transition ownership pairs. Its complete local matrix reach
 **261/6,328**, with 1,225 passing checks, 223 mode exclusions and every preceding
 outcome preserved. All six compiled mutants are assertion-detected between full
 passing JX baseline/restoration runs. The [transition evidence](evidence/transition-hook-interactions.md)
-records the remaining exact-commit local and CI delivery gates.
+records accepted [PR108](https://github.com/lmrrcc/jx/pull/108), merged as `bede6881`
+after all 41 local steps passed in 1,360 seconds and both exact-head CI workflows
+passed, including all eight shards and `framework`. R-27-13 adds ten deferred hook
+contracts. Its complete local matrix reaches **271/6,328**, with 1,233 passing
+checks, 223 mode exclusions and every preceding result unchanged. All 16 focused
+outcomes and six meaningful compiled mutations pass with full baseline/restoration.
+Its exact-commit local and CI delivery gates remain required.
 Continue the approved state/concurrency contracts and cross-family sequence. These exclusions
 limit qualification to at most 5,526 pairs, below the 6,202 target; follow the
 approved fallback by qualifying every applicable pair and retaining the unmet
@@ -248,7 +254,7 @@ typed equivalent with the same observable outcome, marked `equivalent`.
 | R-24 | M6 | Resume: `resume`, `resumeToPipeableStream`, `resumeAndPrerender`, `resumeAndPrerenderToNodeStream` | 4 | ✅ done |
 | R-25 | M4–M6 | Generated coverage of every HTML and SVG element, attribute and event name React accepts | deepens the `dom:` rows | ✅ done |
 | R-26 | M6 | Every case run in every rendering mode that applies: client, static HTML, server render with hydration, lazy route | adds the mode axis | ✅ done: Luca's try-it confirms 715 passes and 133 inapplicable cells; Verify green at eb5a18a, 24 November |
-| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR106 accepted 222/6,328; R-27-10/11's complete local matrix reaches 246/6,328 with seven scoped mutants detected and final PR107 delivery gates pending. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Current upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
+| R-27 | M6 | Individually assessed combined scenarios; approved target at least 6,202 of the fixed 6,328 baseline pairs | adds pair coverage | 🟡 priority: PR108 accepts 261/6,328; R-27-13's complete local matrix reaches 271/6,328 with six meaningful mutants detected and exact-commit delivery gates pending. 5,255 applicable pairs still need evidence. Census complete: 6,328 assessed, zero unassessed, 802 excluded. Upper bound 5,526; qualify every applicable pair under the approved fallback, keeping 98% unmet. [Current evidence](ga-react-interactions.md) |
 | R-28 | M7 | Class components authored in Java: `Component` lifecycle and `PureComponent` | 2 | 🟡 partial: runtime R-28-01 and class authoring R-28-02a merged; native editor qualification and remaining lifecycle/context/options still open |
 | R-29 | M7 | Remaining small surface; split into R-29-01 through R-29-04 below | 9 | 🟡 partial: eight rows merged in PR52 after green local gate and both Verify checks; four scoped mutants killed; cache refresh and deep owner diagnostics remain open |
 | R-29-01 | M7 | Runtime version getters, development owner stacks and the legacy batching callback/return contract | 7 | ✅ done for the bounded utility contract: PR52 merged as 8fdbed0 with green gate/Verify; deep Java diagnostic chains remain explicitly assigned to R-29-04 |
@@ -894,8 +900,10 @@ No broad area-level exclusion or reduction to feature families closes this task.
 | R-27-08 | Repeated custom-hook call slots, queued state/reducer snapshots, Context/store transfer and committed effect ownership | ✅ merged PR104 as bce7b0b after all 41 local steps and both Verify runs. 36 new pairs; 1,193 passes / 223 exclusions / 177 cases, all earlier outcomes unchanged; 193/6,328 total. Two scoped mutants killed with passing baseline and restoration. [Evidence](evidence/composed-hook-interactions.md) |
 | R-27-CENSUS | Individual applicability, observable contracts, counterexamples and required modes for every frozen pair | ✅ merged PR105 as 373ac7d after all 41 local steps and both Verify workflows. All 6,328 pairs assessed: 5,526 applicable and 802 individually excluded; zero unassessed. Every relationship across all 113 frozen features is reviewed. Existing 193 witnesses preserved, zero new pair credit. [Assessment record](evidence/interaction-applicability-census.md) |
 | R-27-09 | Insertion-owned CSS, commit phase ordering, retained callbacks and independent keyed custom-hook lifetimes | ✅ merged PR106 as 9de3d48 after all 41 local steps and both Verify workflows. 29 new pairs, 222/6,328 total; 1,201 passes / 223 exclusions / 178 cases, all earlier outcomes unchanged. Three scoped mutants detected with passing complete baseline/restoration. [Evidence](evidence/insertion-ownership-interactions.md) |
-| R-27-10 | Actual native DevTools labels for committed custom-hook state, Context, stores, effects and geometry | 🟡 twelve new pairs, preserved in the combined 246/6,328 matrix with R-27-11. Native stack-depth defect reproduced and corrected; all 16 focused outcomes and three scoped mutants pass with complete JX baseline/restoration. Final PR107 delivery gates remain required. [Evidence](evidence/hook-inspection-interactions.md) |
-| R-27-11 | Async render snapshots, current functional updates, reverse completion, rejection/recovery and disposable consumers | 🟡 twelve new pairs, 246/6,328 total; 1,217 passes / 223 exclusions / 180 cases, all previous outcomes unchanged. Eight focused outcomes and four compiling assertion-detected mutants pass with complete JX baseline/restoration. Final PR107 delivery gates remain required. [Evidence](evidence/async-snapshot-interactions.md) |
+| R-27-10 | Actual native DevTools labels for committed custom-hook state, Context, stores, effects and geometry | ✅ merged with R-27-11 in PR107 at 512b59fd after all 41 local steps and both CI workflows. Twelve new pairs and a reproduced/corrected native stack-depth defect; 16 focused outcomes and three scoped mutants pass with complete JX baseline/restoration. [Evidence](evidence/hook-inspection-interactions.md) |
+| R-27-11 | Async render snapshots, current functional updates, reverse completion, rejection/recovery and disposable consumers | ✅ merged PR107 at 512b59fd after all 41 local steps and both CI workflows. Twelve new pairs, 246/6,328 total; 1,217 passes / 223 exclusions / 180 cases, all previous outcomes unchanged. Eight focused outcomes and four assertion-detected mutants pass with complete JX baseline/restoration. [Evidence](evidence/async-snapshot-interactions.md) |
+| R-27-12 | Transition-owned selected scenes, urgent state and store edits, Context, committed diagnostics, effects, CSS and DOM policies | ✅ merged PR108 at bede6881 after all 41 local steps and both CI workflows. Fifteen new pairs, 261/6,328 total; 1,225 passes / 223 exclusions / 181 cases, all previous outcomes unchanged. Six compiled mutants are assertion-detected with complete baseline/restoration. [Evidence](evidence/transition-hook-interactions.md) |
+| R-27-13 | Deferred hook snapshots, current urgent inputs, committed preview callbacks, diagnostics, notifications, CSS and DOM staleness | 🟡 ten new pairs, 271/6,328 total; 1,233 passes / 223 exclusions / 182 cases, all earlier outcomes unchanged. All 16 focused React/JX outcomes pass and six compiled mutations are meaningfully detected with full baseline/restoration. Exact-commit delivery gates remain required. [Evidence](evidence/deferred-hook-interactions.md) |
 
 R-27-FUNCTIONAL-HOOKS, 26 November 2026: 🟡 source `8d98bcc` is qualified in the
 focused and complete comparisons on main `99bb84c`. Four named pairs combine callback identity
