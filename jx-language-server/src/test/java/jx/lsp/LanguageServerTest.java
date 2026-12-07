@@ -9,6 +9,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
@@ -83,9 +86,22 @@ class LanguageServerTest {
             session.change(uri, 3, incomplete);
             var completions = session.remote.getTextDocumentService().completion(new CompletionParams(new TextDocumentIdentifier(uri), Positions.position(incomplete, incomplete.length()))).get(5, TimeUnit.SECONDS);
             assertTrue(completions.getLeft().stream().anyMatch(item -> item.getLabel().equals("initial") && item.getDetail().equals("int")));
-            var cancelled = session.remote.getTextDocumentService().completion(new CompletionParams(new TextDocumentIdentifier(uri), Positions.position(incomplete, incomplete.length())));
-            cancelled.cancel(true);
-            assertTrue(cancelled.isCancelled());
+            // Keep the real analysis worker occupied: an already completed response cannot be cancelled.
+            CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+            var barrier = session.analysis.submit(() -> {
+                entered.countDown();
+                try { release.await(); }
+                catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new AssertionError(failure); }
+            });
+            try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS), "Analysis barrier did not start");
+                var cancelled = session.remote.getTextDocumentService().completion(new CompletionParams(new TextDocumentIdentifier(uri), Positions.position(incomplete, incomplete.length())));
+                assertTrue(cancelled.cancel(true), "The deliberately pending protocol request must cancel");
+                assertTrue(cancelled.isCancelled());
+            } finally { release.countDown(); }
+            barrier.get(5, TimeUnit.SECONDS);
+            var afterCancellation = session.remote.getTextDocumentService().completion(new CompletionParams(new TextDocumentIdentifier(uri), Positions.position(incomplete, incomplete.length()))).get(5, TimeUnit.SECONDS);
+            assertTrue(afterCancellation.getLeft().stream().anyMatch(item -> item.getLabel().equals("initial") && item.getDetail().equals("int")));
             session.remote.getTextDocumentService().didClose(new DidCloseTextDocumentParams(new TextDocumentIdentifier(uri)));
             assertEquals(List.of(), session.client.await(d -> uri.equals(d.getUri()) && d.getVersion() == null).getDiagnostics());
             session.remote.shutdown().get(5, TimeUnit.SECONDS);
@@ -333,7 +349,8 @@ class LanguageServerTest {
         final PipedInputStream clientInput = new PipedInputStream(65_536);
         final PipedOutputStream clientOutput;
         final PipedOutputStream serverOutput;
-        final JxLanguageServer server = new JxLanguageServer();
+        final ExecutorService analysis = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("jx-protocol-test-analysis").daemon().factory());
+        final JxLanguageServer server = new JxLanguageServer(() -> {}, analysis);
         final Client client = new Client();
         final EditorServer remote;
         final java.util.concurrent.Future<Void> serverListening;

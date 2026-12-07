@@ -190,3 +190,31 @@ Receipt: `jx-r27-suspense-matrix.log`; preservation audit:
 Exact-commit local and CI delivery gates remain required. The user's unrelated
 `App.jx` edit remains outside delivery. R-27, the fixed 6,202 target and broader
 GA gates remain open.
+
+## Delivery verification and protocol cancellation correction
+
+Initial delivery commit `61369136185c1220e4863f9d228e63765712eed5` passes all
+**41 local Verify steps in 1,271 seconds**, including eight coherent shards and
+321 qualified pairs. Explicit `aggregate --qualify` rejects 321 against 6,202,
+with zero failed pairs. Run `7fdff7ac-71b4-4447-a488-b8c0c177e65a` records source
+`3bf7630435d85a8f65d69e11c0a224f3c80d79fb7d72daf8ad07cb48910aab55` and build
+`67aa429784a2ae8df82d26b5efd4620120c1f48d707cccce50ace3ec22e3e361`.
+
+PR112's push workflow `47815030303` exposes an existing race in
+`LanguageServerTest.realProtocolSharesTypesNavigationAndOriginalSourceDiagnostics`:
+line 88 assumes a completion future is still pending when cancellation occurs.
+A fast already completed response makes `cancel(true)` return false, so asserting
+`isCancelled()` is invalid without controlling the ordering. This is an assertion
+failure, not a timeout. The local language-server source was unchanged by the
+interaction consumer.
+
+The corrected protocol test temporarily holds the actual analysis worker with
+an entered/release latch, sends the real protocol request while work is blocked,
+requires successful cancellation, releases the barrier in `finally`, and checks
+that a subsequent real completion still returns the typed `initial` property.
+The server owns the injected executor; no compiler or protocol implementation is
+mocked. Existing worker cancellation regression checks remain active. All eleven
+tests in `LanguageServerTest` and `CancellationRegressionTest` pass in a
+**3.561-second Maven run**, recorded in `jx-r27-suspense-lsp-cancellation.log`.
+No timeout or retry is added. The updated delivery requires fresh exact-commit
+local and CI gates; the earlier green local receipt cannot authorize its merge.
