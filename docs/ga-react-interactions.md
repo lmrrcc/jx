@@ -115,7 +115,7 @@ zero failed and 802 individually excluded. Six compiled mutants are detected by
 assertions, with passing full JX baseline and restoration. [PR108](https://github.com/lmrrcc/jx/pull/108)
 merged as `bede6881` after all 41 local steps passed in 1,360 seconds and both CI
 workflows passed on `47d718e3`, including all eight shards and `framework`.
-The merged tree is identical to that tested head; **261 is the accepted baseline**.
+The merged tree is identical to that tested head; 261 was accepted at that delivery.
 
 The [R-27-13 deferred hook consumer](evidence/deferred-hook-interactions.md) adds
 ten further assessed contracts. Its complete local matrix passes **1,233 checks,
@@ -123,16 +123,27 @@ ten further assessed contracts. Its complete local matrix passes **1,233 checks,
 case rows and 261 previous witness rows. Current executed coverage is **271/6,328**
 (about **4.28%**), with **5,255 applicable pairs missing evidence**, zero failed
 and 802 individually excluded. All 16 focused outcomes and six meaningful compiled
+mutations pass with complete baseline/restoration. [PR109](https://github.com/lmrrcc/jx/pull/109)
+merged as `ec7ff0fb` after all 41 local steps passed in 1,231 seconds and both CI
+workflows passed on `729db546`, including all eight shards and `framework`.
+The merged tree is identical to that tested head; **271 is the accepted baseline**.
+
+The [R-27-14 action queue consumer](evidence/action-hook-interactions.md) adds eighteen
+additional assessed contracts. Its complete local matrix passes **1,241 checks,
+223 mode exclusions and 183 cases / 1,464 outcomes**, preserving all 182 previous
+case rows and 271 previous witness rows. Current executed coverage is **289/6,328**
+(about **4.57%**), with **5,237 applicable pairs missing evidence**, zero failed
+and 802 individually excluded. All sixteen focused outcomes and eight compiled
 mutations pass with complete baseline/restoration. Exact-commit local and CI
-delivery gates remain required; the accepted baseline remains PR108's 261 pairs.
+delivery gates remain required; the accepted baseline remains PR109's 271 pairs.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 271 |
-| Pairs without qualification, including non-applicable pairs | 6,057 |
-| Pairs still awaiting complete evidence after current exclusions | 5,255 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 289 |
+| Pairs without qualification, including non-applicable pairs | 6,039 |
+| Pairs still awaiting complete evidence after current exclusions | 5,237 |
 | Individually assessed pairs in the completed census | 6,328 |
 | Applicable assessed pairs | 5,526 |
 | Individually non-applicable pairs, retained in the denominator | 802 |

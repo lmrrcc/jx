@@ -1,0 +1,20 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.ActionHook;
+import jx.conformance.ActionHook.Editor;
+import jx.conformance.InteractionStore;
+import jx.conformance.QueueTasks;
+
+@Component
+public final class ActionOwner {
+    public record Props(String name, QueueTasks tasks, InteractionStore source) {}
+    public static View render(Props props) {
+        Editor first = ActionHook.useQueue(props.name() + "-first", 1, props.tasks(), props.source());
+        Editor second = ActionHook.useQueue(props.name() + "-second", 10, props.tasks(), props.source());
+        return <article data-testid={"action-owner-" + props.name()}>
+            <ActionField editor={first} /><ActionField editor={second} />
+        </article>;
+    }
+}
