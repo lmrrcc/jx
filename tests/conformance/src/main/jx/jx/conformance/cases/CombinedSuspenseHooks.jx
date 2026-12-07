@@ -1,0 +1,38 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks;
+import jx.conformance.SnapshotTasks.Request;
+
+@Component
+public final class CombinedSuspenseHooks {
+    private record Resources(SnapshotTasks tasks, InteractionStore source) {}
+    public static View render() {
+        Resources resources = Hooks.useMemo(() -> new Resources(new SnapshotTasks(), new InteractionStore("source", 1)), Dependencies.none());
+        State<Boolean> a = Hooks.useState(true), b = Hooks.useState(true);
+        State<String> audit = Hooks.useState("uninspected");
+        List<Request> requests = List.of(Request.FIRST, Request.PEER, Request.SUPERSEDED, Request.REPLACEMENT,
+                Request.UPDATED, Request.REMOVED, Request.FRESH, Request.FAILED, Request.RECOVER);
+        return <main>
+            <button onClick={event -> resources.source().increment()}>Publish source</button>
+            <button onClick={event -> resources.source().notifyObservers("probe")}>Notify</button>
+            <button onClick={event -> audit.set(resources.tasks().audit() + "; " + resources.source().audit())}>Audit</button>
+            <button onClick={event -> a.set(false)}>Remove alpha</button>
+            <button onClick={event -> a.set(true)}>Restore alpha</button>
+            <button onClick={event -> { a.set(false); b.set(false); }}>Close all</button>
+            <p data-testid="suspended-audit">{audit.value()}</p>
+            {requests.stream().map(request -> <span key={request.name()}>
+                <button onClick={event -> resources.tasks().resolve(request)}>{"Resolve " + request.name()}</button>
+                <button onClick={event -> resources.tasks().reject(request)}>{"Reject " + request.name()}</button>
+            </span>).toList()}
+            {a.value() ? <SuspenseScope name="a" tasks={resources.tasks()} source={resources.source()} /> : null}
+            {b.value() ? <SuspenseScope name="b" tasks={resources.tasks()} source={resources.source()} /> : null}
+        </main>;
+    }
+}
