@@ -1,0 +1,80 @@
+package jx.conformance.cases;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.ReducerState;
+import jx.State;
+import jx.TransitionState;
+import jx.View;
+import jx.conformance.Bench;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks;
+import jx.conformance.SnapshotTasks.Owner;
+import jx.conformance.SnapshotTasks.Request;
+import jx.conformance.SuspenseHook;
+import jx.conformance.SuspenseHook.Policy;
+import jx.conformance.SuspenseHook.Selection;
+import jx.react.React;
+
+@Component
+public final class SuspenseScope {
+    public record Props(String name, SnapshotTasks tasks, InteractionStore source) {}
+    private record Choice(Request request, int delta, boolean transition) {
+        private Choice {
+            Objects.requireNonNull(request);
+            if (delta < 1 || delta > 9) throw new IllegalArgumentException("Invalid selected delta");
+        }
+    }
+    public static View render(Props props) {
+        String name = props.name();
+        Owner owner = Hooks.useMemo(() -> props.tasks().owner(name), Dependencies.of(props.tasks(), name));
+        State<Boolean> ready = Hooks.useState(false);
+        Hooks.useEffect(() -> { owner.activate(); ready.set(true); return owner::dispose; }, Dependencies.of(owner));
+        ReducerState<Selection, Selection> selection = Hooks.useReducer((previous, next) -> next, null);
+        State<String> draft = Hooks.useState(name.equals("a") ? "1" : "10");
+        State<String> display = Hooks.useState("inline-block");
+        State<Integer> epoch = Hooks.useState(0);
+        TransitionState transition = Hooks.useTransition();
+        Consumer<Choice> next = choice -> {
+            String amount = draft.value();
+            if (!amount.matches("[0-9]{1,2}") || Integer.parseInt(amount) > 20)
+                throw new IllegalArgumentException("Invalid suspended amount");
+            Policy policy = new Policy(name.equals("a") ? "alpha" : "beta", choice.delta());
+            Selection selected = new Selection(choice.request(), policy, amount, owner.begin(choice.request()));
+            Bench.log("suspended command " + choice.request() + "|" + policy.name() + ":" + policy.delta() + "|" + amount);
+            if (choice.transition()) transition.start(() -> selection.dispatch().accept(selected));
+            else selection.dispatch().accept(selected);
+        };
+        Selection current = selection.value();
+        return <article data-testid={"suspended-scope-" + name} aria-busy={transition.pending()}>
+            <input aria-label={name + " request amount"} value={draft.value()} maxLength={2}
+                onChange={event -> draft.set(event.targetValue())} />
+            <button disabled={!ready.value()} onClick={event -> next.accept(new Choice(
+                name.equals("a") ? Request.FIRST : Request.PEER, name.equals("a") ? 2 : 5, false))}>{"Mount " + name}</button>
+            {name.equals("a") ? <>
+                <button onClick={event -> next.accept(new Choice(Request.SUPERSEDED, 4, true))}>Transition old</button>
+                <form onSubmit={event -> { event.preventDefault(); next.accept(new Choice(Request.REPLACEMENT, 6, true)); }}>
+                    <button type="submit">Select request</button>
+                </form>
+                <button onClick={event -> next.accept(new Choice(Request.UPDATED, 7, false))}>Hide urgently</button>
+                <button onClick={event -> display.set("grid")}>Change display</button>
+                <button onClick={event -> next.accept(new Choice(Request.REMOVED, 8, true))}>Select removal</button>
+                <button onClick={event -> next.accept(new Choice(Request.FRESH, 4, false))}>Mount fresh</button>
+                <button onClick={event -> next.accept(new Choice(Request.FAILED, 8, false))}>Select failure</button>
+                <button onClick={event -> {
+                    next.accept(new Choice(Request.RECOVER, 9, false)); epoch.update(previous -> previous + 1);
+                }}>Reset alpha</button>
+            </> : null}
+            <p data-testid={"suspended-pending-" + name}>{Boolean.toString(transition.pending())}</p>
+            {current == null ? null : SuspenseHook.POLICY.provide(current.policy(), <section key={epoch.value()}>
+                {React.boundary(React.suspense(
+                    <p role="status" aria-label={"Loading " + name} data-testid={"fallback-" + name}>{"Loading " + name}</p>,
+                    <SuspenseScene name={name} selection={current} source={props.source()} display={display.value()} owner={owner} />),
+                    error -> <p role="alert">{error.getMessage()}</p>)}
+            </section>)}
+        </article>;
+    }
+}

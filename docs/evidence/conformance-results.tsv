@@ -62,6 +62,7 @@ combined-reducer-identity	pass	pass	pass	pass	pass	pass	pass	pass
 combined-resource-hydration	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-server-stream	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
 combined-store-events	pass	pass	pass	pass	pass	pass	pass	pass
+combined-suspense-hooks	pass	pass	pass	pass	pass	pass	pass	pass
 combined-transition-cancel	pass	pass	pass	pass	pass	pass	pass	pass
 combined-transition-hooks	pass	pass	pass	pass	pass	pass	pass	pass
 component-clones	pass	pass	pass	pass	pass	pass	pass	pass

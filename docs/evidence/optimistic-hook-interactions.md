@@ -144,6 +144,33 @@ the preserved user edit. Inventory:
 Receipt: `jx-r27-optimistic-matrix.log`; preservation audit:
 `jx-r27-optimistic-golden-audit.java`.
 
-Exact-commit local and CI delivery gates remain required. The user's unrelated
-`App.jx` edit remains outside delivery. R-27, the fixed 6,202 target and broader
-GA gates remain open.
+The exact delivery commit `94ff91e717d1fd0af5bb7ed0d0b6f898a5b5c46a` passes all
+**41 local Verify steps in 1,257 seconds** in a clean detached worktree; its gated
+push succeeds. The eight coherent shards confirm all 1,472 outcomes and the same
+**306 qualified, 5,220 missing, zero failed and 802 individually excluded** pairs.
+Explicit `Conformance.java aggregate --qualify` fails solely because 306 is below
+the fixed target 6,202. Logs: `jx-r27-optimistic-push.log` and
+`jx-r27-optimistic-98-gate.log`.
+
+Exact local receipt: run `70df934b-b738-4773-9469-aaa0d15e7782`, source
+`4b7ea0ffb3648d6e5c7447edc684c001e3a1210353bd913d6551d834884f5d33`, inventory
+`422e2a31e2b3130e3b2ffefcb779bade7404fc69d1920c2dd13738890c3d5dcf`, tools
+`95b218cdef0cf837606fe8dcce7be24840451a0fb26bee903f01403d28ca47d1`, build
+`ef8e2de4906048f2ce2a53bb3bd56ac4b9eaa86c5374cddba15e501de58463ce`.
+[PR111](https://github.com/lmrrcc/jx/pull/111) merged as
+`20efa755106fe213936e3baa53299b16eae270f5` at 10:38:19 UTC. Both exact-head CI
+workflows pass, including build, all eight shards and `framework`:
+[push 47796315055](https://github.com/lmrrcc/jx/actions/runs/47796315055) and
+[PR 47796424470](https://github.com/lmrrcc/jx/actions/runs/47796424470). The downloaded
+PR receipt matches the local source digest, inventory and every count. Its run is
+`859b4655-ec93-438b-b91f-6b0b7dcf0af5`, test merge
+`f3405bfad126fb593e7dc4724c4f4450d059ad6e`, tools
+`f2bf4ad9269d56e16d13f0ef64e0eef66528f16fc988244e22c2d3dc90984eaf` and build
+`76ce3ad25ae9c85eef0747f27e2b6917b6a9bb2c3956264c05cfed642a9ea37a`.
+
+The merged tree and tested head are identical:
+`78062a8f92f1647a6bba0d4f079e14dc6a00264c`. Both ancestry checks and the empty
+tree diff pass. All sixteen current edits, including the next Suspense consumer
+and the user's unrelated `App.jx`, retain their SHA-256 through branch handoff.
+Only main and the next work branch remain locally. R-27, the fixed 6,202 target
+and broader GA gates remain open.

@@ -137,24 +137,38 @@ and 802 individually excluded. All sixteen focused outcomes and eight compiled
 mutations pass with complete baseline/restoration. [PR110](https://github.com/lmrrcc/jx/pull/110)
 merged as `c4d3e771` after all 41 local Verify steps passed in 1,320 seconds and
 both CI workflows passed on `17d7abd0`, including all eight shards and `framework`.
-Its merged tree is identical to the tested head; **289 is the accepted baseline**.
+Its merged tree is identical to the tested head.
 
 The [R-27-15 optimistic projection consumer](evidence/optimistic-hook-interactions.md)
 adds seventeen further assessed contracts. Its complete local matrix passes
 **1,249 checks, 223 mode exclusions and 184 cases / 1,472 outcomes**, preserving
-all 183 previous case rows and 289 previous witness rows. Current executed coverage
+all 183 previous case rows and 289 previous witness rows. That tranche's coverage
 is **306/6,328** (about **4.84%**), with **5,220 applicable pairs missing evidence**,
 zero failed and 802 individually excluded. All sixteen focused outcomes and eight
-meaningful compiled mutations pass with complete baseline/restoration. Exact-commit
-local and CI delivery gates remain required for this new tranche.
+meaningful compiled mutations pass with complete baseline/restoration.
+[PR111](https://github.com/lmrrcc/jx/pull/111) merged as `20efa755` after all 41 local
+Verify steps passed in 1,257 seconds and both CI workflows passed on `94ff91e7`,
+including all eight shards and `framework`. Its merged tree is identical to the
+tested head; **306 is the accepted baseline**.
+
+The [R-27-16 suspended commitment consumer](evidence/suspense-hook-interactions.md)
+adds fifteen further assessed contracts. Its complete local matrix passes
+**1,257 checks, 223 mode exclusions and 185 cases / 1,480 outcomes**, preserving
+all 184 previous case rows and 306 previous witness rows. Current executed coverage
+is **321/6,328** (about **5.07%**), with **5,205 applicable pairs missing evidence**,
+zero failed and 802 individually excluded. The sixteen initial focused outcomes
+and eight refined outcomes pass. Nine final compiled mutants are assertion-detected
+with complete baseline/restoration; an initial survivor and unusable locator
+failure are documented without credit. Exact-commit local and CI delivery gates
+remain required for the Suspense tranche.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 306 |
-| Pairs without qualification, including non-applicable pairs | 6,022 |
-| Pairs still awaiting complete evidence after current exclusions | 5,220 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 321 |
+| Pairs without qualification, including non-applicable pairs | 6,007 |
+| Pairs still awaiting complete evidence after current exclusions | 5,205 |
 | Individually assessed pairs in the completed census | 6,328 |
 | Applicable assessed pairs | 5,526 |
 | Individually non-applicable pairs, retained in the denominator | 802 |

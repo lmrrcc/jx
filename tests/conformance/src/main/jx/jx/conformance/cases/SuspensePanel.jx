@@ -1,0 +1,18 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.View;
+import jx.conformance.SuspenseHook.Editor;
+
+@Component
+public final class SuspensePanel {
+    public record Props(Editor editor) {}
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        return <div id={editor.id()} data-testid={editor.name()} data-width={editor.quote().width()}>
+            <p data-testid={editor.name() + "-quote"}>{editor.quote().text()}</p>
+            <p data-testid={editor.name() + "-geometry"}>{editor.geometry()}</p>
+            <button onClick={event -> editor.increment().run()}>{"Increment " + editor.name()}</button>
+        </div>;
+    }
+}

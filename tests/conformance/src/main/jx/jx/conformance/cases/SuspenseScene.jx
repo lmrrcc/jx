@@ -1,0 +1,31 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.Style;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.SnapshotTasks.Outcome;
+import jx.conformance.SnapshotTasks.Owner;
+import jx.conformance.SuspenseHook;
+import jx.conformance.SuspenseHook.Editor;
+import jx.conformance.SuspenseHook.Selection;
+
+@Component
+public final class SuspenseScene {
+    public record Props(String name, Selection selection, InteractionStore source, String display, Owner owner) {}
+    public static View render(Props props) {
+        Editor first = SuspenseHook.useCommitted(props.name() + "-first", props.selection(), props.source());
+        Editor second = SuspenseHook.useCommitted(props.name() + "-second", props.selection(), props.source());
+        Outcome outcome = Hooks.use(props.selection().operation().consumer());
+        if (outcome.request() != props.selection().request()) throw new IllegalStateException("Mismatched suspended result");
+        Hooks.useEffect(() -> { props.owner().finish(props.selection().operation()); return null; },
+                Dependencies.of(props.owner(), props.selection()));
+        return <section data-testid={"suspended-" + props.name()}
+            style={Style.create().property("display", props.display()).property("minWidth", 280)}
+            aria-description={"Selected " + props.selection().request().name()}>
+            <SuspensePanel editor={first} /><SuspensePanel editor={second} />
+        </section>;
+    }
+}
