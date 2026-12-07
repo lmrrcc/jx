@@ -1,6 +1,6 @@
 # JX general availability roadmap
 
-Version: **0.5 — interaction campaign**, 6 December 2026. Original plan: 19 November 2026.
+Version: **0.5 — interaction campaign**, 7 December 2026. Original plan: 19 November 2026.
 Original evidence baseline: repository commit `78c9836`; IntelliJ 0.3.2, VS Code 0.2.0,
 Java 25, TeaVM 0.16.0, React/React DOM 19.3.1. These are observed pins, not a
 promise to freeze upstream dependencies for a year.
@@ -57,7 +57,12 @@ with complete passing baseline/restoration runs. The
 merge at `bede6881`, after all 41 local steps and both exact-head CI workflows
 passed. R-27-13's complete local matrix reaches **271/6,328**, adding ten deferred
 hook pairs with every previous result unchanged. Six meaningful compiled mutations
-have passing full baseline/restoration; exact-commit delivery gates remain required. The
+have passing full baseline/restoration. [PR109](https://github.com/lmrrcc/jx/pull/109)
+accepts this matrix, merged as `ec7ff0fb` after all 41 local steps and both CI
+workflows passed on `729db546`. The action queue tranche's complete local matrix
+reaches **289/6,328**, adding eighteen assessed contracts with every previous
+result unchanged. Eight compiled mutations are assertion-detected with complete
+baseline/restoration; exact-commit delivery gates remain required. The
 [complete applicability census](evidence/interaction-applicability-census.md)
 assesses every pair: 5,526 applicable and 802 individually excluded. Exclusions
 remain in the denominator, so the maximum is 87.33%, below the 98% target.
@@ -78,9 +83,9 @@ in the [execution register](ga-execution.md) has an explicit status.
 
 Latest sparse compiler acceptance: **✅ R-28-03h4 merged in PR87 as `4e41b15`**, after all 20 local gate steps passed in 551 seconds and both Verify checks passed on `5b7714c`. The integration passes **218 JVM, 47 runtime and 1,017 conformance checks / 223 exclusions / 155 cases**. Only the sparse row changes; prior rows and **62/6,328** pairs remain. Normal explicit checkpoint codecs remain admitted; Pure checkpoints and native IDE remain separate. The earlier mutation retains its recorded source scope.
 
-Latest compiler acceptance: **✅ R-28-03h2b legacy `.jx` authoring merged in PR86 as `50388f5`**, after all 20 local gate steps passed in 512 seconds and both Verify checks passed on `0beb087`. The integration passes **213 JVM, 47 runtime and 1,009 conformance checks /223 exclusions /154 cases**. Only the new authoring row changes; prior rows and **62/6,328** interaction pairs remain. The earlier compiler mutation retains its recorded scope; native IDE qualification and remaining class options are separate.
+Latest compiler acceptance: **✅ R-28-03h2b legacy `.jx` authoring merged in PR86 as `50388f5`**, after all 20 local gate steps passed in 512 seconds and both Verify checks passed on `0beb087`. The integration passes **213 JVM, 47 runtime and 1,009 conformance checks / 223 exclusions /154 cases**. Only the new authoring row changes; prior rows and **62/6,328** interaction pairs remain. The earlier compiler mutation retains its recorded scope; native IDE qualification and remaining class options are separate.
 
-Latest class-runtime acceptance: **✅ R-28-03h2a merged in PR85 as `51c0acb`**, after all 20 local gate steps passed in 425 seconds and both Verify checks passed on `d1899eb`. The integration passes **210 JVM, 47 runtime and 1,001 conformance checks /223 exclusions /153 cases**. Four new legacy cases preserve the existing **62/6,328** interaction result. Compiler declaration discovery, native IDE qualification and broader hot ownership remain separate; historical mutation results retain their original scope. See the [contract and evidence](evidence/class-legacy-lifecycles.md).
+Latest class-runtime acceptance: **✅ R-28-03h2a merged in PR85 as `51c0acb`**, after all 20 local gate steps passed in 425 seconds and both Verify checks passed on `d1899eb`. The integration passes **210 JVM, 47 runtime and 1,001 conformance checks / 223 exclusions /153 cases**. Four new legacy cases preserve the existing **62/6,328** interaction result. Compiler declaration discovery, native IDE qualification and broader hot ownership remain separate; historical mutation results retain their original scope. See the [contract and evidence](evidence/class-legacy-lifecycles.md).
 
 Latest artifact-consumer acceptance: **✅ M1-30 merged in PR84 as `20267ab`**, after all 20 local gate steps passed in 503 seconds and both Verify checks passed on `1551e80`. An independent Java/.jx consumer resolves all 429 Maven artifacts from a frozen file repository into an empty cache, rebuilds offline and passes Chrome. Integrated **206 JVM, 47 runtime, 975 conformance checks/217 exclusions and four real hot workflows** pass. Publisher/npm provisioning, signing and supported public artifact release remain separate.
 
@@ -217,7 +222,7 @@ native editor qualification and class hot checkpoints are still open.
 | Work | Flag | Remaining acceptance |
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
-| React parity track / GA-18 | 🟡 Partial | PR108 accepts 261/6,328; R-27-13's complete local matrix reaches 271/6,328 with six meaningful mutations detected and exact-commit delivery gates pending. There are 5,255 applicable pairs awaiting evidence and 802 justified exclusions; every applicable pair must be qualified under the approved fallback. Remaining API/options, class qualifications, Flight, browser/platform and final parity gates stay separate. [Current totals](ga-react-interactions.md). |
+| React parity track / GA-18 | 🟡 Partial | PR109 accepts 271/6,328; R-27-14's complete local matrix reaches 289/6,328 with eight meaningful mutations detected and exact-commit delivery gates pending. There are 5,237 applicable pairs awaiting evidence and 802 justified exclusions; every applicable pair must be qualified under the approved fallback. Remaining API/options, class qualifications, Flight, browser/platform and final parity gates stay separate. [Current totals](ga-react-interactions.md). |
 | R-28 Java class runtime | 🟡 Partial | Runtime, direct authoring and lifecycle slices are joined by nullable state, native defaults and the bounded checkpoint journal through PR74 after green gates and both Verify checks. The latest integrated bench passes 975 checks and the runtime suite passes 39. Native editor qualification, remaining class options, Pure/hidden checkpoints, complete incoming ownership and candidate preflight remain open. |
 | R-31-01 responsive preload options | ✅ Done | PR #59 merged as a805810 after the 15-step gate and both Verify checks; integrated 903-check bench and both targeted mutants pass. Chrome evidence only; the broader R-31 parity gate remains open. |
 | R-16 actions | ✅ Done | The `useFormState` alias and its bench case were added on 23 November 2026. |

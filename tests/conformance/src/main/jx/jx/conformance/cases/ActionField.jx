@@ -1,0 +1,45 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Style;
+import jx.View;
+import jx.conformance.ActionHook.Editor;
+import jx.conformance.QueueTasks.Request;
+
+@Component
+public final class ActionField {
+    public record Props(Editor editor) {}
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        boolean valid = editor.receipt().result().valid();
+        List<Request> requests = switch (editor.name()) {
+            case "a-first" -> List.of(Request.FIRST, Request.SECOND, Request.INVALID, Request.VALID,
+                    Request.FAILED, Request.REJECTED_QUEUED, Request.RECOVER);
+            case "a-second" -> List.of(Request.REMOVED, Request.DISPOSED_QUEUED, Request.FRESH);
+            case "b-second" -> List.of(Request.PEER);
+            default -> List.of();
+        };
+        return <form action={editor.action().action()} data-testid={"action-" + editor.name()}
+                aria-busy={editor.action().pending()}>
+            <label htmlFor={editor.id() + "-field"}>{editor.name() + " amount"}</label>
+            <input id={editor.id() + "-field"} name="amount" value={editor.draft()} maxLength={3}
+                aria-invalid={!valid} aria-describedby={valid ? null : editor.id() + "-error"}
+                onChange={event -> editor.edit().accept(event.targetValue())} />
+            {valid ? null : <p id={editor.id() + "-error"} data-testid={"action-" + editor.name() + "-error"}>
+                Amount must be between 0 and 20</p>}
+            <p data-testid={"action-" + editor.name() + "-draft"}>{editor.draft() + ":" + editor.count()}</p>
+            <p data-testid={"action-" + editor.name() + "-current"}>{editor.current()}</p>
+            <div id={editor.id()} data-width={editor.receipt().width()}
+                data-testid={"action-" + editor.name() + "-result"}
+                style={valid ? Style.create().property("marginLeft", editor.receipt().result().total()) : Style.create()}>
+                {editor.receipt().text()}</div>
+            <p data-testid={"action-" + editor.name() + "-geometry"}>{editor.geometry()}</p>
+            <button type="button" onClick={event -> editor.reduce().run()}>Dispatch draft</button>
+            <button type="button" disabled={editor.action().pending() || !valid}
+                onClick={event -> editor.export().run()}>Export receipt</button>
+            {requests.stream().map(request -> <button key={request.name()} type="submit" name="request"
+                value={request.name()} disabled={!editor.ready()}>Queue {request.name()}</button>).toList()}
+        </form>;
+    }
+}

@@ -149,6 +149,35 @@ the preserved user edit. Its inventory digest is
 `1a8b2683714167fffd8809aeeefdc849b2d93531e42768434747e2e1ffc2f94d`.
 Receipt: `jx-r27-deferred-matrix.log`.
 
-Exact-commit local and CI delivery gates remain required. The unrelated `App.jx`
-edit stays outside the delivery commit. R-27, the explicit 98% target and broader
-GA gates remain open.
+## Accepted delivery
+
+[PR109](https://github.com/lmrrcc/jx/pull/109) merged on 7 December as
+`ec7ff0fbc456102f496fd06aad05af515de25239`. The tested head was
+`729db5462a02f33b209f696ebf1637c2654030e0`; both trees are
+`44da7053af5a9c0a81ee60b954cbdc833b3970b0`. All **41 local Verify steps pass
+in 1,231 seconds**, followed by green [push Verify](https://github.com/lmrrcc/jx/actions/runs/47772072106)
+and [PR Verify](https://github.com/lmrrcc/jx/actions/runs/47772443953), including
+all eight shards and `framework`.
+
+The local exact-commit run is `1ca4072d-eb73-4929-b34f-3552a3157a13`, source
+`51a300de9aab0a802cb85baf83fc48948c66523b25527ac5ede34e5f33c8816f`, unchanged
+inventory `891e5fabb44e78b97540a7f9b6c7fffddb8776ae4e154232b75b455271e268a5`,
+tools `95b218cdef0cf837606fe8dcce7be24840451a0fb26bee903f01403d28ca47d1`
+and build `6e5197c6cb8532691a88965fa35eddb56f1f6c75ac89363661b3831d252dd1ce`.
+The CI report has the same source, inventory and 271 qualified / 5,255 missing /
+zero failed / 802 excluded counts. Its test merge is
+`ddac3772dafb1626c5c5cc1fb003cde7f27fd197`, run
+`d43849e8-5054-4dd1-80cb-f32d7e9c5bde`, tools
+`f2bf4ad9269d56e16d13f0ef64e0eef66528f16fc988244e22c2d3dc90984eaf` and build
+`6d6f6d3c2284aa76c9a3f721858ec61b0d775ac316aad3471e7112503e22031f`.
+
+An earlier exact-commit local run failed three existing native lazy tests during
+documented macOS suspension. Its artifacts remain separate. All three unchanged
+tests subsequently passed in isolation, followed by the complete gate above with
+original individual deadlines and zero retries. Receipts:
+`jx-r27-deferred-push-confirmation.log` and `jx-r27-deferred-gate-diagnosis.md`.
+
+The explicit 98% aggregation of the successful complete run correctly fails solely
+because 271 remains below 6,202 (`jx-r27-deferred-98-gate.log`). The unrelated
+`App.jx` edit stays outside the delivered commit. R-27 and broader GA gates remain
+open; 271 is the accepted intermediate baseline.
