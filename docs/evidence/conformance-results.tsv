@@ -65,6 +65,7 @@ combined-store-events	pass	pass	pass	pass	pass	pass	pass	pass
 combined-suspense-hooks	pass	pass	pass	pass	pass	pass	pass	pass
 combined-transition-cancel	pass	pass	pass	pass	pass	pass	pass	pass
 combined-transition-hooks	pass	pass	pass	pass	pass	pass	pass	pass
+combined-use-resources	pass	pass	pass	pass	pass	pass	pass	pass
 component-clones	pass	pass	pass	pass	pass	pass	pass	pass
 conditional	pass	pass	pass	pass	pass	pass	pass	pass
 context-nested	pass	pass	pass	pass	pass	pass	pass	pass
@@ -178,6 +179,7 @@ transition-pending	pass	pass	pass	pass	pass	pass	pass	pass
 transition-promise	pass	pass	pass	pass	pass	pass	pass	pass
 uncontrolled-inputs	pass	pass	pass	pass	pass	pass	pass	pass
 unknown-case	pass	pass	n/a	n/a	n/a	n/a	n/a	n/a
+use-context-selection	pass	pass	pass	pass	pass	pass	pass	pass
 use-id	pass	pass	pass	pass	pass	pass	pass	pass
 use-promise	pass	pass	n/a	n/a	pass	pass	pass	pass
 view-transition	pass	pass	pass	pass	pass	pass	pass	pass

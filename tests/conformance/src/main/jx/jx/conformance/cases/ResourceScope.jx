@@ -1,0 +1,68 @@
+package jx.conformance.cases;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.TransitionState;
+import jx.View;
+import jx.conformance.Bench;
+import jx.conformance.InteractionStore;
+import jx.conformance.ResourceTasks;
+import jx.conformance.ResourceTasks.Capture;
+import jx.conformance.ResourceTasks.Owners;
+import jx.conformance.ResourceTasks.Pair;
+import jx.conformance.ResourceTasks.Policy;
+import jx.conformance.ResourceTasks.Request;
+import jx.conformance.ResourceTasks.Selection;
+import jx.react.React;
+
+@Component
+public final class ResourceScope {
+    public record Props(String name, ResourceTasks tasks, InteractionStore source) {}
+    private record Choice(Request request, boolean transitioned) {
+        private Choice { Objects.requireNonNull(request); }
+    }
+    public static View render(Props props) {
+        String name = props.name();
+        Owners owners = Hooks.useMemo(() -> props.tasks().owners(name), Dependencies.of(name, props.tasks()));
+        State<Boolean> ready = Hooks.useState(false);
+        Hooks.useEffect(() -> { owners.activate(); ready.set(true); return owners::dispose; }, Dependencies.of(owners));
+        State<Policy> policy = Hooks.useStateLazy(() -> new Policy(name.equals("a") ? "alpha" : "beta", name.equals("a") ? 2 : 5, true));
+        State<String> draft = Hooks.useState(name.equals("a") ? "1" : "10");
+        State<Pair> current = Hooks.useState((Pair) null);
+        State<Integer> epoch = Hooks.useState(0);
+        TransitionState transition = Hooks.useTransition();
+        Consumer<Choice> select = Hooks.useCallback(choice -> {
+            Capture capture = new Capture(policy.value(), draft.value());
+            Pair selected = new Pair(owners.first().begin(choice.request(), capture), owners.second().begin(choice.request(), capture));
+            Bench.log("resource command " + choice.request() + "|" + policy.value().label() + ":" + policy.value().delta() + "|" + draft.value());
+            if (choice.transitioned()) transition.start(() -> current.set(selected)); else current.set(selected);
+        }, Dependencies.of(owners, policy.value(), draft.value(), transition.starter()));
+        Selection selection = Hooks.useMemo(() -> current.value() == null ? null : new Selection(current.value()), Dependencies.of(current.value()));
+        return <article data-testid={"resource-scope-" + name} aria-busy={transition.pending()}>
+            <input aria-label={name + " resource amount"} value={draft.value()} maxLength={2} onChange={event -> draft.set(event.targetValue())} />
+            <p data-testid={"resource-policy-" + name}>{policy.value().label() + ":" + policy.value().delta()}</p>
+            <button disabled={!ready.value()} onClick={event -> select.accept(new Choice(name.equals("a") ? Request.FIRST : Request.PEER, false))}>{"Mount " + name}</button>
+            {name.equals("a") ? <>
+                <button onClick={event -> policy.set(new Policy("alpha", 4, true))}>Policy old</button>
+                <button onClick={event -> policy.set(new Policy("alpha", 6, false))}>Policy selected</button>
+                <button onClick={event -> policy.set(new Policy("alpha", 7, true))}>Policy styled</button>
+                <button onClick={event -> select.accept(new Choice(Request.OLD, true))}>Select old</button>
+                <form onSubmit={event -> { event.preventDefault(); select.accept(new Choice(Request.SELECTED, true)); }}><button type="submit">Submit resource</button></form>
+                <button onClick={event -> select.accept(new Choice(Request.AFTER_STYLE, true))}>Select styled</button>
+                <button onClick={event -> select.accept(new Choice(Request.REMOVED, true))}>Select removal</button>
+                <button onClick={event -> select.accept(new Choice(Request.FRESH, false))}>Mount fresh</button>
+                <button onClick={event -> select.accept(new Choice(Request.FAILED, false))}>Select failure</button>
+                <button onClick={event -> { select.accept(new Choice(Request.RECOVER, false)); epoch.update(previous -> previous + 1); }}>Reset alpha</button>
+            </> : null}
+            {selection == null ? null : <section key={epoch.value()}>
+                {React.boundary(React.suspense(<p role="status" data-testid={"resource-fallback-" + name}>{"Loading " + name}</p>,
+                    <ResourceScene name={name} selection={selection} owners={owners} source={props.source()} />),
+                    error -> <p role="alert">{error.getMessage()}</p>)}
+            </section>}
+        </article>;
+    }
+}

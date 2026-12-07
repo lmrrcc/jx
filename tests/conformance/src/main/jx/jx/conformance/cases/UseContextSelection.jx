@@ -1,0 +1,26 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+
+@Component
+public final class UseContextSelection {
+    public static View render() {
+        State<String> policy = Hooks.useState("alpha"), other = Hooks.useState("same");
+        State<Boolean> a = Hooks.useState(true), b = Hooks.useState(true);
+        return <main>
+            <button onClick={event -> a.update(previous -> !previous)}>Toggle a</button>
+            <button onClick={event -> b.update(previous -> !previous)}>Toggle b</button>
+            <button onClick={event -> policy.set(null)}>Explicit null</button>
+            <button onClick={event -> policy.set("same")}>Match defaults</button>
+            <button onClick={event -> policy.set("alpha-new")}>Replace alpha</button>
+            <button onClick={event -> other.set("other")}>Replace independent</button>
+            {UseContextReader.INDEPENDENT.provide(other.value(), UseContextReader.PRIMARY.provide("outer", <>
+                {UseContextReader.PRIMARY.provide(policy.value(), <UseContextReader name="a" enabled={a.value()} />)}
+                {UseContextReader.PRIMARY.provide("beta", <UseContextReader name="b" enabled={b.value()} />)}
+            </>))}
+        </main>;
+    }
+}

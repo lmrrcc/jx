@@ -1,0 +1,23 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Style;
+import jx.View;
+import jx.conformance.ResourceHook.Editor;
+
+@Component
+public final class ResourcePanel {
+    public record Props(Editor editor) {}
+    public static View render(Props props) {
+        Editor editor = props.editor();
+        Style style = Style.create().property("paddingLeft", editor.receipt().padding());
+        if (editor.receipt().margin() != null) style = style.property("marginLeft", editor.receipt().margin());
+        return <section id={editor.id()} data-testid={editor.name()} data-width={editor.view().width()} style={style}
+            aria-description={editor.receipt().request() + "/" + editor.receipt().slot().label() + "/" + editor.receipt().label()}>
+            <p data-testid={editor.name() + "-quote"}>{editor.view().text()}</p>
+            <p data-testid={editor.name() + "-geometry"}>{editor.geometry()}</p>
+            <button onClick={event -> editor.increment().run()}>{"Increment " + editor.name()}</button>
+            <button onClick={event -> editor.add().run()}>{"Add " + editor.name()}</button>
+        </section>;
+    }
+}

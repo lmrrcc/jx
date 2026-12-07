@@ -1,0 +1,25 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Style;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.ResourceHook;
+import jx.conformance.ResourceHook.Editor;
+import jx.conformance.ResourceTasks.Owners;
+import jx.conformance.ResourceTasks.Selection;
+
+@Component
+public final class ResourceScene {
+    public record Props(String name, Selection selection, Owners owners, InteractionStore source) {}
+    public static View render(Props props) {
+        Selection selection = props.selection();
+        Editor first = ResourceHook.useReceipt(props.name() + "-first", selection.first(), selection.firstPromise(),
+                props.owners().first(), props.source());
+        Editor second = ResourceHook.useReceipt(props.name() + "-second", selection.second(), selection.secondPromise(),
+                props.owners().second(), props.source());
+        return <section data-testid={"resource-scene-" + props.name()} style={Style.create().property("minWidth", 340)}>
+            <ResourcePanel editor={first} /><ResourcePanel editor={second} />
+        </section>;
+    }
+}

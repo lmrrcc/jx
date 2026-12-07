@@ -218,3 +218,15 @@ tests in `LanguageServerTest` and `CancellationRegressionTest` pass in a
 **3.561-second Maven run**, recorded in `jx-r27-suspense-lsp-cancellation.log`.
 No timeout or retry is added. The updated delivery requires fresh exact-commit
 local and CI gates; the earlier green local receipt cannot authorize its merge.
+
+## Acceptance
+
+[PR112](https://github.com/lmrrcc/jx/pull/112) merged as
+`28a6c4d1b3d3eeae464173cecc056f97970687d0` at 14:59:05 UTC on the corrected head
+`35d26d2203a3d3bf99673249ccda177a2c91f22f`. Both exact-head CI workflows pass,
+including build, all eight shards and `framework`:
+[push 47823630247](https://github.com/lmrrcc/jx/actions/runs/47823630247) and
+[PR 47823641988](https://github.com/lmrrcc/jx/actions/runs/47823641988). The merged
+tree and tested head are identical: `2f1cf00b0830dc9645f6748749a00be0d8fe8eef`.
+**321 is the accepted baseline.** R-27, the fixed 6,202 target and broader GA gates
+remain open.
