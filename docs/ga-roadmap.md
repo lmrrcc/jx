@@ -74,7 +74,13 @@ CI workflows passed on `94ff91e7`. The
 **321/6,328** in its complete local matrix, adding fifteen assessed contracts while
 preserving every previous outcome. Nine final compiled mutants are assertion-detected
 with full baseline/restoration; initial rejected candidates receive no credit.
-Exact-commit delivery gates remain required for this new tranche. The
+[PR112](https://github.com/lmrrcc/jx/pull/112) accepts this matrix, merged as
+`28a6c4d1` after both CI workflows passed on `35d26d22`. The
+[selected resource and conditional Context tranche](evidence/use-resource-interactions.md)
+reaches **340/6,328** in its complete local matrix, adding nineteen assessed
+contracts while preserving every previous outcome. Twelve compiled mutants are
+assertion-detected with full baseline/restoration. Exact-commit delivery gates
+remain required for this new tranche. The
 [complete applicability census](evidence/interaction-applicability-census.md)
 assesses every pair: 5,526 applicable and 802 individually excluded. Exclusions
 remain in the denominator, so the maximum is 87.33%, below the 98% target.
@@ -234,7 +240,7 @@ native editor qualification and class hot checkpoints are still open.
 | Work | Flag | Remaining acceptance |
 | --- | --- | --- |
 | GA-01 baseline and GA-02 portfolio inventory | ✅ Done | Maintain evidence as implementation changes. |
-| React parity track / GA-18 | 🟡 Partial | PR111 accepts 306/6,328; R-27-16's complete local matrix reaches 321/6,328 with nine final compiled mutations assertion-detected and exact-commit delivery gates pending. There are 5,205 applicable pairs awaiting evidence and 802 justified exclusions; every applicable pair must be qualified under the approved fallback. Remaining API/options, class qualifications, Flight, browser/platform and final parity gates stay separate. [Current totals](ga-react-interactions.md). |
+| React parity track / GA-18 | 🟡 Partial | PR112 accepts 321/6,328; R-27-17's complete local matrix reaches 340/6,328 with twelve compiled mutations assertion-detected and exact-commit delivery gates pending. There are 5,186 applicable pairs awaiting evidence and 802 justified exclusions; every applicable pair must be qualified under the approved fallback. Remaining API/options, class qualifications, Flight, browser/platform and final parity gates stay separate. [Current totals](ga-react-interactions.md). |
 | R-28 Java class runtime | 🟡 Partial | Runtime, direct authoring and lifecycle slices are joined by nullable state, native defaults and the bounded checkpoint journal through PR74 after green gates and both Verify checks. The latest integrated bench passes 975 checks and the runtime suite passes 39. Native editor qualification, remaining class options, Pure/hidden checkpoints, complete incoming ownership and candidate preflight remain open. |
 | R-31-01 responsive preload options | ✅ Done | PR #59 merged as a805810 after the 15-step gate and both Verify checks; integrated 903-check bench and both targeted mutants pass. Chrome evidence only; the broader R-31 parity gate remains open. |
 | R-16 actions | ✅ Done | The `useFormState` alias and its bench case were added on 23 November 2026. |

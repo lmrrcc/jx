@@ -1,0 +1,38 @@
+package jx.conformance.cases;
+
+import java.util.List;
+import jx.Component;
+import jx.Dependencies;
+import jx.Hooks;
+import jx.State;
+import jx.View;
+import jx.conformance.InteractionStore;
+import jx.conformance.ResourceTasks;
+import jx.conformance.ResourceTasks.Request;
+import jx.conformance.ResourceTasks.Slot;
+
+@Component
+public final class CombinedUseResources {
+    private record Resources(ResourceTasks tasks, InteractionStore source) {}
+    public static View render() {
+        Resources resources = Hooks.useMemo(() -> new Resources(new ResourceTasks(), new InteractionStore("source", 1)), Dependencies.none());
+        State<Boolean> a = Hooks.useState(true), b = Hooks.useState(true);
+        State<String> audit = Hooks.useState("uninspected");
+        return <main>
+            <button onClick={event -> resources.source().increment()}>Publish source</button>
+            <button onClick={event -> resources.source().notifyObservers("probe")}>Notify</button>
+            <button onClick={event -> audit.set(resources.tasks().audit() + "; " + resources.source().audit())}>Audit</button>
+            <button onClick={event -> a.set(false)}>Remove alpha</button>
+            <button onClick={event -> a.set(true)}>Restore alpha</button>
+            <button onClick={event -> { a.set(false); b.set(false); }}>Close all</button>
+            <p data-testid="resource-audit">{audit.value()}</p>
+            {List.of(Request.values()).stream().flatMap(request -> List.of(Slot.values()).stream().map(slot ->
+                <span key={request.name() + "/" + slot.label()}>
+                    <button onClick={event -> resources.tasks().resolve(request, slot)}>{"Resolve " + request.name() + " " + slot.label()}</button>
+                    <button onClick={event -> resources.tasks().reject(request, slot)}>{"Reject " + request.name() + " " + slot.label()}</button>
+                </span>)).toList()}
+            {a.value() ? <ResourceScope name="a" tasks={resources.tasks()} source={resources.source()} /> : null}
+            {b.value() ? <ResourceScope name="b" tasks={resources.tasks()} source={resources.source()} /> : null}
+        </main>;
+    }
+}

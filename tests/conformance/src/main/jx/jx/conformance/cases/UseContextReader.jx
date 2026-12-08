@@ -1,0 +1,30 @@
+package jx.conformance.cases;
+
+import jx.Component;
+import jx.Context;
+import jx.Hooks;
+import jx.ReducerState;
+import jx.State;
+import jx.View;
+
+@Component
+public final class UseContextReader {
+    public static final Context<String> PRIMARY = Hooks.createContext("same");
+    public static final Context<String> INDEPENDENT = Hooks.createContext("same");
+    public record Props(String name, boolean enabled) {}
+    private static String show(String value) { return value == null ? "<null>" : value; }
+    public static View render(Props props) {
+        String stable = Hooks.useContext(PRIMARY);
+        String selected = props.enabled() ? Hooks.use(PRIMARY) : "<skipped>";
+        String separate = props.enabled() ? Hooks.use(INDEPENDENT) : "<skipped>";
+        State<Integer> count = Hooks.useState(0);
+        ReducerState<Integer, Integer> total = Hooks.useReducer(Math::addExact, 0);
+        return <section data-testid={"conditional-" + props.name()}>
+            <p data-testid={props.name() + "-reads"}>{show(stable) + "|" + show(selected) + "|" + show(separate)}</p>
+            <p data-testid={props.name() + "-state"}>{count.value() + "|" + total.value()}</p>
+            <button onClick={event -> { count.update(previous -> previous + 1); total.dispatch().accept(3); }}>
+                {"Increment " + props.name()}
+            </button>
+        </section>;
+    }
+}

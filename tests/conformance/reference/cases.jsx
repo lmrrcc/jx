@@ -37,6 +37,8 @@ import { CombinedDeferredHooks } from './cases/combined-deferred-hooks.jsx';
 import { CombinedActionHooks } from './cases/combined-action-hooks.jsx';
 import { CombinedOptimisticHooks } from './cases/combined-optimistic-hooks.jsx';
 import { CombinedSuspenseHooks } from './cases/combined-suspense-hooks.jsx';
+import { CombinedUseResources } from './cases/combined-use-resources.jsx';
+import { UseContextSelection } from './cases/use-context-selection.jsx';
 import { CombinedDeferredSearch } from './cases/combined-deferred-search.jsx';
 import { UseId } from './cases/use-id.jsx';
 import { ExternalStoreCase } from './cases/external-store.jsx';
@@ -262,6 +264,8 @@ export const cases = {
   'combined-action-hooks': CombinedActionHooks,
   'combined-optimistic-hooks': CombinedOptimisticHooks,
   'combined-suspense-hooks': CombinedSuspenseHooks,
+  'combined-use-resources': CombinedUseResources,
+  'use-context-selection': UseContextSelection,
   'combined-deferred-search': CombinedDeferredSearch,
   'transition-pending': TransitionPending,
   'start-transition': StartTransition,

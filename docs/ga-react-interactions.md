@@ -154,21 +154,33 @@ tested head; **306 is the accepted baseline**.
 The [R-27-16 suspended commitment consumer](evidence/suspense-hook-interactions.md)
 adds fifteen further assessed contracts. Its complete local matrix passes
 **1,257 checks, 223 mode exclusions and 185 cases / 1,480 outcomes**, preserving
-all 184 previous case rows and 306 previous witness rows. Current executed coverage
+all 184 previous case rows and 306 previous witness rows. That tranche's coverage
 is **321/6,328** (about **5.07%**), with **5,205 applicable pairs missing evidence**,
 zero failed and 802 individually excluded. The sixteen initial focused outcomes
 and eight refined outcomes pass. Nine final compiled mutants are assertion-detected
 with complete baseline/restoration; an initial survivor and unusable locator
-failure are documented without credit. Exact-commit local and CI delivery gates
-remain required for the Suspense tranche.
+failure are documented without credit. [PR112](https://github.com/lmrrcc/jx/pull/112)
+merged as `28a6c4d1` after both CI workflows passed on `35d26d22`, including all
+eight shards and `framework`. Its merged tree is identical to the tested head;
+**321 is the accepted baseline**.
+
+The [R-27-17 selected resource and conditional Context consumer](evidence/use-resource-interactions.md)
+adds nineteen further assessed contracts. Its complete local matrix passes
+**1,273 checks, 223 mode exclusions and 187 cases / 1,496 outcomes**, preserving
+all 185 previous case rows and 321 previous witness rows. Current executed coverage
+is **340/6,328** (about **5.37%**), with **5,186 applicable pairs missing evidence**,
+zero failed and 802 individually excluded. All 24 focused outcomes pass. Twelve
+compiled mutants are assertion-detected with complete baseline/restoration, and
+the new Context case also kills the existing framework mutant `use-context-default`.
+Exact-commit local and CI delivery gates remain required for this tranche.
 
 | Measure | Result |
 | --- | --- |
 | Currently supported/equivalent feature IDs | 113 |
 | Candidate unordered pairs among those IDs | 6,328 |
-| Pairs with a passing witness in every declared mode, on both React and JX | 321 |
-| Pairs without qualification, including non-applicable pairs | 6,007 |
-| Pairs still awaiting complete evidence after current exclusions | 5,205 |
+| Pairs with a passing witness in every declared mode, on both React and JX | 340 |
+| Pairs without qualification, including non-applicable pairs | 5,988 |
+| Pairs still awaiting complete evidence after current exclusions | 5,186 |
 | Individually assessed pairs in the completed census | 6,328 |
 | Applicable assessed pairs | 5,526 |
 | Individually non-applicable pairs, retained in the denominator | 802 |
