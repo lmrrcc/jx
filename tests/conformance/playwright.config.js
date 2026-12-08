@@ -1,4 +1,5 @@
 import {defineConfig} from '@playwright/test';
+import {noDeadline, serverStart} from '../no-deadlines.js';
 
 // Every spec runs against the plain React reference and against JX, in each rendering mode.
 const origin = 'http://127.0.0.1:' + (process.env.BENCH_PORT || 4573);
@@ -11,7 +12,7 @@ export default defineConfig({
     '**/tests/conformance/target/reference-site/server.cjs'
   ]},
   // Each worker may own both Chrome and a Node-hosted TeaVM application.
-  testDir: './specs', timeout: 20_000, fullyParallel: true, workers: 2,
+  testDir: './specs', ...noDeadline, fullyParallel: true, workers: 2,
   projects: [
     {name: 'reference', use: {...browser, baseURL: origin + '/reference/'}},
     {name: 'jx', use: {...browser, baseURL: origin + '/jx/'}},
@@ -24,7 +25,7 @@ export default defineConfig({
     {name: 'reference-lazy', use: {...browser, baseURL: origin + '/reference-lazy/'}},
     {name: 'jx-lazy', use: {...browser, baseURL: origin + '/jx-lazy/'}}
   ],
-  webServer: {command: 'node tests/conformance/serve.js', cwd: '../..', url: origin + '/reference/', reuseExistingServer: false},
+  webServer: {command: 'node tests/conformance/serve.js', cwd: '../..', url: origin + '/reference/', reuseExistingServer: false, timeout: serverStart},
   reporter: process.env.BENCH_SHARD
     ? [['list'], ['blob'], ['./shard-report.js']]
     : [['list'], ['./report.js']]

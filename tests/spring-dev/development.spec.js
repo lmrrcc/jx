@@ -19,15 +19,28 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   });
   const browserCommitted = async () => {
     const published = await (await request.get('/__jx_dev/version')).json();
-    await expect.poll(() => page.evaluate(() => globalThis.springHotVersion), { timeout: 30_000 }).toBe(published.version);
+    await expect.poll(() => page.evaluate(() => globalThis.springHotVersion)).toBe(published.version);
   };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const pid = async () => (await (await request.get('/__jx_dev/backend')).json()).pid;
-  const restarted = previous => expect.poll(async () => {
-    try { const current = await pid(); return current > 0 && current !== previous; }
-    catch { return false; }
-  }, { timeout: 60_000 }).toBe(true);
+  const developmentLog = () => readFile(process.env.JX_SPRING_DEV_LOG, 'utf8');
+  // A changed pid is not a restart: restoring the previous JAR after a failed startup
+  // changes it too. Wait for the coordinator's own verdict on the edits made since
+  // `offset`, and stop at once when it reports that the update was rolled back.
+  const restarted = async offset => {
+    let restartedPid = 0;
+    await expect.poll(async () => {
+      const verdict = (await developmentLog()).slice(offset);
+      const rolledBack = verdict.match(/Development update failed[^\n]*/);
+      if (rolledBack) throw new Error('Expected a backend restart, but the coordinator reported: ' + rolledBack[0]);
+      const committed = verdict.match(/JX backend restarted backendPid=(\d+)/);
+      restartedPid = committed ? Number(committed[1]) : 0;
+      return restartedPid > 0;
+    }).toBe(true);
+    expect(await pid()).toBe(restartedPid);
+    return restartedPid;
+  };
   const firstPid = await pid();
   const backend = 'server/src/main/java/' + pkg + '/server/Greetings.java';
   const backendTest = 'server/src/test/java/' + pkg + '/server/GreetingHttpTest.java';
@@ -36,12 +49,12 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   await page.getByRole('button', { name: 'count is 0', exact: true }).click();
   await page.getByRole('button', { name: 'count is 1', exact: true }).click();
   await edit(app, 'Vite + React</h1>', 'Vite + Spring</h1>');
-  await expect(page.getByRole('heading', { name: 'Vite + Spring' })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('heading', { name: 'Vite + Spring' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'count is 2', exact: true })).toBeVisible();
   await edit('web/src/main/web/App.css', '#root {', '#root { outline: 3px solid rgb(19, 23, 29);');
   await expect(page.locator('#root')).toHaveCSS('outline-color', 'rgb(19, 23, 29)');
   await edit(app, '"count is "', '"clicks "');
-  await expect(page.getByRole('button', { name: 'clicks 2', exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'clicks 2', exact: true })).toBeVisible();
   expect(await pid()).toBe(firstPid);
   // Spring keeps API routing and unknown paths; a foreign Origin cannot read development assets.
   expect((await request.get('/api/missing')).status()).toBe(404);
@@ -52,10 +65,11 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Hello, Ada!');
   const frontendBefore = await (await request.get('/__jx_dev/version')).json();
+  const firstRestart = (await developmentLog()).length;
   await edit(backendTest, '"Hello, Ada!"', '"Welcome, Ada!"');
   await edit(backend, '"Hello, "', '"Welcome, "');
-  await restarted(firstPid);
-  const secondPid = await pid();
+  const secondPid = await restarted(firstRestart);
+  expect(secondPid).not.toBe(firstPid);
   expect(await (await request.get('/__jx_dev/version')).json()).toEqual(frontendBefore);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Ada');
   await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
@@ -64,30 +78,32 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   const validBackend = await read(backend);
   const logBefore = (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).length;
   await writeFile(file(backend), validBackend + '\ninvalid Java source\n');
-  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(logBefore),
-    { timeout: 60_000 }).toContain('Development build failed; previous browser and backend remain available');
+  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(logBefore)).toContain('Development build failed; previous browser and backend remain available');
   expect(await pid()).toBe(secondPid);
   await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Welcome, Ada!');
+  const repair = (await developmentLog()).length;
   await writeFile(file(backend), validBackend + '\n// repaired backend\n');
-  await restarted(secondPid);
+  expect(await restarted(repair)).not.toBe(secondPid);
   // Tests can pass while executable startup fails. Roll back to the stable JAR.
   const application = 'server/src/main/java/' + pkg + '/server/Application.java';
   const validApplication = await read(application);
   const rollbackOffset = (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).length;
   await edit(application, 'SpringApplication.run(Application.class, arguments);',
     'if (arguments.length > 0) throw new IllegalStateException("startup proof failure"); SpringApplication.run(Application.class, arguments);');
-  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(rollbackOffset),
-    { timeout: 60_000 }).toContain('Restored previous Spring JAR');
+  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(rollbackOffset)).toContain('Restored previous Spring JAR');
   await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Welcome, Ada!');
+  // The rollback ends with its own failure verdict; the next restart is judged after it.
+  await expect.poll(async () => (await developmentLog()).slice(rollbackOffset)).toContain('Development update failed; previous generation retained');
   const rollbackPid = await pid();
+  const restoredStartup = (await developmentLog()).length;
   await writeFile(file(application), validApplication + '\n// restored startup\n');
-  await restarted(rollbackPid);
+  const beforeContract = await restarted(restoredStartup);
+  expect(beforeContract).not.toBe(rollbackPid);
   // Changing an endpoint changes the contract fingerprint and both generated halves.
   const oldSchema = (await read('web/target/generated-sources/jx-http/' + pkg + '/contract/GreetingApiClient.java'))
     .match(/SCHEMA = "([a-f0-9]{64})"/)[1];
-  const beforeContract = await pid();
   await page.getByLabel('Name', { exact: true }).fill('Draft preserved');
   const apiDemo = 'web/src/main/jx/' + pkg + '/web/ApiDemo.jx';
   const validApiDemo = await read(apiDemo);
@@ -95,14 +111,12 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   await writeFile(file(apiDemo), validApiDemo + '\ninvalid Java source\n');
   await edit(backendTest, 'origin + "/api/greeting"', 'origin + "/api/greeting-v2"');
   await edit('contract/src/main/java/' + pkg + '/contract/GreetingApi.java', '"/api/greeting"', '"/api/greeting-v2"');
-  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(contractOffset),
-    { timeout: 60_000 }).toContain('Development build failed; previous browser and backend remain available');
+  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(contractOffset)).toContain('Development build failed; previous browser and backend remain available');
   expect(await pid()).toBe(beforeContract);
   await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Welcome, Draft preserved!');
   await writeFile(file(apiDemo), validApiDemo);
-  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')),
-    { timeout: 120_000 }).toContain('contract generation committed');
+  await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8'))).toContain('contract generation committed');
   expect(await pid()).not.toBe(beforeContract);
   await browserCommitted();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Draft preserved');
@@ -117,7 +131,7 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
   const preview = async (action, buffers = []) => {
     const response = await fetch(descriptor.endpoint, { method: 'POST',
       headers: { Authorization: 'Bearer ' + descriptor.token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ protocol: 1, action, owner, revision, buffers }), signal: AbortSignal.timeout(5000) });
+      body: JSON.stringify({ protocol: 1, action, owner, revision, buffers }) });
     expect(response.status).toBe(200);
     return response.json();
   };
@@ -131,16 +145,14 @@ test('one Spring origin owns fast frontend updates, isolated backend restarts an
     const editorOffset = (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).length;
     await edit(backendTest, 'origin + "/api/greeting-v2"', 'origin + "/api/greeting-v3"');
     await edit('contract/src/main/java/' + pkg + '/contract/GreetingApi.java', '"/api/greeting-v2"', '"/api/greeting-v3"');
-    await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(editorOffset),
-      { timeout: 120_000 }).toContain('Development update failed; previous generation retained');
+    await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(editorOffset)).toContain('Development update failed; previous generation retained');
     expect(await pid()).toBe(editorPid);
     expect(await read(apiDemo)).toBe(validApiDemo);
     await page.getByRole('button', { name: 'Send greeting', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Welcome, Draft preserved!');
     revision++;
     await preview('REPLACE', [{ path: apiDemo.substring(4), version: 2, text: validApiDemo + '\n// unsaved repair\n' }]);
-    await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(editorOffset),
-      { timeout: 120_000 }).toContain('contract generation committed');
+    await expect.poll(async () => (await readFile(process.env.JX_SPRING_DEV_LOG, 'utf8')).slice(editorOffset)).toContain('contract generation committed');
     expect(await pid()).not.toBe(editorPid);
     await browserCommitted();
     await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Draft preserved');

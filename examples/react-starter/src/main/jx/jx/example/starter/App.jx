@@ -24,7 +24,7 @@ public final class App {
                     <button onClick={event -> count.update(previous -> previous + 1)}>
                         {"count is " + count.value()}
                     </button>
-                    <p>{"Edit "}<code>src/App.jsx</code>{" and save to test HMR"}</p>
+                    <p>{"Edit "}<code>src/App.jx</code>{" and save to test HMR"}</p>
                 </div>
                 <p class="read-the-docs">Click on the Vite and React logos to learn more</p>
             </>

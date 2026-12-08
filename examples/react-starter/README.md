@@ -2,8 +2,9 @@
 
 The classic [Vite React template at v7.2.2](https://github.com/vitejs/vite/tree/v7.2.2/packages/create-vite/template-react),
 with its application behavior authored in Java/JX. CSS and SVG assets are copied
-unchanged from that tag. The original visible `src/App.jsx` instruction is retained
-for visual fidelity; edit `src/main/jx/jx/example/starter/App.jx` instead.
+unchanged from that tag. The visible edit instruction deliberately reads
+`src/App.jx` rather than the template's `src/App.jsx`, because the application is
+authored in JX; the file is `src/main/jx/jx/example/starter/App.jx`.
 
 From the repository root, after installing the framework and npm dependencies:
 

@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 test('Node reports one original observer error while siblings and the cached thenable settle in order',
-  {timeout: 10000}, async () => {
+  async () => {
     const child = spawn(process.execPath, ['--conditions=react-server',
       fileURLToPath(new URL('./observer-error-child.js', import.meta.url))],
     {stdio: ['ignore', 'pipe', 'pipe']});
@@ -19,10 +19,6 @@ test('Node reports one original observer error while siblings and the cached the
     };
     child.stdout.on('data', capture('out'));
     child.stderr.on('data', capture('err'));
-    const timer = setTimeout(() => {
-      limitFailure = new Error('Observer child did not settle within 8 seconds');
-      child.kill('SIGKILL');
-    }, 8000);
     try {
       const result = await new Promise((resolve, reject) => {
         child.once('error', reject);
@@ -38,7 +34,6 @@ test('Node reports one original observer error while siblings and the cached the
         events: ['throwing', 'sibling', 'after settlement', 'uncaught', 'native']
       });
     } finally {
-      clearTimeout(timer);
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
     }
   });

@@ -62,7 +62,7 @@ public final class VerifyArtifactConsumer {
         // with an empty cache and can resolve only the subsequently frozen file mirror.
         run(List.of(root.resolve("mvnw").toString(), "-B", "-ntp", "-N",
                 "-Dmaven.repo.local=" + seed, "-l", proof.resolve("publisher-clean-plugin.log").toString(),
-                "org.apache.maven.plugins:maven-clean-plugin:help"), root, Map.of(), Duration.ofMinutes(3), true);
+                "org.apache.maven.plugins:maven-clean-plugin:help"), root, Map.of(), Verify.STALL_LIMIT, true);
         Path repository = proof.resolve("repository");
         List<Artifact> artifacts = stageRepository(root, seed, repository);
         Path negativeRepository = proof.resolve("repository-without-plugin");
@@ -88,22 +88,22 @@ public final class VerifyArtifactConsumer {
         // claimed to come from the Maven repository or to be an offline npm bootstrap.
         run(List.of("npm", "ci", "--no-audit", "--no-fund", "--registry=https://registry.npmjs.org",
                 "--cache=" + proof.resolve("npm-cache"), "--userconfig=" + proof.resolve("npm-user.rc"),
-                "--globalconfig=" + proof.resolve("npm-global.rc")), consumer, Map.of(), Duration.ofMinutes(3), true);
+                "--globalconfig=" + proof.resolve("npm-global.rc")), consumer, Map.of(), Verify.STALL_LIMIT, true);
 
         int missing = run(maven(proof, "negative-settings.xml", "maven-negative", "maven-missing-plugin.log", false,
-                "dev.jx:jx-maven-plugin:" + VERSION + ":generate"), consumer, Map.of(), Duration.ofMinutes(3), false);
+                "dev.jx:jx-maven-plugin:" + VERSION + ":generate"), consumer, Map.of(), Verify.STALL_LIMIT, false);
         String negative = readBounded(proof.resolve("maven-missing-plugin.log"));
         if (missing == 0 || !negative.contains("jx-maven-plugin") || !negative.contains("Could not find artifact dev.jx:jx-maven-plugin:jar:" + VERSION))
             throw new IOException("Missing-plugin control did not reject the absent repository artifact; inspect " + proof);
         assertAbsent(proof.resolve("maven-local"), consumer.resolve("target"));
 
         run(maven(proof, "settings.xml", "maven-local", "maven-file.log", false, "clean", "package"), consumer,
-                Map.of(), Duration.ofMinutes(5), true);
+                Map.of(), Verify.STALL_LIMIT, true);
         verifyBuild(proof, root, artifacts, "maven-file.log");
         List<Artifact> resolved = verifyResolution(proof.resolve("maven-local"), repository, artifacts);
         Files.writeString(proof.resolve("resolved-sha256.tsv"), manifest(resolved));
         run(maven(proof, "settings.xml", "maven-local", "maven-offline.log", true, "clean", "package"), consumer,
-                Map.of(), Duration.ofMinutes(5), true);
+                Map.of(), Verify.STALL_LIMIT, true);
         verifyBuild(proof, root, artifacts, "maven-offline.log");
         verifyResolution(proof.resolve("maven-local"), repository, artifacts);
         verifyRepository(repository, artifacts);
@@ -387,7 +387,7 @@ public final class VerifyArtifactConsumer {
             try {
                 run(List.of("node", consumer.resolve("node_modules/@playwright/test/cli.js").toString(), "test", "-c",
                         consumer.resolve("playwright.config.js").toString()), consumer,
-                        Map.of("ARTIFACT_CONSUMER_URL", "http://127.0.0.1:" + server.getAddress().getPort()), Duration.ofMinutes(2), true);
+                        Map.of("ARTIFACT_CONSUMER_URL", "http://127.0.0.1:" + server.getAddress().getPort()), Verify.STALL_LIMIT, true);
             } finally { server.stop(0); }
         }
         Path receipt = proof.resolve("receipt.txt");

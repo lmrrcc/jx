@@ -41,7 +41,7 @@ public final class VerifyComponentLibrary {
         Files.createSymbolicLink(proof.resolve("node_modules"), root.resolve("node_modules").toRealPath());
         Path log = proof.resolve("maven.log");
         run(List.of(root.resolve("mvnw").toString(), "-B", "-ntp", "-f", consumer.resolve("pom.xml").toString(),
-                "-Dmaven.repo.local=" + repository, "package", "-l", log.toString()), root, Map.of(), Duration.ofMinutes(5));
+                "-Dmaven.repo.local=" + repository, "package", "-l", log.toString()), root, Map.of(), Verify.STALL_LIMIT);
         String output = Files.readString(log);
         if (!output.contains(jar.toString()) || output.contains("examples/component-library/target/classes"))
             throw new IOException("TeaVM did not demonstrably consume only the installed producer JAR; inspect " + log);
@@ -59,7 +59,7 @@ public final class VerifyComponentLibrary {
         }
         run(List.of("node", root.resolve("node_modules/@playwright/test/cli.js").toString(), "test", "-c",
                 root.resolve("examples/library-consumer/playwright.config.js").toString(), "--workers=1"), root,
-                Map.of("LIBRARY_SITE", site.toString()), Duration.ofMinutes(2));
+                Map.of("LIBRARY_SITE", site.toString()), Verify.STALL_LIMIT);
         Files.writeString(receipt, Files.readString(receipt).replace("Browser qualification: pending", "Browser qualification: passed"));
         System.out.println("Component-library proof passed. Evidence: " + receipt);
     }

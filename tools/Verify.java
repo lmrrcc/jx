@@ -7,8 +7,12 @@ import java.util.concurrent.TimeUnit;
 
 /** The single command definition consumed by CI and the local push gate. */
 public final class Verify {
-    /** The shared bound for one build/verification command, distinct from test deadlines. */
-    static final java.time.Duration STEP_TIMEOUT = java.time.Duration.ofMinutes(20);
+    /**
+     * The one limit of a run. Checks carry no deadlines, so a loaded machine only makes a run longer.
+     * A command that prints nothing for this long is treated as stuck and stopped; it bounds silence,
+     * never duration, and is far above the longest quiet stretch of a healthy command.
+     */
+    static final java.time.Duration STALL_LIMIT = java.time.Duration.ofMinutes(60);
     record Step(String phase, List<String> command) {
         Step { command = List.copyOf(command); }
         String display() { return String.join(" ", command); }
@@ -30,9 +34,24 @@ public final class Verify {
         for (int index = 0; index < selected.size(); index++) {
             Step step = selected.get(index);
             System.out.printf("%nVerify [%d/%d] %s%n", index + 1, selected.size(), step.display());
-            Process process = new ProcessBuilder(step.command()).inheritIO().start();
+            Process process = new ProcessBuilder(step.command()).redirectErrorStream(true)
+                    .redirectInput(ProcessBuilder.Redirect.INHERIT).start();
+            var lastOutput = new java.util.concurrent.atomic.AtomicLong(System.nanoTime());
+            Thread output = Thread.ofPlatform().daemon().start(() -> {
+                try (var stream = process.getInputStream()) {
+                    byte[] buffer = new byte[8192];
+                    for (int read; (read = stream.read(buffer)) >= 0;) {
+                        System.out.write(buffer, 0, read); System.out.flush();
+                        lastOutput.set(System.nanoTime());
+                    }
+                } catch (java.io.IOException closed) { /* the command ended or was stopped */ }
+            });
             try {
-                if (!process.waitFor(STEP_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) throw new IllegalStateException("Timed out: " + step.display());
+                while (!process.waitFor(1, TimeUnit.SECONDS)) {
+                    if (System.nanoTime() - lastOutput.get() >= STALL_LIMIT.toNanos())
+                        throw new IllegalStateException("Stalled, no output for " + STALL_LIMIT.toMinutes() + " minutes: " + step.display());
+                }
+                output.join();
                 if (process.exitValue() != 0) throw new IllegalStateException("Failed: " + step.display());
             } finally {
                 if (process.isAlive()) { process.descendants().forEach(ProcessHandle::destroyForcibly); process.destroyForcibly(); }

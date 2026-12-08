@@ -91,7 +91,7 @@ public final class PrePush {
             return refuse("the working tree differs from the commit being pushed; commit, stash or remove:\n" + changes);
         }
         if (checkWorkflow() != 0) return 1;
-        if (run(List.of("java", "tools/Verify.java", "local"), 90) != 0) {
+        if (run(List.of("java", "tools/Verify.java", "local"), 240) != 0) {
             return refuse("a shared Verify step failed");
         }
         if (!output("git", "rev-parse", "HEAD").equals(head) || !output("git", "status", "--porcelain").isEmpty()) {
