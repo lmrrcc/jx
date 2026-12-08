@@ -144,7 +144,10 @@ table for counts and the [task record](../../docs/ga-tasks.md#react-parity-track
 for R-26's accepted try-it and Verify results.
 The bench caps concurrency at two workers because each may run both Chrome and
 a Node-hosted TeaVM application. This avoids tying memory pressure to CPU count;
-test timeouts and assertions remain unchanged.
+assertions remain unchanged. Checks carry no deadlines (see
+[`tests/no-deadlines.js`](../no-deadlines.js)): a loaded machine makes a run longer,
+not red. Only a supervised mutation run bounds each test, because a mutant is
+expected to hang some case.
 
 ## Interaction evidence
 

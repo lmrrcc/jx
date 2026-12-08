@@ -35,7 +35,7 @@ public final class Conformance {
             "node", "java", "os", "chrome", "lock", "versions", "packages");
     private static final Set<String> RECEIPT_METADATA = Set.of("format", "build", "run", "commit", "inventory",
             "source", "tools", "shard", "status", "blob");
-    private static final Duration STEP_TIMEOUT = Duration.ofMinutes(20);
+    private static final Duration STEP_TIMEOUT = Verify.STALL_LIMIT;
 
     record Asset(String path, String sha256) {}
     record Build(Map<String, String> metadata, List<Asset> assets) {

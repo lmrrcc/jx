@@ -37,6 +37,7 @@ public final class MutateBench {
             "tests/conformance");
     private static final Pattern FAILED_CASE = Pattern.compile("(?m)^\\s+\\d+\\) \\[jx(?:-hydrate|-static|-lazy)?\\] › \\S+ › ([a-z0-9-]+): ");
     private static final long STEP_TIMEOUT_MINUTES = 6;
+    private static final long MUTANT_TEST_TIMEOUT_MILLIS = 20_000;
     private static final int MAX_PROGRESS_BYTES = 4 * 1024 * 1024;
 
     private record Mutant(String id, String file, String find, String replace, String change) {}
@@ -520,7 +521,7 @@ public final class MutateBench {
     }
 
     private boolean build() throws Exception {
-        return step("build", Verify.STEP_TIMEOUT, "./mvnw", "-o", "-B", "-ntp", "-Dmaven.repo.local=.cache/maven-repository",
+        return step("build", Verify.STALL_LIMIT, "./mvnw", "-o", "-B", "-ntp", "-Dmaven.repo.local=.cache/maven-repository",
                 "-DskipTests", "-pl", String.join(",", MODULES), "install") == StepResult.PASSED
                 // Both bundles wrap compiled applications, so they follow every mutated build.
                 && step("server bundle", "npm", "run", "build:bench-server") == StepResult.PASSED
@@ -547,7 +548,10 @@ public final class MutateBench {
     private BenchRun bench(Set<String> cases, Set<String> expected) throws Exception {
         Path progress = work.resolve("mutation-progress-" + UUID.randomUUID() + ".tsv");
         var command = new ArrayList<>(List.of("npx", "playwright", "test", "-c", "tests/conformance/playwright.config.js",
-                "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy", "--workers=2", "--retries=0"));
+                "--project=jx", "--project=jx-hydrate", "--project=jx-static", "--project=jx-lazy", "--workers=2", "--retries=0",
+                // Ordinary runs carry no test deadline. A mutant is expected to hang some case, so only
+                // this supervised run bounds each test and counts that bound in its budget.
+                "--timeout=" + MUTANT_TEST_TIMEOUT_MILLIS));
         if (!cases.isEmpty()) {
             command.add("--grep");
             // Canonical IDs contain only lowercase letters, digits and single hyphens,

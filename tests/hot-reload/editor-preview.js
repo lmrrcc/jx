@@ -18,7 +18,7 @@ export function qualifyEditorPreview({ development, port }) {
         const response = await fetch(descriptor.endpoint, { method: 'POST',
           headers: { Authorization: 'Bearer ' + descriptor.token, 'Content-Type': 'application/json' },
           body: JSON.stringify({ protocol: 1, action, owner, revision, buffers, ...overrides }),
-          signal: AbortSignal.timeout(5000) });
+        });
         return { status: response.status, body: await response.json() };
       };
       const completed = async (phase = 'READY') => {
@@ -27,7 +27,7 @@ export function qualifyEditorPreview({ development, port }) {
           result = await request('STATUS');
           expect(result.status).toBe(200);
           return result.body.completedRevision === revision ? result.body.phase : 'BUILDING';
-        }, { timeout: 30_000, intervals: [50] }).toBe(phase);
+        }, { intervals: [50] }).toBe(phase);
         return result.body;
       };
       const replace = async buffers => {

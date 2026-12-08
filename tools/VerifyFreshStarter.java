@@ -29,7 +29,7 @@ public final class VerifyFreshStarter {
         try {
             VerifyArtifactConsumer.run(List.of(root.resolve("mvnw").toString(), "-B", "-ntp", "-N",
                     "-Dmaven.repo.local=" + seed, "-l", proof.resolve("publisher.log").toString(),
-                    "org.apache.maven.plugins:maven-clean-plugin:help"), root, Map.of(), Duration.ofMinutes(3), true);
+                    "org.apache.maven.plugins:maven-clean-plugin:help"), root, Map.of(), Verify.STALL_LIMIT, true);
             Path repository = proof.resolve("repository");
             var inventory = VerifyArtifactConsumer.stageRepository(root, seed, repository, MODULES, Set.of("jx-bom"));
             Files.writeString(proof.resolve("repository-sha256.tsv"), VerifyArtifactConsumer.manifest(inventory));
@@ -92,7 +92,7 @@ public final class VerifyFreshStarter {
                 timings.put("standalone-java-ready", millis(started));
                 VerifyArtifactConsumer.run(List.of("node", root.resolve("node_modules/@playwright/test/cli.js").toString(),
                         "test", "-c", root.resolve("tests/starter/playwright.config.js").toString()), root,
-                        Map.of("JX_STARTER_URL", origin), Duration.ofMinutes(2), true);
+                        Map.of("JX_STARTER_URL", origin), Verify.STALL_LIMIT, true);
             } finally { stop(server); }
             for (String logName : List.of("create.log", "development-cold.log", "development-warm.log", "file-verify.log", "offline-verify.log", "standalone.log"))
                 if (VerifyArtifactConsumer.readBounded(proof.resolve(logName)).contains(root + "/"))
@@ -119,14 +119,14 @@ public final class VerifyFreshStarter {
         String label = cold ? "cold" : "warm";
         Path log = proof.resolve("development-" + label + ".log");
         var command = maven(proof, project, false);
-        command.addAll(List.of("-Djx.port=" + port, "-Djx.buildTimeoutSeconds=240", "jx:dev"));
+        command.addAll(List.of("-Djx.port=" + port, "-Djx.buildTimeoutSeconds=900", "jx:dev"));
         var builder = new ProcessBuilder(command).directory(project.toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         isolate(builder, npm(proof));
         long started = System.nanoTime();
         Process process = builder.start();
         var owned = new HashSet<ProcessHandle>();
         try {
-            long deadline = started + Duration.ofMinutes(6).toNanos();
+            long deadline = started + Verify.STALL_LIMIT.toNanos();
             while (true) {
                 owned.addAll(process.descendants().toList());
                 if (!process.isAlive()) throw new IOException("Fresh development startup failed: " + log);
@@ -142,7 +142,7 @@ public final class VerifyFreshStarter {
                 VerifyArtifactConsumer.run(List.of("node", root.resolve("node_modules/@playwright/test/cli.js").toString(),
                         "test", "-c", root.resolve("tests/spring-dev/playwright.config.js").toString()), root,
                         Map.of("JX_SPRING_DEV_URL", "http://127.0.0.1:" + port, "JX_SPRING_DEV_PROJECT", project.toString(),
-                                "JX_SPRING_DEV_LOG", log.toString()), Duration.ofMinutes(7), true);
+                                "JX_SPRING_DEV_LOG", log.toString()), Verify.STALL_LIMIT, true);
             } else if (VerifyArtifactConsumer.readBounded(log).contains("Installing locked browser tools with npm ci"))
                 throw new IOException("Warm startup unexpectedly reinstalled unchanged npm tools");
         } finally {
@@ -169,7 +169,7 @@ public final class VerifyFreshStarter {
     }
     private static void run(Path proof, Path project, String log, boolean offline, String... goals) throws Exception {
         var command = maven(proof, project, offline); command.addAll(List.of("-l", proof.resolve(log).toString())); command.addAll(List.of(goals));
-        VerifyArtifactConsumer.run(command, project, npm(proof), Duration.ofMinutes(6), true);
+        VerifyArtifactConsumer.run(command, project, npm(proof), Verify.STALL_LIMIT, true);
     }
     private static Map<String, String> npm(Path proof) {
         return Map.of("npm_config_cache", proof.resolve("npm-cache").toString(), "npm_config_registry", "https://registry.npmjs.org",

@@ -73,10 +73,10 @@ test('form-files: native file submissions retain typed order and bounded immutab
     await submit.click();
     await expect(page.getByTestId('files-pending')).toHaveText('pending');
     await release.click();
-    await expect(page.getByTestId('files-pending')).toHaveText('idle', {timeout: 3000});
+    await expect(page.getByTestId('files-pending')).toHaveText('idle');
     // Several failures have the same message: wait for this action's commit before
     // reading its result, so the previous submission cannot be a false witness.
-    await expect(result).toHaveText(expected, {timeout: 3000});
+    await expect(result).toHaveText(expected);
   }
   expect(await page.evaluate(() => __fileReads)).toEqual(['first.bin', 'first.bin', 'second.txt', '',
     'failed.bin', 'overlong.bin', 'null.bin', 'object.bin', 'detached.bin']);

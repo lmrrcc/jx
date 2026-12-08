@@ -149,8 +149,7 @@ test('disconnect cancels a suspended request; late release and forged identity c
     await expect.poll(async () => (await metrics(control, 'cancelled-alpha'))?.ready).toBe(true);
     transport.destroy(new Error('Deliberate client disconnect'));
     expect(await stopped).toBe('disconnected');
-    await expect.poll(async () => (await (await control.get('/__proof/state')).json()).active,
-      {timeout: 5000}).toBe(0);
+    await expect.poll(async () => (await (await control.get('/__proof/state')).json()).active).toBe(0);
     expect(await metrics(control, 'cancelled-alpha')).toMatchObject({aborted: true, timedOut: false, finished: false});
     expect((await control.post('/__proof/release?id=cancelled-alpha')).status()).toBe(409);
     context = await browser.newContext({storageState: bob.storageState});

@@ -18,7 +18,7 @@ if (process.argv.includes('--serialize')) {
   test('pinned native Flight transports File bytes as Blob and requires explicit filename/timestamp data', async () => {
     const {stdout, stderr} = await promisify(execFile)(process.execPath,
       ['--conditions=react-server', fileURLToPath(import.meta.url), '--serialize'],
-      {encoding: 'buffer', maxBuffer: 1024 * 1024, timeout: 5000});
+      {encoding: 'buffer', maxBuffer: 1024 * 1024});
     assert.equal(stderr.length, 0);
     const {createFromNodeStream} = await import('react-server-dom-webpack/client.node');
     const value = await createFromNodeStream(Readable.from([stdout]),

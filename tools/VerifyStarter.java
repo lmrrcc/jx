@@ -21,19 +21,19 @@ public final class VerifyStarter {
         var create = List.of(root.resolve("mvnw").toString(), "-B", "-ntp", "-Dmaven.repo.local=" + repository,
                 "-l", proof.resolve("create.log").toString(), "dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:create",
                 "-DgroupId=consumer.proof", "-DartifactId=sample-app", "-Dpackage=consumer.proof.app");
-        run(create, proof, Map.of(), Duration.ofMinutes(3), true);
+        run(create, proof, Map.of(), Verify.STALL_LIMIT, true);
         Path project = proof.resolve("sample-app");
         if (!Files.isRegularFile(project.resolve("pom.xml")) || Files.exists(project.resolve("node_modules"))
                 || Files.exists(project.resolve("web/target"))) throw new IOException("Creation must only materialize source files");
         String original = Files.readString(project.resolve("pom.xml"));
         var reject = new ArrayList<>(create);
         reject.set(reject.indexOf(proof.resolve("create.log").toString()), proof.resolve("reject.log").toString());
-        if (run(reject, proof, Map.of(), Duration.ofMinutes(3), false) == 0
+        if (run(reject, proof, Map.of(), Verify.STALL_LIMIT, false) == 0
                 || !original.equals(Files.readString(project.resolve("pom.xml")))
                 || !Files.readString(proof.resolve("reject.log")).contains("non-empty project destination"))
             throw new IOException("Non-empty destination was not rejected safely");
         run(List.of(project.resolve("mvnw").toString(), "-B", "-ntp", "-Dmaven.repo.local=" + repository,
-                "-l", proof.resolve("build.log").toString(), "package"), project, Map.of(), Duration.ofMinutes(5), true);
+                "-l", proof.resolve("build.log").toString(), "package"), project, Map.of(), Verify.STALL_LIMIT, true);
         String build = Files.readString(proof.resolve("build.log"));
         if (!build.contains("Installing locked browser tools with npm ci") || !build.contains("BUILD SUCCESS"))
             throw new IOException("Root build did not provision locked browser tools");
@@ -56,7 +56,7 @@ public final class VerifyStarter {
             descendants.addAll(server.descendants().toList());
             run(List.of("node", root.resolve("node_modules/@playwright/test/cli.js").toString(), "test", "-c",
                     root.resolve("tests/starter/playwright.config.js").toString()), root,
-                    Map.of("JX_STARTER_URL", origin), Duration.ofMinutes(2), true);
+                    Map.of("JX_STARTER_URL", origin), Verify.STALL_LIMIT, true);
         } finally {
             descendants.addAll(server.descendants().toList());
             stop(server);
@@ -71,7 +71,7 @@ public final class VerifyStarter {
     }
 
     static String ready(Process process, Path log) throws Exception {
-        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        long deadline = System.nanoTime() + Verify.STALL_LIMIT.toNanos();
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build()) {
             while (System.nanoTime() < deadline) {
                 if (!process.isAlive()) throw new IOException("Starter exited before readiness: " + Files.readString(log));

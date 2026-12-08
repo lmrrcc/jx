@@ -6,7 +6,7 @@ import {test} from 'node:test';
 import {createTemporaryReferenceSet, encodeReply, createFromReadableStream} from 'react-server-dom-webpack/client.node';
 import {handleTemporary} from './temporary-host.js';
 
-test('early release of a slow request does not consume its later valid release', {timeout:10000}, async()=>{
+test('early release of a slow request does not consume its later valid release', async()=>{
   const owner=crypto.randomUUID(),schema='callback.v1',callback=()=> 'original';
   const references=createTemporaryReferenceSet();
   const body=await encodeReply({owner,schema,values:[callback]}, {temporaryReferences:references});

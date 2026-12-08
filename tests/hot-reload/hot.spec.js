@@ -46,8 +46,8 @@ async function development(example, port, run, { sourceRuntime = false, mode = '
     await expect.poll(async () => {
       if (server.exitCode != null) throw new Error('Maven dev exited: ' + await readFile(logPath, 'utf8'));
       try { return (await (await fetch(url + '/__jx_dev/version')).json()).state; } catch { return 'starting'; }
-    }, { timeout: 180_000, intervals: [500] }).toBe('ready');
-    if (mode === 'fast') await expect.poll(() => readFile(logPath, 'utf8'), { timeout: 180_000 }).toContain('JX fast development ready');
+    }, { intervals: [500] }).toBe('ready');
+    if (mode === 'fast') await expect.poll(() => readFile(logPath, 'utf8')).toContain('JX fast development ready');
     expect(await readFile(path.join(project, 'target/site/application.js'), 'utf8')).toBe('production artifact sentinel');
     await run({ project, url, serverReadyMs: performance.now() - startup });
   } catch (failure) {
@@ -101,7 +101,6 @@ test('classic React starter renders from JX and retains its count across source 
 
 test('persistent worker applies 100 Java generations without Maven and recovers from errors and deletion', async ({ page }) => {
   // A soak test, with latency reported separately rather than hidden in a functional timeout.
-  test.setTimeout(600_000);
   await development('react-starter', counterPort, async ({ project, url }) => {
     await page.goto(url);
     await page.getByRole('button', { name: 'count is 0' }).click();

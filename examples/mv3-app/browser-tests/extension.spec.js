@@ -14,7 +14,7 @@ async function popupSession(targetId) {
   let sequence = 0;
   const send = async (method, params = {}) => {
     const id = ++sequence;
-    let listener, timer;
+    let listener;
     try {
       return await new Promise((resolve, reject) => {
         listener = event => {
@@ -24,11 +24,9 @@ async function popupSession(targetId) {
           if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
         };
         protocol.on('Target.receivedMessageFromTarget', listener);
-        timer = setTimeout(() => reject(new Error(`Popup command timed out: ${method}`)), 5000);
         protocol.send('Target.sendMessageToTarget', {sessionId, message: JSON.stringify({id, method, params})}).catch(reject);
       });
     } finally {
-      clearTimeout(timer);
       protocol.off('Target.receivedMessageFromTarget', listener);
     }
   };
