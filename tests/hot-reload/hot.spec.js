@@ -72,7 +72,7 @@ test('classic React starter renders from JX and retains its count across source 
   await development('react-starter', counterPort, async ({ project, url }) => {
     await page.goto(url);
     await expect(page.getByRole('heading', { name: 'Vite + React' })).toBeVisible();
-    await expect(page.getByText('Edit src/App.jsx and save to test HMR')).toBeVisible();
+    await expect(page.getByText('Edit src/App.jx and save to test HMR')).toBeVisible();
     for (const name of ['Vite logo', 'React logo']) {
       await expect(page.getByRole('img', { name })).toBeVisible();
       expect(await page.getByRole('img', { name }).evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
