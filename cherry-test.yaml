@@ -33,8 +33,7 @@ projects:
         kinds: [unit]
       # Browser suite in its own container: the fixture server and the browser share a private
       # network namespace, so the suite's port cannot collide with another run. Build first with
-      # the Maven install and `npm run build:lazy`; run with
-      # `cherry-test lazy-boundary --kinds functional --no-coverage`.
+      # the Maven install; `npm run test:lazy-container` then builds the site and runs the suite.
       lazy-boundary:
         adapter: playwright
         execution: container
@@ -45,7 +44,7 @@ projects:
           args: [test, -c, tests/lazy-boundary/playwright.config.js]
         container:
           image: mcr.microsoft.com/playwright:v1.65.1-noble
-          pull: never
+          pull: missing
           network: none
           user: host
           tmpfs: [/tmp]

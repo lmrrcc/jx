@@ -17,6 +17,7 @@ prepare	full	java tools/Conformance.java seal
 checks	quick	npm run test:proof
 checks	quick	npm run test:runtime
 checks	quick	npm run test:lazy
+checks	full	npm run test:lazy-container
 checks	full	npm run test:rsc
 checks	full	npm run test:server-functions
 checks	quick	npm run test:counter

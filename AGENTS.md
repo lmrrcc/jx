@@ -66,7 +66,9 @@ The gate and CI always run every step. For a fast trial during development,
 `java tools/Verify.java quick` runs only the steps marked `quick` in the step
 definition (static checks, the Maven build with unit tests and the short browser
 suites), and `JX_GATE=quick git push` uses that subset for one push. Quick proves
-less than the full run and never replaces it.
+less than the full run and never replaces it. The full run also needs Docker
+running and Cherry Test 0.4.0 on the PATH: `npm run test:lazy-container` runs the
+lazy-boundary suite in an isolated container. Quick needs neither.
 
 Proceed with authorized, reversible local work. Ask only for missing decisions
 that block safe progress or actions outside the user's authorization. Source
