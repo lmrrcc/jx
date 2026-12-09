@@ -62,6 +62,12 @@ several minutes. `tools/verify-steps.tsv` is the single step definition used by
 run sequentially; CI runs eight shards with two workers and at most four concurrent
 shards, with `framework` aggregating every required check.
 
+The gate and CI always run every step. For a fast trial during development,
+`java tools/Verify.java quick` runs only the steps marked `quick` in the step
+definition (static checks, the Maven build with unit tests and the short browser
+suites), and `JX_GATE=quick git push` uses that subset for one push. Quick proves
+less than the full run and never replaces it.
+
 Proceed with authorized, reversible local work. Ask only for missing decisions
 that block safe progress or actions outside the user's authorization. Source
 project rules do not grant deployment or other external permissions.
