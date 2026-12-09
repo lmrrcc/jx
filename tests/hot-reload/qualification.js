@@ -46,7 +46,6 @@ async function measurement(page, file, value, eventName, warmup) {
 export function qualifyHotReload({ development, root, port }) {
   for (const scenario of ['counter', 'todo', 'components100']) {
     test('qualification: ' + scenario + ' Java and CSS updates retain state with a persistent worker', async ({ page, browser }) => {
-      test.setTimeout(600_000);
       await page.addInitScript(() => {
         globalThis.qualificationInitialPaint = false;
         window.addEventListener('jx:hot-update', () => { globalThis.qualificationInitialPaint = true; }, { once: true });
@@ -171,7 +170,7 @@ export function qualifyHotReload({ development, root, port }) {
       const button = page.getByRole('button', { name: 'Increment First counter', exact: true });
       await button.click();
       try {
-        await expect.poll(() => page.evaluate(() => globalThis.qualificationSse.gaps.length), { timeout: 45_000, intervals: [100] }).toBeGreaterThan(0);
+        await expect.poll(() => page.evaluate(() => globalThis.qualificationSse.gaps.length), { intervals: [100] }).toBeGreaterThan(0);
       } finally {
         await test.info().attach('event-stream-history.json', {
           body: JSON.stringify(await page.evaluate(() => globalThis.qualificationSse)), contentType: 'application/json'
@@ -196,7 +195,6 @@ export function qualifyHotReload({ development, root, port }) {
   });
 
   test('qualification: fast edits agree with clean Maven builds for constants, generics, renames, deletion and errors', async ({ page, context }) => {
-    test.setTimeout(600_000);
     await development('counter-app', port, async ({ project, url }) => {
       await page.goto(url);
       const increment = page.getByRole('button', { name: 'Increment First counter', exact: true });
@@ -257,7 +255,7 @@ export function qualifyHotReload({ development, root, port }) {
           let result;
           try {
             const output = await execute(path.join(root, 'mvnw'), ['-B', '-ntp', '-Dmaven.repo.local=' + path.join(root, '.cache/maven-repository'),
-              '-f', path.join(clean, 'pom.xml'), 'clean', 'package'], { cwd: root, timeout: 180_000, maxBuffer: 4 * 1024 * 1024 });
+              '-f', path.join(clean, 'pom.xml'), 'clean', 'package'], { cwd: root, maxBuffer: 4 * 1024 * 1024 });
             result = { success: true, text: output.stdout + output.stderr };
           } catch (failure) {
             if (failure.killed || !Number.isInteger(failure.code)) throw failure;

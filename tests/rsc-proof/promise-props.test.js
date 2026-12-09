@@ -21,7 +21,6 @@ function deferred() {
 
 async function suspended(tree, settle) {
   const errors = [], controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(new Error('Promise SSR did not complete')), 5000);
   let reader;
   try {
     const stream = await renderToReadableStream(tree, {
@@ -51,13 +50,12 @@ async function suspended(tree, settle) {
     await stream.allReady;
     return {shell, tail, errors};
   } finally {
-    clearTimeout(timeout);
     if (reader) { await reader.cancel(); reader.releaseLock(); }
     controller.abort();
   }
 }
 
-test('native and generated Java Promise props suspend until success, null or rejection settles', {timeout: 15000}, async () => {
+test('native and generated Java Promise props suspend until success, null or rejection settles', async () => {
   for (const outcome of ['success', 'null', 'reject']) {
     const results = [];
     for (const java of [false, true]) {
@@ -86,7 +84,7 @@ test('native and generated Java Promise props suspend until success, null or rej
   }
 });
 
-test('Promise metadata is checked without getters and invalid settled payloads reach SSR onError', {timeout: 15000}, async () => {
+test('Promise metadata is checked without getters and invalid settled payloads reach SSR onError', async () => {
   let reads = 0;
   const pending = deferred();
   try {

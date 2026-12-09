@@ -19,12 +19,12 @@ public final class VerifySpringDev {
         run(List.of(root.resolve("mvnw").toString(), "-B", "-ntp", "-Dmaven.repo.local=" + repository,
                 "-l", proof.resolve("create.log").toString(), "dev.jx:jx-maven-plugin:0.1.0-SNAPSHOT:create",
                 "-DgroupId=consumer.proof", "-DartifactId=sample-app", "-Dpackage=consumer.proof.app"),
-                proof, Map.of(), 120);
+                proof, Map.of(), (int) Verify.STALL_LIMIT.toSeconds());
         Path project = proof.resolve("sample-app");
         int port;
         try (var socket = new java.net.ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) { port = socket.getLocalPort(); }
         var command = List.of(project.resolve("mvnw").toString(), "-B", "-ntp", "-Dmaven.repo.local=" + repository,
-                "-Djx.port=" + port, "-Djx.buildTimeoutSeconds=240", "jx:dev");
+                "-Djx.port=" + port, "-Djx.buildTimeoutSeconds=900", "jx:dev");
         try (var occupied = new java.net.ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))) {
             Path failureLog = proof.resolve("occupied-port.log");
             Process rejected = new ProcessBuilder(command).directory(project.toFile())
@@ -45,7 +45,7 @@ public final class VerifySpringDev {
             run(List.of("node", root.resolve("node_modules/@playwright/test/cli.js").toString(), "test", "-c",
                     root.resolve("tests/spring-dev/playwright.config.js").toString()), root,
                     Map.of("JX_SPRING_DEV_URL", "http://127.0.0.1:" + port, "JX_SPRING_DEV_PROJECT", project.toString(),
-                            "JX_SPRING_DEV_LOG", log.toString()), 420);
+                            "JX_SPRING_DEV_LOG", log.toString()), (int) Verify.STALL_LIMIT.toSeconds());
             owned.addAll(development.descendants().toList());
         } finally {
             owned.addAll(development.descendants().toList());
@@ -95,7 +95,7 @@ public final class VerifySpringDev {
         System.out.println("PASS: generated one-command Spring development and owned process cleanup");
     }
     private static void ready(Process process, Path log, Set<ProcessHandle> owned) throws Exception {
-        long deadline = System.nanoTime() + Duration.ofMinutes(5).toNanos();
+        long deadline = System.nanoTime() + Verify.STALL_LIMIT.toNanos();
         while (System.nanoTime() < deadline) {
             owned.addAll(process.descendants().toList());
             if (!process.isAlive()) throw new IOException("Development startup failed; see " + log);

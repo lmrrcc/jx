@@ -1,8 +1,9 @@
 # React and Spring in Java
 
 This is the canonical JX Maven template. Its home preserves the classic Vite +
-React v7.2.2 example. The original visible `src/App.jsx` text is intentional;
-edit `web/src/main/jx/org/example/starter/web/App.jx`.
+React v7.2.2 example. The visible edit instruction deliberately reads
+`src/App.jx` rather than the template's `src/App.jsx`, because the application is
+authored in JX; the file is `web/src/main/jx/org/example/starter/web/App.jx`.
 
 The separate `/api-demo` page sends a public greeting to Spring. `contract` defines
 the records and annotated operation; `web` receives a generated cancellable

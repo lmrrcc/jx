@@ -1,42 +1,43 @@
-phase	command
-prepare	java tools/CheckAgentSetup.java
-prepare	java tools/CheckBaseline.java
-prepare	java tools/PrePush.java --check
-prepare	java tools/MutateBench.java --check
-prepare	java tools/GenerateInteractions.java --check
-prepare	java tools/Conformance.java --check
-prepare	java tools/MutateInteractionEvidence.java
-prepare	node --test tests/conformance/report.test.js tests/conformance/interaction-report.test.js tests/conformance/shard-report.test.js
-prepare	java tools/GenerateDomTables.java --check
-prepare	java tools/Conformance.java begin
-prepare	./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository install
-prepare	npm run build:proof
-prepare	npm run build:runtime
-prepare	npm run build:bench-assets
-prepare	java tools/Conformance.java seal
-checks	npm run test:proof
-checks	npm run test:runtime
-checks	npm run test:lazy
-checks	npm run test:rsc
-checks	npm run test:server-functions
-checks	npm run test:counter
-checks	java tools/VerifyComponentLibrary.java .cache/maven-repository
-checks	npm run test:todo
-checks	npm run test:packaged
-checks	npm run test:auth
-checks	npm run test:ssr-protected
-checks	npm run test:hot
-checks	npm run test:extension
-checks	npm run test:consumer
-checks	npm run test:starter
-checks	npm run test:spring-dev
-checks	npm run test:fresh-starter
-shard	java tools/Conformance.java shard 1
-shard	java tools/Conformance.java shard 2
-shard	java tools/Conformance.java shard 3
-shard	java tools/Conformance.java shard 4
-shard	java tools/Conformance.java shard 5
-shard	java tools/Conformance.java shard 6
-shard	java tools/Conformance.java shard 7
-shard	java tools/Conformance.java shard 8
-aggregate	java tools/Conformance.java aggregate
+phase	mode	command
+prepare	quick	java tools/CheckAgentSetup.java
+prepare	quick	java tools/CheckBaseline.java
+prepare	quick	java tools/PrePush.java --check
+prepare	quick	java tools/MutateBench.java --check
+prepare	quick	java tools/GenerateInteractions.java --check
+prepare	quick	java tools/Conformance.java --check
+prepare	full	java tools/MutateInteractionEvidence.java
+prepare	quick	node --test tests/conformance/report.test.js tests/conformance/interaction-report.test.js tests/conformance/shard-report.test.js
+prepare	quick	java tools/GenerateDomTables.java --check
+prepare	full	java tools/Conformance.java begin
+prepare	quick	./mvnw -B -ntp -Dmaven.repo.local=.cache/maven-repository install
+prepare	quick	npm run build:proof
+prepare	quick	npm run build:runtime
+prepare	full	npm run build:bench-assets
+prepare	full	java tools/Conformance.java seal
+checks	quick	npm run test:proof
+checks	quick	npm run test:runtime
+checks	quick	npm run test:lazy
+checks	full	npm run test:lazy-container
+checks	full	npm run test:rsc
+checks	full	npm run test:server-functions
+checks	quick	npm run test:counter
+checks	full	java tools/VerifyComponentLibrary.java .cache/maven-repository
+checks	quick	npm run test:todo
+checks	full	npm run test:packaged
+checks	full	npm run test:auth
+checks	full	npm run test:ssr-protected
+checks	full	npm run test:hot
+checks	full	npm run test:extension
+checks	full	npm run test:consumer
+checks	full	npm run test:starter
+checks	full	npm run test:spring-dev
+checks	full	npm run test:fresh-starter
+shard	full	java tools/Conformance.java shard 1
+shard	full	java tools/Conformance.java shard 2
+shard	full	java tools/Conformance.java shard 3
+shard	full	java tools/Conformance.java shard 4
+shard	full	java tools/Conformance.java shard 5
+shard	full	java tools/Conformance.java shard 6
+shard	full	java tools/Conformance.java shard 7
+shard	full	java tools/Conformance.java shard 8
+aggregate	full	java tools/Conformance.java aggregate

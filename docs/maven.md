@@ -39,7 +39,9 @@ artifacts. UI edits use persistent workers. Backend saves run only the server's
 `package` lifecycle, leaving the browser generation intact. Contract saves pause
 frontend publication, build the reactor, prepare a fresh private frontend, start
 the new backend and publish the compatible browser generation. Failed builds
-retain the old app; failed startup restores the old executable JAR. The server
+retain the old app; failed startup restores the old executable JAR. Startup is
+not time-limited: a backend that hangs without exiting stays pending until a
+corrected save or Ctrl+C. The server
 can be briefly unavailable during a restart, and API mutations are never replayed.
 
 The session stops its Maven, Java and Node processes together. Owned Maven

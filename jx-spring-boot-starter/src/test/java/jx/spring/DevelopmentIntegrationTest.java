@@ -70,6 +70,51 @@ class DevelopmentIntegrationTest {
             assertEquals("GET, HEAD", post.headers().firstValue("Allow").orElseThrow());
         } finally { frontend.stop(0); }
     }
+    /** An open event stream must end when the handler stops, not when the bean is destroyed:
+     * graceful shutdown waits for active requests between those two moments. */
+    @Test void stoppingEndsAnOpenEventStreamWhileTheApplicationKeepsServing() throws Exception {
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var frontend = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 8);
+        frontend.setExecutor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor());
+        frontend.createContext("/", exchange -> {
+            if (!exchange.getRequestURI().getPath().equals("/__jx_dev/events")) {
+                byte[] bytes = "frontend-asset".getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (var out = exchange.getResponseBody()) { out.write(bytes); }
+                return;
+            }
+            exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, 0);
+            try (var out = exchange.getResponseBody()) {
+                out.write("data: {\"version\":1}\n\n".getBytes(StandardCharsets.UTF_8)); out.flush();
+                release.await();
+            } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        });
+        frontend.start();
+        try (var context = new SpringApplication(Host.class).run("--server.port=0", "--spring.main.banner-mode=off",
+                "--jx.development.frontend-origin=http://127.0.0.1:" + frontend.getAddress().getPort());
+             var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
+            String origin = "http://127.0.0.1:" + context.getEnvironment().getProperty("local.server.port");
+            var assets = context.getBean(DevelopmentAssets.class);
+            assertTrue(assets.isRunning());
+            assertEquals(org.springframework.context.SmartLifecycle.DEFAULT_PHASE, assets.getPhase());
+            var events = client.send(HttpRequest.newBuilder(URI.create(origin + "/__jx_dev/events")).GET().build(),
+                    HttpResponse.BodyHandlers.ofInputStream());
+            var stream = events.body();
+            String first = "data: {\"version\":1}\n\n";
+            assertEquals(first, new String(stream.readNBytes(first.length()), StandardCharsets.UTF_8));
+            assets.stop();
+            // The frontend still holds its side open; only the stopped handler can end this read.
+            // The aborted response surfaces as end of stream or as an I/O error, also on close.
+            try (stream) { while (stream.read() != -1) { } } catch (java.io.IOException ended) { }
+            assertFalse(assets.isRunning());
+            assertEquals(503, get(client, origin + "/application.js").statusCode());
+            assertEquals(503, get(client, origin + "/__jx_dev/backend").statusCode());
+            assertEquals("server-api", get(client, origin + "/api/owned").body());
+            assets.start();
+            assertEquals("frontend-asset", get(client, origin + "/application.js").body());
+        } finally { release.countDown(); frontend.stop(0); }
+    }
     @Test void invalidOriginsAreRejectedBeforeOpeningAProxy() {
         for (String origin : List.of("https://127.0.0.1:1234", "http://example.com:1234", "http://localhost:1234",
                 "http://127.0.0.1", "http://127.0.0.1:1234/path", "http://user@127.0.0.1:1234", "http://127.0.0.1:1234?x=1"))

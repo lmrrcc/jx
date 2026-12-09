@@ -19,6 +19,10 @@ import java.util.concurrent.TimeUnit;
  * {@code git push --no-verify} skips the gate; the protected main branch still requires
  * the Verify check on GitHub.
  *
+ * <p>The gate runs every step by default, the same set as CI. {@code JX_GATE=quick git push}
+ * runs only the steps marked {@code quick}, for a fast trial during development; the push
+ * says so, and the skipped steps are then first exercised by CI.
+ *
  * <p>The step definition in {@code tools/verify-steps.tsv} is shared with CI through
  * {@code tools/Verify.java}. Local conformance shards run sequentially. {@code --check}
  * verifies that the workflow dispatches every shared phase and retains its final aggregator.
@@ -91,8 +95,13 @@ public final class PrePush {
             return refuse("the working tree differs from the commit being pushed; commit, stash or remove:\n" + changes);
         }
         if (checkWorkflow() != 0) return 1;
-        if (run(List.of("java", "tools/Verify.java", "local"), 90) != 0) {
+        String mode = System.getenv().getOrDefault("JX_GATE", "full");
+        if (!mode.equals("full") && !mode.equals("quick")) return refuse("JX_GATE must be full or quick, not " + mode);
+        if (run(List.of("java", "tools/Verify.java", mode.equals("quick") ? "quick" : "local"), 240) != 0) {
             return refuse("a shared Verify step failed");
+        }
+        if (mode.equals("quick")) {
+            System.err.println("pre-push: JX_GATE=quick ran a subset of Verify; the remaining steps run first on GitHub");
         }
         if (!output("git", "rev-parse", "HEAD").equals(head) || !output("git", "status", "--porcelain").isEmpty()) {
             return refuse("the commit or working tree changed while Verify was running");

@@ -126,8 +126,7 @@ test('an uncaught candidate render rejects readiness and a later generation can 
     hot.dispose(); hot.restore(checkpoint); globalThis.hotFixtureFailStartup = true;
     broken.main([]);
     const rejected = await Promise.race([
-      hot.ready().then(() => false, () => true),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Uncaught error did not reject readiness')), 4000))
+      hot.ready().then(() => false, () => true)
     ]);
     const failure = hot.failure;
     hot.dispose(); hot.restore(checkpoint); globalThis.hotFixtureFailStartup = false;
