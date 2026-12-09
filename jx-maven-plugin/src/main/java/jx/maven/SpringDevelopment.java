@@ -78,7 +78,7 @@ final class SpringDevelopment {
             if (!build(project, "install")) throw new IOException("Initial reactor build failed; fix the project and restart jx:dev");
             frontend = new FrontendProcess(new ProcessBuilder(frontendCommand()).directory(root.toFile()), processes, log, timeout);
             currentJar = candidate();
-            backend = launch(currentJar);
+            backend = launch(currentJar, () -> false);
             log.info("JX Spring development ready: http://127.0.0.1:" + port
                     + " backendPid=" + backend.pid() + " (Ctrl+C stops frontend, backend and builds)");
             var acceptedContract = DevelopmentSnapshot.read(contractSources);
@@ -130,15 +130,17 @@ final class SpringDevelopment {
                     Path previousJar = currentJar;
                     processes.stop(backend);
                     try {
-                        backend = launch(nextJar);
-                        if (!observed.equals(DevelopmentSnapshot.read(allSources)))
+                        var building = observed;
+                        Superseded superseded = () -> !building.equals(DevelopmentSnapshot.read(allSources));
+                        backend = launch(nextJar, superseded);
+                        if (superseded.check())
                             throw new IOException("Source revision changed during backend startup; retry latest sources");
                         if (coordinated) frontend.request(DevSessionProtocol.Action.COMMIT);
                         currentJar = nextJar;
                     } catch (Exception failedStartup) {
                         processes.stop(backend);
                         Files.deleteIfExists(nextJar);
-                        backend = launch(previousJar);
+                        backend = launch(previousJar, () -> false);
                         log.info("Restored previous Spring JAR backendPid=" + backend.pid());
                         throw failedStartup;
                     }
@@ -214,25 +216,39 @@ final class SpringDevelopment {
         Files.copy(source, copy);
         return copy;
     }
-    private Process launch(Path jar) throws Exception {
+    /** Tells a pending startup that newer sources were saved, so it gives way to them. */
+    private interface Superseded { boolean check() throws IOException; }
+    /**
+     * Starts the backend and returns once it serves. Startup has no deadline: an application
+     * may take as long as it needs, and a loaded machine must not turn a slow start into a
+     * rollback. The wait ends when the backend answers as this process, the process exits,
+     * the endpoint is missing, or {@code superseded} reports a newer save. Ctrl+C interrupts it.
+     */
+    private Process launch(Path jar, Superseded superseded) throws Exception {
         String executable = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "java.exe" : "java";
         Process process = processes.start(new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", executable).toString(),
                 "-jar", jar.toString(), "--server.address=127.0.0.1", "--server.port=" + port,
                 "--jx.development.frontend-origin=http://127.0.0.1:" + frontend.port())
                 .directory(server.getBasedir()).inheritIO());
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build()) {
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(Math.min(30, timeout));
             var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/__jx_dev/backend"))
                     .timeout(Duration.ofSeconds(1)).GET().build();
-            while (System.nanoTime() < deadline) {
+            for (long attempt = 0; ; attempt++) {
                 if (!process.isAlive()) throw new IOException("Spring startup exited with code " + process.exitValue());
                 try {
                     var response = client.send(request, HttpResponse.BodyHandlers.ofString());
                     if (response.statusCode() == 200 && response.body().equals("{\"protocol\":1,\"pid\":" + process.pid() + "}")) return process;
+                    if (response.statusCode() == 404) throw new MissingEndpoint();
+                } catch (MissingEndpoint missing) { throw missing;
                 } catch (IOException starting) { /* retry only readiness reads */ }
-                Thread.sleep(50);
+                // Reading the source tree is far dearer than one readiness request.
+                if (attempt % 25 == 24 && superseded.check())
+                    throw new IOException("Source revision changed during backend startup; retry latest sources");
+                Thread.sleep(20);
             }
-            throw new IOException("Spring readiness timed out; include jx-spring-boot-starter and allow the loopback development endpoint");
         } catch (Exception startup) { processes.stop(process); throw startup; }
+    }
+    private static final class MissingEndpoint extends IOException {
+        MissingEndpoint() { super("Spring started without the JX development endpoint; include jx-spring-boot-starter and allow the loopback development endpoint"); }
     }
 }

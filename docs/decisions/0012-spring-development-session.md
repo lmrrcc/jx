@@ -16,6 +16,12 @@ UI changes never trigger a backend build. Backend changes run only the server
 package lifecycle while the old executable remains active. A successful candidate
 is copied into the session's private directory; the old process stops and the new
 one binds the same port. Failed executable startup restores the previous copy.
+Startup has no deadline: the coordinator waits until the backend's development
+endpoint answers, its process exits, the endpoint is missing, or newer sources
+are saved. A backend that hangs without exiting waits for a corrected save or
+Ctrl+C. The starter's development handler stops first in Spring's lifecycle and
+closes its proxied event streams, so graceful shutdown is not held open by them;
+while stopped it answers 503, including on the readiness endpoint.
 The copy avoids replacing a running classloader's JAR. At most two executable
 copies are retained. A short connection gap is expected during a restart.
 

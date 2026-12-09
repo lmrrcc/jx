@@ -13,13 +13,22 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.core.Ordered;
 import org.springframework.web.HttpRequestHandler;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.HandlerMapping;
 
-/** Last-resort static/dev handler ahead of classpath resources. Not an application controller. */
-final class DevelopmentAssets implements HandlerMapping, HttpRequestHandler, Ordered, DisposableBean {
+/**
+ * Last-resort static/dev handler ahead of classpath resources. Not an application controller.
+ *
+ * <p>Lifecycle: the handler stops in the default phase, before the web server's graceful
+ * shutdown starts waiting for active requests. Stopping ends every proxied response,
+ * including the long-lived event stream, and answers new requests with 503, so an open
+ * development stream never holds the application's shutdown. A later start accepts
+ * requests again; {@link #destroy()} is final.
+ */
+final class DevelopmentAssets implements HandlerMapping, HttpRequestHandler, Ordered, SmartLifecycle, DisposableBean {
     private final URI origin;
     private final HttpClient client;
     private final ScheduledThreadPoolExecutor deadlines = new ScheduledThreadPoolExecutor(1,
@@ -28,6 +37,7 @@ final class DevelopmentAssets implements HandlerMapping, HttpRequestHandler, Ord
     private final Semaphore streams = new Semaphore(8);
     private final Set<InputStream> bodies = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean closed = new AtomicBoolean();
+    private final AtomicBoolean running = new AtomicBoolean();
 
     DevelopmentAssets(String address) {
         URI parsed = URI.create(address);
@@ -57,13 +67,15 @@ final class DevelopmentAssets implements HandlerMapping, HttpRequestHandler, Ord
         }
         response.setHeader("Cache-Control", "no-store");
         response.setHeader("X-Content-Type-Options", "nosniff");
+        // Also covers the readiness endpoint: the coordinator sees this process only once it serves.
+        if (!running.get() || closed.get()) { response.setStatus(503); return; }
         if (request.getRequestURI().equals("/__jx_dev/backend")) {
             response.setContentType("application/json");
             response.getWriter().write("{\"protocol\":1,\"pid\":" + ProcessHandle.current().pid() + "}");
             return;
         }
         boolean stream = request.getRequestURI().equals("/__jx_dev/events");
-        if (closed.get() || !requests.tryAcquire()) { response.setStatus(503); return; }
+        if (!requests.tryAcquire()) { response.setStatus(503); return; }
         boolean acquiredStream = false;
         try {
             if (stream && !(acquiredStream = streams.tryAcquire())) { response.setStatus(503); return; }
@@ -87,7 +99,7 @@ final class DevelopmentAssets implements HandlerMapping, HttpRequestHandler, Ord
             }
             try (var body = incoming.body()) {
                 bodies.add(body);
-                if (closed.get()) { response.setStatus(503); return; }
+                if (!running.get() || closed.get()) { response.setStatus(503); return; }
                 response.setStatus(incoming.statusCode());
                 incoming.headers().firstValue("Content-Type").ifPresent(response::setContentType);
                 if (request.getMethod().equals("HEAD")) return;
@@ -114,9 +126,15 @@ final class DevelopmentAssets implements HandlerMapping, HttpRequestHandler, Ord
         try { return InetAddress.getByName(request.getRemoteAddr()).isLoopbackAddress(); }
         catch (UnknownHostException invalid) { return false; }
     }
+    @Override public void start() { if (!closed.get()) running.set(true); }
+    @Override public void stop() {
+        running.set(false);
+        for (InputStream body : bodies) try { body.close(); } catch (IOException ignored) { }
+    }
+    @Override public boolean isRunning() { return running.get(); }
     @Override public void destroy() {
         if (!closed.compareAndSet(false, true)) return;
-        for (InputStream body : bodies) try { body.close(); } catch (IOException ignored) { }
+        stop();
         deadlines.shutdownNow();
         client.shutdownNow();
     }
