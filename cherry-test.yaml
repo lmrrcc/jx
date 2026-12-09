@@ -31,3 +31,25 @@ projects:
         adapter: maven
         manifest: jx-language-server/pom.xml
         kinds: [unit]
+      # Browser suite in its own container: the fixture server and the browser share a private
+      # network namespace, so the suite's port cannot collide with another run. Build first with
+      # the Maven install and `npm run build:lazy`; run with
+      # `cherry-test lazy-boundary --kinds functional --no-coverage`.
+      lazy-boundary:
+        adapter: playwright
+        execution: container
+        manifest: package.json
+        kinds: [functional]
+        functional:
+          adapter: playwright
+          args: [test, -c, tests/lazy-boundary/playwright.config.js]
+        container:
+          image: mcr.microsoft.com/playwright:v1.65.1-noble
+          pull: never
+          network: none
+          user: host
+          tmpfs: [/tmp]
+          shm_size: 1g
+          workspace: ro
+          env:
+            set: {JX_BROWSER_CHANNEL: chromium}
